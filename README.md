@@ -4,6 +4,10 @@
 
 A free, installable football career game that runs entirely in the browser. Create a player, sign for a club, play a six-match league season and watch your stats, ratings and reputation grow.
 
+**[▶ Play ProKick Career](https://higuy14cool.github.io/prokick-career/)**
+
+![ProKick Career landing page](docs/preview.jpg)
+
 Built as a static site — no server, no build step, no dependencies.
 
 ## Features
