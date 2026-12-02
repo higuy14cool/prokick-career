@@ -1,6 +1,6 @@
 /* Static game data for ProKick Career */
 window.PK_DATA = {
-  /* The original ProKick clubs plus six new arrivals. Every club is playable and can appear as an opponent. */
+  /* All thirteen original ProKick clubs plus five new arrivals. Every club is playable and can appear as an opponent. */
   teams: [
     { name: "FC Chicken Wings", abbr: "FCW", crest: "W", color: "#f59e0b", logo: "assets/img/teams/fc-chicken-wings.svg" },
     { name: "Dragonwolves FC", abbr: "DWF", crest: "D", color: "#2878ff", logo: "assets/img/teams/dragonwolves-fc.svg" },
@@ -15,7 +15,7 @@ window.PK_DATA = {
     { name: "Real Sovereign", abbr: "RSO", crest: "R", color: "#16a34a", logo: "assets/img/teams/real-sovereign.svg" },
     { name: "Phantom XI", abbr: "PHX", crest: "P", color: "#b45a6a", logo: "assets/img/teams/phantom-xi.svg" },
     { name: "Harbor City", abbr: "HBR", crest: "H", color: "#2f9fc4", logo: "assets/img/teams/harbor-city.svg" },
-    { name: "Royal Athletic", abbr: "ROY", crest: "R", color: "#d4af37", logo: "assets/img/teams/royal-athletic.svg" },
+    { name: "Cookers FC", abbr: "CKF", crest: "C", color: "#d62839", logo: "assets/img/teams/cookers-fc.svg" },
     { name: "Blackwood Rangers", abbr: "BWR", crest: "B", color: "#9a8ad6", logo: "assets/img/teams/blackwood-rangers.svg" },
     { name: "Golden Bay", abbr: "GBY", crest: "G", color: "#e8b84f", logo: "assets/img/teams/golden-bay.svg" },
     { name: "Coastline United", abbr: "CST", crest: "C", color: "#47c7b5", logo: "assets/img/teams/coastline-united.svg" },
