@@ -220,17 +220,37 @@
     return D.stadiums.find((s) => s.id === id) || D.stadiums[0];
   }
 
-  function applyStadiumScene(c) {
+  function tournamentKitFor(tournament) {
+    return D.tournamentKits.find((k) => k.tournament === tournament) || null;
+  }
+
+  function ownsTournamentKit(c, tournament) {
+    const kit = tournamentKitFor(tournament);
+    return Boolean(kit && Array.isArray(c.ownedTournamentKits) && c.ownedTournamentKits.includes(kit.id));
+  }
+
+  function kitForFixture(c, fixture) {
+    if (fixture && fixture.stage === "cup") {
+      const kit = tournamentKitFor(fixture.comp);
+      if (kit && ownsTournamentKit(c, fixture.comp)) {
+        return { primary: kit.primary, secondary: kit.secondary, shorts: kit.shorts, designed: true, tournament: kit };
+      }
+    }
+    return c.kit;
+  }
+
+  function applyStadiumScene(c, fixture) {
     const stadium = getStadium(c.stadiumId);
     const scene = $("stadiumScene");
     if (!scene) return;
     scene.className = "stadium-scene stadium-" + stadium.id;
     $("stadiumName").textContent = stadium.name;
     $("stadiumMeta").textContent = stadium.time + " · " + stadium.crowd + " · " + stadium.capacity;
+    const kit = kitForFixture(c, fixture);
     const pitch = $("pitch");
-    pitch.style.setProperty("--kit", c.kit.primary);
-    pitch.style.setProperty("--trim", c.kit.secondary);
-    pitch.style.setProperty("--ink", readableOn(c.kit.primary));
+    pitch.style.setProperty("--kit", kit.primary);
+    pitch.style.setProperty("--trim", kit.secondary);
+    pitch.style.setProperty("--ink", readableOn(kit.primary));
   }
 
   function getOutfit(id) {
@@ -255,6 +275,9 @@
       { jacket: chosen.jacket, shirt: chosen.shirt, trousers: chosen.trousers },
       c.outfit && typeof c.outfit === "object" ? c.outfit : {}
     );
+
+    if (!Array.isArray(c.ownedTournamentKits)) c.ownedTournamentKits = [];
+    c.ownedTournamentKits = c.ownedTournamentKits.filter((id) => D.tournamentKits.some((k) => k.id === id));
 
     if (!Array.isArray(c.ownedStadiums) || !c.ownedStadiums.length) c.ownedStadiums = ["community"];
     c.ownedStadiums = c.ownedStadiums.filter((id) => D.stadiums.some((st) => st.id === id));
@@ -303,6 +326,7 @@
       outfit: { jacket: D.outfits[0].jacket, shirt: D.outfits[0].shirt, trousers: D.outfits[0].trousers },
       ownedOutfits: [D.outfits[0].id],
       ownedStadiums: ["community"],
+      ownedTournamentKits: [],
       stadiumId: "community",
       manager: null,
       managerStats: { games: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, trophies: 0 }
@@ -737,11 +761,16 @@
         `<span>VS</span>` +
         `<img src="${nextAway.logo}" alt="${escapeHtml(nextAway.name)} badge" loading="lazy">`;
       $("nextMatchText").textContent = next.home ? c.team + " vs " + next.opponent : next.opponent + " vs " + c.team;
+      const cupKit = isCup ? tournamentKitFor(next.comp) : null;
+      const needsJersey = Boolean(cupKit && !ownsTournamentKit(c, next.comp));
       $("nextMatchMeta").textContent =
         next.date + " · " +
         (isCup ? next.comp.toUpperCase() + " · " + next.round.toUpperCase() : "LEAGUE · MATCHDAY " + matchday) +
-        " · " + (next.home ? "HOME" : "AWAY");
-      $("playNextBtn").textContent = isCup ? "PLAY " + next.round.toUpperCase() + " →" : "PLAY NEXT MATCH →";
+        " · " + (next.home ? "HOME" : "AWAY") +
+        (cupKit ? " · JERSEY: " + cupKit.name.toUpperCase() + (needsJersey ? " · £5,000 NEEDED" : " ✓") : "");
+      $("playNextBtn").textContent = needsJersey
+        ? "GET " + cupKit.name.toUpperCase() + " · " + fmtMoney(cupKit.price)
+        : isCup ? "PLAY " + next.round.toUpperCase() + " →" : "PLAY NEXT MATCH →";
       $("playNextBtn").disabled = false;
     } else {
       $("dashSub").textContent = (isManager ? "Manager · " : "") + "Your next fixtures are being scheduled.";
@@ -755,6 +784,8 @@
     $("seasonTag").textContent = next && next.stage === "cup"
       ? next.comp + " · " + next.round
       : "League run · " + playedInBlock + "/" + list.length;
+
+    renderTournamentPanel(c, list, next);
 
     const last = played[played.length - 1];
     let note = D.notes.start;
@@ -883,9 +914,11 @@
       <li>Play four league matches. Then comes the <b>Apex Cup</b>: quarter-final, semi-final and final.</li>
       <li>Win the final to lift the trophy. Lose any round and you are eliminated — the rest of that cup is over.</li>
       <li>Either way, four more league games follow, then the next tournament. The cycle keeps going.</li>
-      <li><b>Shoot</b> to try to score (the keeper can save, and they can counter), <b>pass</b> to keep the move alive, <b>dribble</b> to beat your marker and <b>defend</b> to win the ball back.</li>
+      <li>Matches are turn-based battles: <b>Shoot</b> to attack the goal (the keeper can save), <b>pass</b> to build momentum, <b>dribble</b> to beat your marker and <b>defend</b> to win the ball back.</li>
+      <li>Each action is answered by an opponent turn. Fill the momentum bar to improve your shooting, and watch the clock — 12 turns decide the match.</li>
+      <li>Every tournament has its own jersey. Buy the <b>£5,000</b> kit in the <b>Club Shop</b> before that tournament, and your squad wears it for every round.</li>
       <li>Every match pays appearance, result, goals, clean-sheet and cup money. Win tournaments for the biggest cheques.</li>
-      <li>Spend your funds in the <b>Club Shop</b> on touchline outfits, a custom team jersey and five very different stadiums.</li>
+      <li>Spend your funds in the <b>Club Shop</b> on touchline outfits, a custom team jersey, tournament jerseys and five very different stadiums.</li>
       <li>When you retire as a player you become a <b>manager</b>. Pick a club, then train, release and rebuild the squad.</li>
       <li>Hit <b>END MATCH &amp; SAVE RESULT</b> to bank the scoreline. Everything is stored in this browser only.</li>
       <li>You can delete your account at any time from the career hub or the login screen.</li>
@@ -1091,6 +1124,17 @@
     );
   }
 
+  function jerseyCard(kit, c) {
+    const owned = c.ownedTournamentKits.includes(kit.id);
+    return (
+      `<article class="jersey-card${owned ? " owned" : ""}" style="--jersey:${kit.primary};--jersey-trim:${kit.secondary};--jersey-shorts:${kit.shorts};--jersey-accent:${kit.accent}">` +
+      `<div class="jersey-mini" aria-hidden="true"><i></i><span>${owned ? "✓" : "£5K"}</span></div>` +
+      `<div class="jersey-copy"><small>${escapeHtml(kit.tournament)}</small><b>${escapeHtml(kit.name)}</b><p>${escapeHtml(kit.blurb)}</p></div>` +
+      `<button class="btn ${owned ? "btn-quiet" : "btn-primary"} btn-small" type="button" data-jersey="${kit.id}"${owned ? " disabled" : ""}>${owned ? "OWNED" : "BUY · " + fmtMoney(kit.price)}</button>` +
+      `</article>`
+    );
+  }
+
   function renderShop() {
     const user = loadUser();
     if (!user || !user.career) { go("setup"); return; }
@@ -1105,6 +1149,8 @@
     $("outfitShirt").value = c.outfit.shirt;
     $("outfitTrousers").value = c.outfit.trousers;
     $("outfitGrid").innerHTML = D.outfits.map((o) => outfitCard(o, c)).join("");
+    $("jerseyGrid").innerHTML = D.tournamentKits.map((k) => jerseyCard(k, c)).join("");
+    $("jerseyTag").textContent = c.ownedTournamentKits.length + " of " + D.tournamentKits.length + " owned";
     $("stadiumTag").textContent = stadium.name;
     $("stadiumGrid").innerHTML = D.stadiums.map((st) => stadiumCard(st, c)).join("");
     $("kitPrimary").value = c.kit.primary;
@@ -1123,7 +1169,7 @@
   }
 
   function showShopTab(tab) {
-    activeShopTab = ["wardrobe", "kit", "stadiums"].includes(tab) ? tab : "wardrobe";
+    activeShopTab = ["wardrobe", "kit", "jerseys", "stadiums"].includes(tab) ? tab : "wardrobe";
     $$(".shop-tab").forEach((btn) => {
       const on = btn.dataset.shopTab === activeShopTab;
       btn.classList.toggle("active", on);
@@ -1131,6 +1177,7 @@
     });
     $("shopTabWardrobe").classList.toggle("hidden", activeShopTab !== "wardrobe");
     $("shopTabKit").classList.toggle("hidden", activeShopTab !== "kit");
+    $("shopTabJerseys").classList.toggle("hidden", activeShopTab !== "jerseys");
     $("shopTabStadiums").classList.toggle("hidden", activeShopTab !== "stadiums");
   }
 
@@ -1215,6 +1262,24 @@
     toast("Bought " + stadium.name + " for " + fmtMoney(stadium.price) + ".");
   }
 
+  function buyTournamentKit(id) {
+    const user = loadUser();
+    if (!user || !user.career) return false;
+    const c = user.career;
+    const kit = D.tournamentKits.find((k) => k.id === id);
+    if (!kit) return false;
+    if (c.ownedTournamentKits.includes(kit.id)) return true;
+    if (!spend(c, kit.price)) {
+      toast("Not enough funds. The " + kit.name + " costs " + fmtMoney(kit.price) + ".");
+      return false;
+    }
+    c.ownedTournamentKits.push(kit.id);
+    saveCareer(c);
+    if (!$("view-shop").classList.contains("hidden")) renderShop();
+    toast("Bought the " + kit.name + " for " + fmtMoney(kit.price) + ".");
+    return true;
+  }
+
   function wireShop() {
     $("shopBackBtn").addEventListener("click", () => go("dashboard"));
     $$(".shop-tab").forEach((btn) => btn.addEventListener("click", () => showShopTab(btn.dataset.shopTab)));
@@ -1225,6 +1290,10 @@
     $("stadiumGrid").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-stadium]");
       if (btn) buyOrEquipStadium(btn.dataset.stadium);
+    });
+    $("jerseyGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-jersey]");
+      if (btn && !btn.disabled) buyTournamentKit(btn.dataset.jersey);
     });
     $("saveOutfitBtn").addEventListener("click", saveOutfitDesign);
     $("saveKitBtn").addEventListener("click", saveKitDesign);
@@ -1251,10 +1320,48 @@
 
   let match = null;
   let cupNews = null;
+  let battleTimer = null;
+  const BATTLE_TURNS = 12;
 
   function resetMatchState() {
     match = null;
     gameActive = false;
+    clearTimeout(battleTimer);
+  }
+
+  function battleSay(text, done) {
+    const el = $("matchMessage");
+    const seq = match ? match.seq : 0;
+    let i = 0;
+    clearTimeout(battleTimer);
+    el.textContent = "";
+    const step = () => {
+      if (!match || match.seq !== seq) return;
+      el.textContent = text.slice(0, i);
+      i += 1;
+      if (i <= text.length) battleTimer = setTimeout(step, 14);
+      else if (done) done();
+    };
+    step();
+  }
+
+  function updateBattleHud() {
+    if (!match) return;
+    const left = match.home ? match.myGoals : match.oppGoals;
+    const right = match.home ? match.oppGoals : match.myGoals;
+    $("score").textContent = left + " - " + right;
+    $("matchClock").textContent = Math.min(90, 5 + (match.turn - 1) * 7) + "'";
+    $("turnCount").textContent = "TURN " + Math.min(match.turn, BATTLE_TURNS) + " / " + BATTLE_TURNS;
+    $("homeMomentum").style.width = clamp(match.home ? match.momentum : match.oppMomentum, 0, 100) + "%";
+    $("awayMomentum").style.width = clamp(match.home ? match.oppMomentum : match.momentum, 0, 100) + "%";
+  }
+
+  function flashPitch(kind) {
+    const flash = $("battleFlash");
+    flash.className = "battle-flash";
+    void flash.offsetWidth;
+    flash.classList.add(kind);
+    battleTimer = setTimeout(() => flash.classList.remove(kind), 950);
   }
 
   function startMatch(index) {
@@ -1264,8 +1371,20 @@
     const f = c.fixtures[index];
     if (!f || f.done || f.skipped) return;
 
-    applyStadiumScene(c);
-    match = { index, home: f.home, myGoals: 0, oppGoals: 0, actions: 0 };
+    applyStadiumScene(c, f);
+    clearTimeout(battleTimer);
+    match = {
+      index,
+      home: f.home,
+      myGoals: 0,
+      oppGoals: 0,
+      actions: 0,
+      turn: 1,
+      momentum: 20,
+      oppMomentum: 15,
+      busy: false,
+      seq: 1
+    };
     gameActive = true;
 
     const block = c.fixtures.filter((x) => x.block === f.block);
@@ -1281,17 +1400,20 @@
     $("gameTitle").textContent = f.stage === "cup" ? f.comp + " · " + f.round : "Matchday " + matchday;
     $("gameSub").textContent =
       f.date + " · " + (f.stage === "cup" ? f.comp.toUpperCase() : "LEAGUE") + " · " + (f.home ? "HOME" : "AWAY");
-    $("matchMessage").textContent = "Kick-off! Make your mark in this fixture.";
-    $("score").textContent = "0 - 0";
+    $("matchComp").textContent = f.stage === "cup" ? f.comp.toUpperCase() + " · " + f.round.toUpperCase() : "PROKICK LEAGUE";
+    const kit = kitForFixture(c, f);
+    $("kitWorn").textContent = "WEARING " + (kit.tournament ? kit.tournament.name.toUpperCase() : "HOME KIT");
+    $("battleSpeaker").textContent = f.stage === "cup" ? "TOURNAMENT" : "COACH";
+    $("matchMessage").textContent = f.stage === "cup"
+      ? "The " + f.comp + " " + f.round.toLowerCase() + " begins. Win or go home."
+      : "Kick-off! Make your mark in this fixture.";
+    updateBattleHud();
     setControlsEnabled(true);
     moveBall(50, 50);
     go("game");
-  }
-
-  function setScore() {
-    const left = match.home ? match.myGoals : match.oppGoals;
-    const right = match.home ? match.oppGoals : match.myGoals;
-    $("score").textContent = left + " - " + right;
+    battleSay(f.stage === "cup"
+      ? "The " + f.comp + " " + f.round.toLowerCase() + " begins. Win or go home."
+      : "Kick-off! The crowd is up. What will you do?", null);
   }
 
   function setControlsEnabled(enabled) {
@@ -1304,28 +1426,84 @@
     ball.style.top = Math.max(6, Math.min(90, top)) + "%";
   }
 
-  // Original ProKick rules: PASS/SHOOT/DRIBBLE/DEFEND resolve instantly.
-  // A shot scores when random > 0.58 and can still let them counter when random > 0.82.
-  function matchAction(action) {
+  function opponentTurn() {
     if (!match) return;
-    match.actions++;
+    const danger = match.oppMomentum >= 70;
+    const scored = Math.random() < (danger ? 0.5 : 0.3);
+    let text;
+    if (scored) {
+      match.oppGoals += 1;
+      match.oppMomentum = 10;
+      text = D.matchMessages.conceded;
+      flashPitch("conceded");
+      moveBall(78, 50);
+    } else {
+      match.oppMomentum = clamp(match.oppMomentum + 12, 0, 100);
+      text = danger
+        ? "They pile forward, but your back line blocks the shot!"
+        : "The opposition probe forward. Your defence holds firm.";
+      moveBall(66, 35 + Math.random() * 30);
+    }
+    updateBattleHud();
+    battleSay(text, () => {
+      if (!match) return;
+      if (match.turn >= BATTLE_TURNS) {
+        battleSay("That is the full-time whistle. The referee checks the score...", () => {
+          battleTimer = setTimeout(finishMatch, 900);
+        });
+        return;
+      }
+      match.busy = false;
+      setControlsEnabled(true);
+      battleTimer = setTimeout(() => {
+        if (!match) return;
+        $("matchMessage").textContent = "Your move. Choose an action.";
+      }, 500);
+    });
+  }
+
+  // Turn-based ProKick battle: each action is answered by an opponent turn.
+  // A shot keeps the original 58% scoring rule; it rises to 70% on full momentum.
+  function matchAction(action) {
+    if (!match || match.busy) return;
+    match.busy = true;
+    match.actions += 1;
+    match.turn += 1;
+    setControlsEnabled(false);
+
     const M = D.matchMessages;
     let text = M[action] || "";
-
-    if (action === "shoot") {
-      if (Math.random() > 0.58) {
-        match.myGoals++;
+    if (action === "pass") {
+      match.momentum = clamp(match.momentum + 12, 0, 100);
+      moveBall(40, 30 + Math.random() * 40);
+    } else if (action === "dribble") {
+      match.momentum = clamp(match.momentum + 20, 0, 100);
+      match.oppMomentum = clamp(match.oppMomentum - 6, 0, 100);
+      moveBall(58, 25 + Math.random() * 50);
+    } else if (action === "defend") {
+      match.momentum = clamp(match.momentum + 6, 0, 100);
+      match.oppMomentum = clamp(match.oppMomentum - 22, 0, 100);
+      text = "You press high and win the ball back. The crowd roars.";
+      moveBall(44, 40 + Math.random() * 20);
+    } else if (action === "shoot") {
+      const chance = match.momentum >= 90 ? 0.7 : 0.58;
+      if (Math.random() < chance) {
+        match.myGoals += 1;
         text = M.goal;
+        flashPitch("goal");
+        moveBall(84, 50);
+      } else {
+        text = "You shoot — the keeper gets a strong hand to it!";
+        moveBall(78, 42 + Math.random() * 16);
       }
-      if (Math.random() > 0.82) {
-        match.oppGoals++;
-        text = M.conceded;
-      }
+      match.momentum = 5;
     }
 
-    setScore();
-    $("matchMessage").textContent = text;
-    moveBall(35 + Math.random() * 35, 20 + Math.random() * 60);
+    updateBattleHud();
+    battleSay(text, () => {
+      if (!match) return;
+      battleTimer = setTimeout(opponentTurn, 650);
+    });
   }
 
   function resolveCup(c, f) {
@@ -1441,8 +1619,76 @@
       refreshSchedule(c);
       const next = nextFixtureIndex(c);
       if (next < 0) { saveCareer(c); renderDashboard(); return; }
-      startMatch(next);
+      beginFixture(next);
     });
+  }
+
+  function renderTournamentPanel(c, list, next) {
+    const inCup = list.some((f) => f.stage === "cup");
+    const name = inCup
+      ? list.find((f) => f.stage === "cup").comp
+      : D.tournaments[Math.floor(c.blockIndex / 2) % D.tournaments.length];
+    const kit = tournamentKitFor(name);
+    const owned = ownsTournamentKit(c, name);
+    const cupFixtures = list.filter((f) => f.stage === "cup");
+    $("tournamentTitle").textContent = name;
+    $("tournamentTag").textContent = inCup
+      ? (next && next.stage === "cup" ? "In progress · " + next.round : "Complete")
+      : "Next tournament";
+    $("tournamentBlurb").textContent = inCup
+      ? "Three knockout rounds. Lose any round and you are out; win all three and lift the trophy."
+      : "Win your league run to stay sharp. The next knockout tournament follows and every round is sudden death.";
+
+    $("tournamentBracket").innerHTML = D.cupRounds.map((round) => {
+      const f = cupFixtures.find((x) => x.round === round);
+      let state = "pending";
+      let line = "Not played";
+      if (f && f.done) {
+        state = f.won ? "won" : "lost";
+        line = f.scoreFor + "–" + f.scoreAgainst + (f.pens ? " (" + f.pens + " pens)" : "");
+      } else if (f && next && next === f) {
+        state = "current";
+        line = "Next match";
+      }
+      return `<div class="bracket-round ${state}"><span>${round}</span><b>${escapeHtml(f ? f.opponent : "To be decided")}</b><small>${line}</small></div>`;
+    }).join("");
+
+    if (!kit) { $("tournamentJersey").innerHTML = ""; return; }
+    $("tournamentJersey").innerHTML =
+      `<span class="jersey-mini" style="--jersey:${kit.primary};--jersey-trim:${kit.secondary}"><i></i></span>` +
+      `<div><b>${escapeHtml(kit.name)}</b><small>${owned ? "Owned — your squad wears it in every " + escapeHtml(name) + " round." : "Required to enter " + escapeHtml(name) + " · " + fmtMoney(kit.price)}</small></div>` +
+      (owned
+        ? `<span class="tag">READY</span>`
+        : `<button class="btn btn-primary" type="button" id="buyCupKitBtn">BUY JERSEY · ${fmtMoney(kit.price)}</button>`);
+    const buyBtn = $("buyCupKitBtn");
+    if (buyBtn) buyBtn.addEventListener("click", () => {
+      buyTournamentKit(kit.id);
+      renderDashboard();
+    });
+  }
+
+  function beginFixture(index) {
+    const user = loadUser();
+    if (!user || !user.career) { go("login"); return; }
+    const c = user.career;
+    const f = c.fixtures[index];
+    if (!f) return;
+    const kit = f.stage === "cup" ? tournamentKitFor(f.comp) : null;
+    if (kit && !ownsTournamentKit(c, f.comp)) {
+      openModal(
+        "Tournament jersey required",
+        `<p>Every tournament has its own kit. You need the <b>${escapeHtml(kit.name)}</b> to play the ${escapeHtml(f.comp)} ${f.round.toLowerCase()}.</p>` +
+        `<p>Price: <b>${fmtMoney(kit.price)}</b>. Your squad will wear it for every round of this tournament.</p>` +
+        (c.money < kit.price ? `<p>You currently have <b>${fmtMoney(c.money)}</b>. Win more matches or claim your match earnings, then return to the shop.</p>` : ""),
+        "BUY & KICK OFF · " + fmtMoney(kit.price),
+        () => {
+          if (!buyTournamentKit(kit.id)) { activeShopTab = "jerseys"; go("shop"); return; }
+          startMatch(index);
+        }
+      );
+      return;
+    }
+    startMatch(index);
   }
 
   /* ---------------- PWA ---------------- */

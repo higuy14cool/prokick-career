@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#07111f">
+<meta name="theme-color" content="#08150f">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="ProKick Career — build a footballer, sign for a club, play league games and chase the Apex Cup. Free football career game, installable as an app.">
 <title>ProKick Career — Build Your Football Legacy</title>
@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ProKick">
-<link rel="stylesheet" href="assets/css/styles.css?v=7">
+<link rel="stylesheet" href="assets/css/styles.css?v=8">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -222,6 +222,13 @@
         </div>
       </div>
 
+      <div class="panel card span-2 tournament-panel" id="tournamentPanel">
+        <div class="card-head"><h3 id="tournamentTitle">Tournament trail</h3><span class="tag" id="tournamentTag">Next up</span></div>
+        <p class="muted-text" id="tournamentBlurb"></p>
+        <div class="bracket" id="tournamentBracket"></div>
+        <div class="jersey-need" id="tournamentJersey"></div>
+      </div>
+
       <div class="panel card span-2 hidden" id="squadPanel">
         <div class="card-head"><h3>Dressing room</h3><span class="tag" id="squadTag">16 players</span></div>
         <p class="muted-text squad-summary">Squad rating <b id="squadOvr">0</b> · Train players with club funds or release them. Your board requires at least 11 players.</p>
@@ -272,6 +279,7 @@
     <div class="shop-tabs" role="tablist" aria-label="Shop sections">
       <button class="shop-tab active" type="button" data-shop-tab="wardrobe" role="tab" aria-selected="true">MY WARDROBE</button>
       <button class="shop-tab" type="button" data-shop-tab="kit" role="tab" aria-selected="false">TEAM JERSEY</button>
+      <button class="shop-tab" type="button" data-shop-tab="jerseys" role="tab" aria-selected="false">TOURNAMENT JERSEYS</button>
       <button class="shop-tab" type="button" data-shop-tab="stadiums" role="tab" aria-selected="false">STADIUMS</button>
     </div>
 
@@ -291,7 +299,7 @@
             <p class="muted-text">Buy any outfit, then customise its colours to make it yours.</p>
             <div class="color-row">
               <label>JACKET<input type="color" id="outfitJacket" value="#1f3552"></label>
-              <label>SHIRT<input type="color" id="outfitShirt" value="#f4f8ff"></label>
+              <label>SHIRT<input type="color" id="outfitShirt" value="#f0fdf4"></label>
               <label>TROUSERS<input type="color" id="outfitTrousers" value="#0d1726"></label>
             </div>
             <button class="btn btn-primary" id="saveOutfitBtn" type="button">SAVE OUTFIT DESIGN · £250</button>
@@ -310,7 +318,7 @@
         <div>
           <p class="muted-text">Purchase the design once, then change the colours whenever you like. Your players wear these colours on the pitch.</p>
           <div class="color-row">
-            <label>PRIMARY<input type="color" id="kitPrimary" value="#4aa8e0"></label>
+            <label>PRIMARY<input type="color" id="kitPrimary" value="#22c55e"></label>
             <label>SECONDARY<input type="color" id="kitSecondary" value="#ffffff"></label>
             <label>SHORTS<input type="color" id="kitShorts" value="#0d1726"></label>
           </div>
@@ -318,6 +326,12 @@
           <p class="muted-text" id="kitStatus"></p>
         </div>
       </div>
+    </section>
+
+    <section class="panel card shop-section hidden" id="shopTabJerseys" role="tabpanel">
+      <div class="card-head"><h3>Tournament jerseys</h3><span class="tag" id="jerseyTag">0 of 5 owned</span></div>
+      <p class="muted-text">Every tournament has its own kit. Buy the jersey before you play that tournament — each one costs <b>£5,000</b>. Your squad wears it for every round of that competition.</p>
+      <div class="jersey-shop-grid" id="jerseyGrid"></div>
     </section>
 
     <section class="panel card shop-section hidden" id="shopTabStadiums" role="tabpanel">
@@ -331,48 +345,70 @@
   <section id="view-game" class="view hidden">
     <div class="apphead">
       <div><p class="eyebrow">Match day</p><h2 id="gameTitle">Match in progress</h2><p class="sub" id="gameSub"></p></div>
-      <div class="game-clubs" aria-label="Match clubs">
-        <img id="gameHomeLogo" src="icons/favicon.svg" alt="">
-        <span>VS</span>
-        <img id="gameAwayLogo" src="icons/favicon.svg" alt="">
-      </div>
       <button class="btn btn-secondary" id="backToCareer" type="button">← CAREER HUB</button>
     </div>
 
-    <div class="matchbox">
-      <div class="stadium-scene stadium-community" id="stadiumScene" aria-hidden="true">
-        <div class="stadium-sky"></div>
-        <div class="stadium-stand back"></div>
-        <div class="stadium-stand left"></div>
-        <div class="stadium-stand right"></div>
-        <div class="stadium-crowd"></div>
-        <i class="floodlight left"></i>
-        <i class="floodlight right"></i>
-        <div class="stadium-tag"><b id="stadiumName">Community Ground</b><small id="stadiumMeta">Day · Small crowd · 4,000</small></div>
-      </div>
-      <div class="score-row">
-        <b id="homeTeam">Your Club</b>
-        <strong id="score">0 - 0</strong>
-        <b id="awayTeam">Opponents</b>
+    <div class="matchbox battlebox">
+      <div class="battle-topbar">
+        <div class="battle-club">
+          <img id="gameHomeLogo" src="icons/favicon.svg" alt="">
+          <div class="battle-club-copy">
+            <small>HOME</small>
+            <b id="homeTeam">Your Club</b>
+            <div class="momentum"><span>MOMENTUM</span><i><em id="homeMomentum"></em></i></div>
+          </div>
+        </div>
+        <div class="battle-scoreboard">
+          <small id="matchComp">PROKICK LEAGUE</small>
+          <strong id="score">0 - 0</strong>
+          <span id="matchClock">1'</span>
+          <small id="turnCount">TURN 1 / 12</small>
+        </div>
+        <div class="battle-club away">
+          <div class="battle-club-copy">
+            <small>AWAY</small>
+            <b id="awayTeam">Opponents</b>
+            <div class="momentum"><span>MOMENTUM</span><i><em id="awayMomentum"></em></i></div>
+          </div>
+          <img id="gameAwayLogo" src="icons/favicon.svg" alt="">
+        </div>
       </div>
 
-      <div class="pitch" id="pitch">
-        <div class="player-dot you" style="left:22%;top:48%">YOU</div>
-        <div class="player-dot" style="left:38%;top:33%">8</div>
-        <div class="player-dot" style="left:35%;top:70%">11</div>
-        <div class="player-dot opponent" style="left:72%;top:38%">4</div>
-        <div class="player-dot opponent" style="left:81%;top:62%">9</div>
-        <div class="player-dot opponent" style="left:63%;top:72%">6</div>
-        <div class="ball" id="ball" aria-hidden="true"></div>
+      <div class="battle-stage">
+        <div class="stadium-scene stadium-community" id="stadiumScene" aria-hidden="true">
+          <div class="stadium-sky"></div>
+          <div class="stadium-stand back"></div>
+          <div class="stadium-stand left"></div>
+          <div class="stadium-stand right"></div>
+          <div class="stadium-crowd"></div>
+          <i class="floodlight left"></i>
+          <i class="floodlight right"></i>
+          <div class="stadium-tag"><b id="stadiumName">Community Ground</b><small id="stadiumMeta">Day · Small crowd · 4,000</small></div>
+        </div>
+
+        <div class="pitch" id="pitch">
+          <div class="player-dot you" style="left:22%;top:48%">YOU</div>
+          <div class="player-dot" style="left:38%;top:33%">8</div>
+          <div class="player-dot" style="left:35%;top:70%">11</div>
+          <div class="player-dot opponent" style="left:72%;top:38%">4</div>
+          <div class="player-dot opponent" style="left:81%;top:62%">9</div>
+          <div class="player-dot opponent" style="left:63%;top:72%">6</div>
+          <div class="ball" id="ball" aria-hidden="true"></div>
+          <div class="battle-flash" id="battleFlash" aria-hidden="true"></div>
+        </div>
       </div>
 
-      <div class="match-message" id="matchMessage" aria-live="polite">Kick-off! Make your mark in this fixture.</div>
-
-      <div class="match-controls" id="matchControls">
-        <button class="btn btn-secondary" data-action="pass" type="button">PASS</button>
-        <button class="btn btn-primary" data-action="shoot" type="button">SHOOT</button>
-        <button class="btn btn-secondary" data-action="dribble" type="button">DRIBBLE</button>
-        <button class="btn btn-secondary" data-action="defend" type="button">DEFEND</button>
+      <div class="battle-console">
+        <div class="battle-dialog">
+          <div class="battle-speaker"><span id="battleSpeaker">COACH</span><small id="kitWorn">WEARING HOME KIT</small></div>
+          <p id="matchMessage" aria-live="polite">Kick-off! Make your mark in this fixture.</p>
+        </div>
+        <div class="match-controls" id="matchControls">
+          <button class="btn btn-secondary" data-action="pass" type="button"><b>PASS</b><small>Find a teammate</small></button>
+          <button class="btn btn-secondary" data-action="dribble" type="button"><b>DRIBBLE</b><small>Beat your marker</small></button>
+          <button class="btn btn-secondary" data-action="defend" type="button"><b>DEFEND</b><small>Win the ball back</small></button>
+          <button class="btn btn-primary" data-action="shoot" type="button"><b>SHOOT</b><small>Attack the goal</small></button>
+        </div>
       </div>
       <div class="finish-row"><button class="btn btn-primary" id="finishBtn" type="button">END MATCH &amp; SAVE RESULT</button></div>
     </div>
@@ -398,7 +434,7 @@
   </div>
 </div>
 
-<script src="assets/js/data.js?v=7"></script>
-<script src="assets/js/app.js?v=7"></script>
+<script src="assets/js/data.js?v=8"></script>
+<script src="assets/js/app.js?v=8"></script>
 </body>
 </html>

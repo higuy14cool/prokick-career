@@ -52,6 +52,14 @@ window.PK_DATA = {
     trainingBase: 300
   },
   designCosts: { kit: 500, outfit: 250 },
+  /* One bespoke jersey per tournament. A new one is required before each tournament. */
+  tournamentKits: [
+    { id: "apex-gold", tournament: "Apex Cup", name: "Apex Gold", price: 5000, primary: "#facc15", secondary: "#08150f", shorts: "#08150f", accent: "#facc15", blurb: "Blackout kit with a gold sash. Worn only under Apex floodlights." },
+    { id: "continental-blue", tournament: "Continental Shield", name: "Continental Blue", price: 5000, primary: "#1d4ed8", secondary: "#dbeafe", shorts: "#0b1a10", accent: "#60a5fa", blurb: "Deep royal blue with ice-white trim for the continental nights." },
+    { id: "champions-red", tournament: "Champions Trophy", name: "Champions Red", price: 5000, primary: "#dc2626", secondary: "#facc15", shorts: "#1a0b0b", accent: "#f87171", blurb: "Crimson and gold, cut for the champions' stage." },
+    { id: "masters-teal", tournament: "World Masters Cup", name: "Masters Teal", price: 5000, primary: "#14b8a6", secondary: "#f0fdfa", shorts: "#062925", accent: "#5eead4", blurb: "Teal and white with a wave trim for the world stage." },
+    { id: "legends-violet", tournament: "Legends Invitational", name: "Legends Violet", price: 5000, primary: "#7c3aed", secondary: "#e9d5ff", shorts: "#1b1030", accent: "#c4b5fd", blurb: "Royal violet and silver, reserved for the legends' invitation." }
+  ],
   stadiums: [
     { id: "community", name: "Community Ground", tier: "Sunday league", time: "Day", crowd: "Small crowd", capacity: "4,000", price: 0, blurb: "A tight local ground with a few hundred die-hards on the rail." },
     { id: "riverside", name: "Riverside Park", tier: "Golden-hour derby", time: "Day", crowd: "Lively", capacity: "18,000", price: 1500, blurb: "Open stands, a low sun and a noisy home end by the water." },
