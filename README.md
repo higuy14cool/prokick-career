@@ -19,6 +19,10 @@ Built as a static site — no server, no build step, no dependencies.
 - **Original match action** — the classic ProKick pitch, YOU / 8 / 11 against 4 / 9 / 6, PASS, SHOOT, DRIBBLE and DEFEND, with the original scoreline and instant results. Shoot to score; the keeper can save and they can counter.
 - **Career hub** — appearances, goals, assists, wins/draws/losses, form, manager feedback, the current fixture list and a trophy cabinet.
 - **Trophies** — win a tournament final to lift the trophy; get eliminated and the rest of that cup is skipped while the league continues.
+- **Retire into management** — one **RETIRE** button ends the playing career and opens the dugout: pick any of the eighteen clubs, then train players to raise their ratings, release players (keeping at least eleven), and manage a full season with your own stats.
+- **Match earnings** — every game pays for appearing, wins, draws, losses, goals scored, clean sheets, cup progress and tournament wins. Your balance follows you into management.
+- **Club shop** — spend your money on five touchline outfits, custom outfit colours, a customisable team jersey (your squad wears it on the pitch), and five very different home stadiums.
+- **Five stadiums** — Community Ground (day, small crowd), Riverside Park (day, lively), Apex Arena (night, packed), Harbor Dome (indoor night, roaring) and Sunset Bowl (day, 80,000 sell-out), each with its own scene in match.
 - **Local accounts** — multiple players per device, salted PBKDF2 password hashes, careers saved in `localStorage`. Delete an account from the career hub or the login screen with its password.
 - **Installable PWA** — web app manifest, service worker offline caching and home-screen icons for phones and desktop.
 - **Responsive** — tested from 320 px phones up to desktop.
@@ -50,8 +54,8 @@ When you change the cached files, bump the `CACHE` version in `sw.js` so returni
 ```
 index.html              App shell, home page and all views
 assets/css/styles.css   ProKick theme and responsive layout
-assets/js/data.js       The eighteen clubs, tournaments, match messages
-assets/js/app.js        Accounts, routing, dashboard, match engine
+assets/js/data.js       Clubs, tournaments, rewards, outfits, stadiums, match messages
+assets/js/app.js        Accounts, routing, dashboard, manager mode, shop, match engine
 assets/img/hero-stadium.jpg  Home page hero photo
 assets/img/teams/       Club badge SVGs (18)
 manifest.webmanifest    PWA metadata

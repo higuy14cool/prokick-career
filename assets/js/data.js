@@ -39,5 +39,34 @@ window.PK_DATA = {
     loss: "The boss is frustrated. 'You have to show up in these games. Start earning your place.'",
     cupWin: "Silverware! The dressing room is bouncing. 'Enjoy it tonight — league football on Saturday.'",
     cupOut: "'We go again,' the gaffer says. 'Back to the league, then the next tournament.'"
-  }
+  },
+  rewards: {
+    appearance: 120,
+    win: 650,
+    draw: 240,
+    loss: 90,
+    goal: 150,
+    cleanSheet: 200,
+    cupProgress: 400,
+    trophy: 3000,
+    trainingBase: 300
+  },
+  designCosts: { kit: 500, outfit: 250 },
+  stadiums: [
+    { id: "community", name: "Community Ground", tier: "Sunday league", time: "Day", crowd: "Small crowd", capacity: "4,000", price: 0, blurb: "A tight local ground with a few hundred die-hards on the rail." },
+    { id: "riverside", name: "Riverside Park", tier: "Golden-hour derby", time: "Day", crowd: "Lively", capacity: "18,000", price: 1500, blurb: "Open stands, a low sun and a noisy home end by the water." },
+    { id: "apex", name: "Apex Arena", tier: "Floodlit fortress", time: "Night", crowd: "Packed", capacity: "62,000", price: 4000, blurb: "A towering wall of noise under the brightest floodlights in the league." },
+    { id: "harbor", name: "Harbor Dome", tier: "Indoor cauldron", time: "Night", crowd: "Roaring", capacity: "38,000", price: 8000, blurb: "A closed roof traps every chant. Teal lights, slick pitch, no escape." },
+    { id: "sunset", name: "Sunset Bowl", tier: "Desert classic", time: "Day", crowd: "Sell-out", capacity: "80,000", price: 14000, blurb: "A vast golden bowl baked by the sun and filled to the rafters." }
+  ],
+  outfits: [
+    { id: "club-suit", name: "Club Suit", price: 0, style: "suit", jacket: "#1f3552", shirt: "#f4f8ff", trousers: "#0d1726" },
+    { id: "training-kit", name: "Training Kit", price: 350, style: "tracksuit", jacket: "#165a45", shirt: "#ecfff8", trousers: "#0d2b25" },
+    { id: "touchline-coat", name: "Touchline Coat", price: 600, style: "coat", jacket: "#29313c", shirt: "#d9e8ff", trousers: "#131a23" },
+    { id: "celebration", name: "Celebration Suit", price: 900, style: "suit", jacket: "#6b3fa0", shirt: "#f59e0b", trousers: "#241b2e" },
+    { id: "champion-blazer", name: "Champion Blazer", price: 2500, style: "blazer", jacket: "#4b2430", shirt: "#ffe9b0", trousers: "#1c1116" }
+  ],
+  squadFirst: ["Alex", "Marco", "Jonas", "Kwame", "Diego", "Ethan", "Rafael", "Noah", "Luca", "Tariq", "Sam", "Ibrahim", "Felix", "Mateo", "Owen", "Yusuf", "Nico", "Andre", "Kai", "Leo"],
+  squadLast: ["Silva", "Bennett", "Okafor", "Moreno", "Keller", "Hughes", "Rossi", "Mensah", "Novak", "Duarte", "Clarke", "Haddad", "Fisher", "Vega", "Wright", "Demir", "Costa", "Lawson", "Bauer", "Reyes"],
+  squadPositions: ["GK", "GK", "RB", "CB", "CB", "LB", "DM", "CM", "CM", "AM", "RW", "LW", "ST", "ST", "ST", "CM"]
 };

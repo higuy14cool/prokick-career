@@ -5,11 +5,20 @@
   const D = window.PK_DATA;
   const $ = (id) => document.getElementById(id);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const VIEWS = ["home", "signup", "login", "setup", "dashboard", "game"];
+  const VIEWS = ["home", "signup", "login", "setup", "dashboard", "manager", "shop", "game"];
   const USERS_KEY = "prokick.users.v1";
   const SESSION_KEY = "prokick.session.v1";
   const FORMAT = 2;
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  const fmtMoney = (n) => "£" + Math.max(0, Math.round(Number(n) || 0)).toLocaleString("en-GB");
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const readableOn = (hex) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+    if (!m) return "#071321";
+    const v = parseInt(m[1], 16);
+    const r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? "#071321" : "#f4f8ff";
+  };
 
   /* ---------------- storage & auth ---------------- */
 
@@ -51,7 +60,7 @@
     const users = readUsers();
     const user = users[key];
     if (!user) return null;
-    if (user.career && user.career.format !== FORMAT) {
+    if (user.career) {
       user.career = migrateCareer(user.career);
       users[key] = user;
       writeUsers(users);
@@ -180,9 +189,97 @@
 
   /* ---------------- career & competition cycle ---------------- */
 
+  function defaultKit(c) {
+    const team = teamByName(c.team);
+    return { primary: team.color, secondary: "#ffffff", shorts: "#0d1726", designed: false };
+  }
+
+  function createSquad() {
+    const first = shuffle(D.squadFirst);
+    const last = shuffle(D.squadLast);
+    return D.squadPositions.map((pos, i) => ({
+      id: "p" + i + "-" + Math.random().toString(36).slice(2, 7),
+      name: first[i % first.length] + " " + last[(i * 3) % last.length],
+      pos,
+      ovr: (pos === "GK" ? 62 : 57) + Math.floor(Math.random() * 21),
+      trained: 0
+    }));
+  }
+
+  function squadAverage(c) {
+    const squad = c.manager && Array.isArray(c.manager.squad) ? c.manager.squad : [];
+    if (!squad.length) return 0;
+    return Math.round(squad.reduce((sum, p) => sum + p.ovr, 0) / squad.length);
+  }
+
+  function trainingCost(player) {
+    return D.rewards.trainingBase + Math.max(0, Number(player.ovr) - 55) * 35;
+  }
+
+  function getStadium(id) {
+    return D.stadiums.find((s) => s.id === id) || D.stadiums[0];
+  }
+
+  function applyStadiumScene(c) {
+    const stadium = getStadium(c.stadiumId);
+    const scene = $("stadiumScene");
+    if (!scene) return;
+    scene.className = "stadium-scene stadium-" + stadium.id;
+    $("stadiumName").textContent = stadium.name;
+    $("stadiumMeta").textContent = stadium.time + " · " + stadium.crowd + " · " + stadium.capacity;
+    const pitch = $("pitch");
+    pitch.style.setProperty("--kit", c.kit.primary);
+    pitch.style.setProperty("--trim", c.kit.secondary);
+    pitch.style.setProperty("--ink", readableOn(c.kit.primary));
+  }
+
+  function getOutfit(id) {
+    return D.outfits.find((o) => o.id === id) || D.outfits[0];
+  }
+
+  function ensureCareerDefaults(c) {
+    if (!c.kit || typeof c.kit !== "object") c.kit = defaultKit(c);
+    c.kit = Object.assign(defaultKit(c), c.kit);
+    c.kit.primary = c.kit.primary || "#4aa8e0";
+    c.kit.secondary = c.kit.secondary || "#ffffff";
+    c.kit.shorts = c.kit.shorts || "#0d1726";
+    c.kit.designed = Boolean(c.kit.designed);
+
+    const baseOutfit = D.outfits[0];
+    if (!Array.isArray(c.ownedOutfits)) c.ownedOutfits = [baseOutfit.id];
+    if (!c.ownedOutfits.includes(baseOutfit.id)) c.ownedOutfits.unshift(baseOutfit.id);
+    c.ownedOutfits = c.ownedOutfits.filter((id) => D.outfits.some((o) => o.id === id));
+    if (!D.outfits.some((o) => o.id === c.outfitId)) c.outfitId = baseOutfit.id;
+    const chosen = getOutfit(c.outfitId);
+    c.outfit = Object.assign(
+      { jacket: chosen.jacket, shirt: chosen.shirt, trousers: chosen.trousers },
+      c.outfit && typeof c.outfit === "object" ? c.outfit : {}
+    );
+
+    if (!Array.isArray(c.ownedStadiums) || !c.ownedStadiums.length) c.ownedStadiums = ["community"];
+    c.ownedStadiums = c.ownedStadiums.filter((id) => D.stadiums.some((st) => st.id === id));
+    if (!c.ownedStadiums.includes("community")) c.ownedStadiums.unshift("community");
+    if (!D.stadiums.some((st) => st.id === c.stadiumId) || !c.ownedStadiums.includes(c.stadiumId)) {
+      c.stadiumId = "community";
+    }
+
+    if (typeof c.money !== "number" || !isFinite(c.money)) c.money = 750;
+    if (typeof c.moneyEarned !== "number") c.moneyEarned = c.money;
+    if (typeof c.moneySpent !== "number") c.moneySpent = 0;
+    if (!c.lastEarnings || typeof c.lastEarnings.total !== "number") c.lastEarnings = null;
+    if (!["player", "retired", "manager"].includes(c.mode)) c.mode = "player";
+    if (!c.managerStats) {
+      c.managerStats = { games: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, trophies: 0 };
+    }
+    if (c.mode === "manager" && (!c.manager || !Array.isArray(c.manager.squad) || !c.manager.squad.length)) {
+      c.manager = { team: c.team, teamIndex: c.teamIndex, squad: createSquad(), started: toISO(new Date()) };
+    }
+    return c;
+  }
+
   function newCareer(teamIndex, player, position, shirt, style) {
     const team = D.teams[teamIndex];
-    return {
+    const career = {
       format: FORMAT,
       team: team.name,
       teamIndex,
@@ -195,8 +292,22 @@
       stats: { apps: 0, goals: 0, assists: 0 },
       trophies: [],
       blockIndex: 0,
-      nextDate: toISO(new Date())
+      nextDate: toISO(new Date()),
+      mode: "player",
+      money: 500,
+      moneyEarned: 500,
+      moneySpent: 0,
+      lastEarnings: null,
+      kit: defaultKit({ team: team.name }),
+      outfitId: D.outfits[0].id,
+      outfit: { jacket: D.outfits[0].jacket, shirt: D.outfits[0].shirt, trousers: D.outfits[0].trousers },
+      ownedOutfits: [D.outfits[0].id],
+      ownedStadiums: ["community"],
+      stadiumId: "community",
+      manager: null,
+      managerStats: { games: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, trophies: 0 }
     };
+    return ensureCareerDefaults(career);
   }
 
   function pushFixture(c, opts) {
@@ -249,46 +360,44 @@
   }
 
   function migrateCareer(c) {
-    if (!c || c.format === FORMAT) {
-      if (c) {
-        if (!Array.isArray(c.fixtures)) c.fixtures = [];
-        if (!Array.isArray(c.trophies)) c.trophies = [];
-        if (!c.stats) c.stats = { apps: 0, goals: 0, assists: 0 };
-        if (typeof c.blockIndex !== "number") c.blockIndex = 0;
-        if (!c.nextDate) c.nextDate = toISO(new Date());
-        refreshSchedule(c);
-      }
-      return c;
+    if (!c) return c;
+    if (c.format !== FORMAT) {
+      // Version 1 stored one fixed six-fixture season. Keep the results, then
+      // move straight into the Cup -> league -> Cup cycle.
+      const old = Array.isArray(c.fixtures) ? c.fixtures : [];
+      c.fixtures = old.map((f) => ({
+        block: 0,
+        comp: "League",
+        stage: "league",
+        round: "",
+        opponent: String(f.opponent || "Opponent"),
+        date: String(f.date || ""),
+        home: Boolean(f.home),
+        done: Boolean(f.done),
+        skipped: false,
+        scoreFor: f.done ? Number(f.scoreFor) || 0 : null,
+        scoreAgainst: f.done ? Number(f.scoreAgainst) || 0 : null,
+        goals: Number(f.goals) || 0,
+        assists: Number(f.assists) || 0,
+        pens: null
+      }));
+      c.format = FORMAT;
+      c.stats = {
+        apps: Number(c.stats && c.stats.apps) || 0,
+        goals: Number(c.stats && c.stats.goals) || 0,
+        assists: Number(c.stats && c.stats.assists) || 0
+      };
+      c.trophies = [];
+      c.blockIndex = 1; // the first new block after the old season is the Apex Cup
+      c.nextDate = toISO(new Date());
     }
-    // Version 1 stored one fixed six-fixture season. Keep the results, then
-    // move straight into the Cup -> league -> Cup cycle.
-    const old = Array.isArray(c.fixtures) ? c.fixtures : [];
-    c.fixtures = old.map((f) => ({
-      block: 0,
-      comp: "League",
-      stage: "league",
-      round: "",
-      opponent: String(f.opponent || "Opponent"),
-      date: String(f.date || ""),
-      home: Boolean(f.home),
-      done: Boolean(f.done),
-      skipped: false,
-      scoreFor: f.done ? Number(f.scoreFor) || 0 : null,
-      scoreAgainst: f.done ? Number(f.scoreAgainst) || 0 : null,
-      goals: Number(f.goals) || 0,
-      assists: Number(f.assists) || 0,
-      pens: null
-    }));
-    c.format = FORMAT;
-    c.stats = {
-      apps: Number(c.stats && c.stats.apps) || 0,
-      goals: Number(c.stats && c.stats.goals) || 0,
-      assists: Number(c.stats && c.stats.assists) || 0
-    };
-    c.trophies = [];
-    c.blockIndex = 1; // the first new block after the old season is the Apex Cup
-    c.nextDate = toISO(new Date());
-    refreshSchedule(c);
+    if (!Array.isArray(c.fixtures)) c.fixtures = [];
+    if (!Array.isArray(c.trophies)) c.trophies = [];
+    if (!c.stats) c.stats = { apps: 0, goals: 0, assists: 0 };
+    if (typeof c.blockIndex !== "number") c.blockIndex = 0;
+    if (!c.nextDate) c.nextDate = toISO(new Date());
+    ensureCareerDefaults(c);
+    if (c.mode !== "retired") refreshSchedule(c);
     return c;
   }
 
@@ -305,6 +414,35 @@
     if (f.scoreFor > f.scoreAgainst) return "W";
     if (f.scoreFor < f.scoreAgainst) return "L";
     return "D";
+  }
+
+  function matchPayout(f) {
+    const R = D.rewards;
+    const lines = [];
+    const add = (label, amount) => {
+      if (amount > 0) lines.push({ label, amount });
+    };
+    add("Appearance", R.appearance);
+    const res = resultOf(f);
+    if (res === "W") add("Win bonus", R.win);
+    else if (res === "D") add("Draw bonus", R.draw);
+    else add("Loss bonus", R.loss);
+    add("Goals scored ×" + f.scoreFor, f.scoreFor * R.goal);
+    if (f.scoreAgainst === 0) add("Clean sheet", R.cleanSheet);
+    if (f.stage === "cup" && f.won) {
+      add("Cup progression", R.cupProgress);
+      if (f.round === "Final") add("Tournament won", R.trophy);
+    }
+    const total = lines.reduce((sum, line) => sum + line.amount, 0);
+    return { total, lines, result: res };
+  }
+
+  function awardMatchMoney(c, f) {
+    const payout = matchPayout(f);
+    c.money = Math.max(0, Number(c.money) || 0) + payout.total;
+    c.moneyEarned = (Number(c.moneyEarned) || 0) + payout.total;
+    c.lastEarnings = Object.assign({}, payout, { fixture: f.opponent, date: f.date });
+    return payout;
   }
 
   function nextFixtureIndex(c) {
@@ -325,10 +463,14 @@
   function go(view) {
     if (!VIEWS.includes(view)) view = "home";
     const user = loadUser();
-    if ((view === "dashboard" || view === "game") && !user) view = "login";
-    if (view === "dashboard" && user && !user.career) view = "setup";
-    if (view === "game" && (!user || !user.career || !match)) view = "dashboard";
-    if (view === "setup" && (!user || user.career)) view = "dashboard";
+    const career = user && user.career;
+    if (["dashboard", "game", "shop", "manager"].includes(view) && !user) view = "login";
+    if (view === "dashboard" && user && !career) view = "setup";
+    if (view === "dashboard" && career && career.mode === "retired") view = "manager";
+    if (view === "manager" && (!career || career.mode !== "retired")) view = career ? "dashboard" : "login";
+    if (view === "game" && (!career || !match)) view = "dashboard";
+    if (view === "setup" && (!user || career)) view = career ? "dashboard" : "home";
+    if (view === "shop" && (!user || !career)) view = user ? "setup" : "login";
 
     currentView = view;
     VIEWS.forEach((v) => $("view-" + v).classList.toggle("hidden", v !== view));
@@ -336,9 +478,16 @@
     const signedIn = Boolean(user);
     $("userPill").classList.toggle("hidden", !signedIn);
     $("logoutBtn").classList.toggle("hidden", !signedIn);
-    if (signedIn) $("userPill").textContent = "PLAYER · " + user.username.toUpperCase();
+    $("walletPill").classList.toggle("hidden", !career);
+    if (signedIn) {
+      const role = career && career.mode === "manager" ? "MANAGER" : "PLAYER";
+      $("userPill").textContent = role + " · " + user.username.toUpperCase();
+    }
+    if (career) $("walletPill").textContent = fmtMoney(career.money);
 
     if (view === "dashboard") renderDashboard();
+    if (view === "manager") renderManager();
+    if (view === "shop") renderShop();
     if (view === "setup") { selectedTeam = null; renderTeams(); }
     if (location.hash !== "#/" + view) {
       history.replaceState(null, "", "#/" + view);
@@ -522,41 +671,67 @@
     const user = loadUser();
     if (!user || !user.career) { go("setup"); return; }
     const c = user.career;
+    if (c.mode === "retired") { go("manager"); return; }
     if (refreshSchedule(c)) saveCareer(c);
 
+    const isManager = c.mode === "manager";
+    const ms = c.managerStats || {};
     const nextIndex = nextFixtureIndex(c);
     const block = blockOf(c);
     const list = c.fixtures.filter((f) => f.block === block);
     const next = nextIndex >= 0 ? c.fixtures[nextIndex] : null;
     const played = c.fixtures.filter((f) => f.done);
-    const wins = played.filter((f) => resultOf(f) === "W").length;
-    const draws = played.filter((f) => resultOf(f) === "D").length;
-    const losses = played.filter((f) => resultOf(f) === "L").length;
+    const wins = isManager ? Number(ms.wins) || 0 : played.filter((f) => resultOf(f) === "W").length;
+    const draws = isManager ? Number(ms.draws) || 0 : played.filter((f) => resultOf(f) === "D").length;
+    const losses = isManager ? Number(ms.losses) || 0 : played.filter((f) => resultOf(f) === "L").length;
     const playedInBlock = list.filter((f) => f.done).length;
+    const stadium = getStadium(c.stadiumId);
 
-    $("dashTitle").textContent = c.team + " Career";
+    $("dashTitle").textContent = c.team + (isManager ? " Manager Career" : " Career");
     $("dashUser").textContent = "SIGNED IN: " + user.username.toUpperCase();
-    $("apps").textContent = c.stats.apps;
-    $("goals").textContent = c.stats.goals;
-    $("assists").textContent = c.stats.assists;
+    if (isManager) {
+      $("apps").textContent = Number(ms.games) || 0;
+      $("goals").textContent = Number(ms.goalsFor) || 0;
+      $("assists").textContent = Number(ms.goalsAgainst) || 0;
+      $("statAppsLabel").textContent = "Games";
+      $("statGoalsLabel").textContent = "Goals for";
+      $("statAssistsLabel").textContent = "Goals against";
+      $("profileOvr").textContent = squadAverage(c);
+      $("profileOvrLabel").textContent = "SQUAD";
+    } else {
+      $("apps").textContent = c.stats.apps;
+      $("goals").textContent = c.stats.goals;
+      $("assists").textContent = c.stats.assists;
+      $("statAppsLabel").textContent = "Appearances";
+      $("statGoalsLabel").textContent = "Goals";
+      $("statAssistsLabel").textContent = "Assists";
+      $("profileOvr").textContent = c.ovr;
+      $("profileOvrLabel").textContent = "OVR";
+    }
     $("trophies").textContent = c.trophies.length;
     $("profileInitial").textContent = c.player.charAt(0).toUpperCase();
     $("profileName").textContent = c.player;
-    $("profileMeta").textContent = c.position + " · #" + c.shirt + " · " + c.style;
-    $("profileClub").textContent = "Club: " + c.team;
-    $("profileOvr").textContent = c.ovr;
+    $("profileMeta").textContent = isManager ? "Manager · " + c.team : c.position + " · #" + c.shirt + " · " + c.style;
+    $("profileClub").textContent = isManager ? "Coach · " + c.team : "Club: " + c.team;
     $("wins").textContent = wins;
     $("draws").textContent = draws;
     $("losses").textContent = losses;
+    $("walletBalance").textContent = fmtMoney(c.money);
+    $("lastEarnings").textContent = c.lastEarnings
+      ? "Last payout +" + fmtMoney(c.lastEarnings.total)
+      : "No match earnings yet";
+    $("currentStadium").textContent = stadium.name;
+    $("currentStadiumMeta").textContent = stadium.time + " · " + stadium.capacity;
+    $("resetCareerBtn").classList.toggle("hidden", isManager);
 
     if (next) {
       const isCup = next.stage === "cup";
       const matchday = list.filter((f) => f.stage === "league").indexOf(next) + 1;
       const nextHome = teamByName(next.home ? c.team : next.opponent);
       const nextAway = teamByName(next.home ? next.opponent : c.team);
-      $("dashSub").textContent = isCup
+      $("dashSub").textContent = (isManager ? "Manager · " : "") + (isCup
         ? next.comp + " · " + next.round + ". Win or you are out."
-        : "League run — " + playedInBlock + " of " + list.length + " played.";
+        : "League run — " + playedInBlock + " of " + list.length + " played.");
       $("nextClubs").innerHTML =
         `<img src="${nextHome.logo}" alt="${escapeHtml(nextHome.name)} badge" loading="lazy">` +
         `<span>VS</span>` +
@@ -569,7 +744,7 @@
       $("playNextBtn").textContent = isCup ? "PLAY " + next.round.toUpperCase() + " →" : "PLAY NEXT MATCH →";
       $("playNextBtn").disabled = false;
     } else {
-      $("dashSub").textContent = "Your next fixtures are being scheduled.";
+      $("dashSub").textContent = (isManager ? "Manager · " : "") + "Your next fixtures are being scheduled.";
       $("nextClubs").innerHTML = "";
       $("nextMatchText").textContent = "No fixture scheduled";
       $("nextMatchMeta").textContent = "Check back in a moment.";
@@ -605,6 +780,9 @@
       ? next.comp + " · " + next.round
       : "League · " + playedInBlock + "/" + list.length;
 
+    $("squadPanel").classList.toggle("hidden", !isManager);
+    if (isManager) renderSquad(c);
+
     $("schedule").innerHTML = list
       .map((f) => {
         const isNext = next && f === next;
@@ -634,33 +812,122 @@
       .join("");
   }
 
+  function renderSquad(c) {
+    const squad = c.manager && Array.isArray(c.manager.squad) ? c.manager.squad : [];
+    $("squadTag").textContent = squad.length + " players";
+    $("squadOvr").textContent = squadAverage(c);
+    $("squadList").innerHTML = squad
+      .map((p) => {
+        const cost = trainingCost(p);
+        const cannotRelease = squad.length <= 11;
+        return (
+          `<div class="squad-row" data-squad-player="${p.id}">` +
+          `<span class="squad-pos">${escapeHtml(p.pos)}</span>` +
+          `<div class="squad-name"><b>${escapeHtml(p.name)}</b><small>${p.trained ? p.trained + " training sessions" : "Academy graduate"}</small></div>` +
+          `<strong class="squad-ovr">${p.ovr}</strong>` +
+          `<div class="squad-actions">` +
+          `<button class="btn btn-primary btn-small" type="button" data-train="${p.id}">TRAIN · ${fmtMoney(cost)}</button>` +
+          `<button class="btn btn-danger-ghost btn-small" type="button" data-release="${p.id}"${cannotRelease ? " disabled" : ""}>RELEASE</button>` +
+          `</div></div>`
+        );
+      })
+      .join("");
+  }
+
+  function trainSquadPlayer(id) {
+    const user = loadUser();
+    if (!user || !user.career || !user.career.manager) return;
+    const c = user.career;
+    const player = c.manager.squad.find((p) => p.id === id);
+    if (!player) return;
+    if (player.ovr >= 99) { toast(player.name + " is already at the maximum rating."); return; }
+    const cost = trainingCost(player);
+    if (c.money < cost) { toast("Not enough funds to train " + player.name + ". Cost: " + fmtMoney(cost) + "."); return; }
+    c.money -= cost;
+    c.moneySpent = (Number(c.moneySpent) || 0) + cost;
+    const gain = Math.random() < 0.25 ? 2 : 1;
+    player.ovr = Math.min(99, player.ovr + gain);
+    player.trained = (Number(player.trained) || 0) + 1;
+    saveCareer(c);
+    renderDashboard();
+    toast(player.name + " trained to " + player.ovr + " OVR. −" + fmtMoney(cost) + ".");
+  }
+
+  function releaseSquadPlayer(id) {
+    const user = loadUser();
+    if (!user || !user.career || !user.career.manager) return;
+    const c = user.career;
+    const squad = c.manager.squad;
+    if (squad.length <= 11) { toast("The board requires at least 11 players in the squad."); return; }
+    const player = squad.find((p) => p.id === id);
+    if (!player) return;
+    openModal(
+      "Release " + player.name + "?",
+      `<p>This removes <b>${escapeHtml(player.name)}</b> (${player.pos}, ${player.ovr} OVR) from your squad. There is no fee and no way to bring them back.</p>`,
+      "RELEASE PLAYER",
+      () => {
+        const latest = loadUser();
+        if (!latest || !latest.career || !latest.career.manager) return;
+        const career = latest.career;
+        if (career.manager.squad.length <= 11) { toast("The board requires at least 11 players."); return; }
+        career.manager.squad = career.manager.squad.filter((p) => p.id !== id);
+        saveCareer(career);
+        renderDashboard();
+        toast(player.name + " has left the club.");
+      }
+    );
+  }
+
   const HOW_TO_PLAY = `<ul>
       <li>Choose a club, then create your player and sign your contract.</li>
       <li>Play four league matches. Then comes the <b>Apex Cup</b>: quarter-final, semi-final and final.</li>
       <li>Win the final to lift the trophy. Lose any round and you are eliminated — the rest of that cup is over.</li>
       <li>Either way, four more league games follow, then the next tournament. The cycle keeps going.</li>
       <li><b>Shoot</b> to try to score (the keeper can save, and they can counter), <b>pass</b> to keep the move alive, <b>dribble</b> to beat your marker and <b>defend</b> to win the ball back.</li>
+      <li>Every match pays appearance, result, goals, clean-sheet and cup money. Win tournaments for the biggest cheques.</li>
+      <li>Spend your funds in the <b>Club Shop</b> on touchline outfits, a custom team jersey and five very different stadiums.</li>
+      <li>When you retire as a player you become a <b>manager</b>. Pick a club, then train, release and rebuild the squad.</li>
       <li>Hit <b>END MATCH &amp; SAVE RESULT</b> to bank the scoreline. Everything is stored in this browser only.</li>
       <li>You can delete your account at any time from the career hub or the login screen.</li>
     </ul>`;
 
+  function retirePlayerCareer() {
+    const user = loadUser();
+    if (!user || !user.career) return;
+    const c = user.career;
+    if (c.mode !== "player") return;
+    openModal(
+      "Retire as a player?",
+      `<p>This ends your playing career and starts your life in the dugout. You keep every goal, assist and trophy, and your <b>${fmtMoney(c.money)}</b> follows you into management.</p>
+       <p>Next you will choose a club to manage. There is no way back to your playing career.</p>`,
+      "RETIRE → BECOME MANAGER",
+      () => {
+        const users = readUsers();
+        const key = getSession();
+        if (!users[key] || !users[key].career) return;
+        const career = users[key].career;
+        if (career.mode !== "player") return;
+        career.mode = "retired";
+        career.retiredAt = toISO(new Date());
+        career.playerClub = career.team;
+        writeUsers(users);
+        selectedManagerTeam = null;
+        toast("Playing days over. The board wants you in the dugout.");
+        go("manager");
+      }
+    );
+  }
+
   function wireDashboard() {
     $("howToBtn").addEventListener("click", () => openModal("How to play", HOW_TO_PLAY));
-    $("resetCareerBtn").addEventListener("click", () => {
-      openModal(
-        "Retire and restart?",
-        "<p>This ends your current career and lets you create a new player. Your goals, results and trophies will be erased. Your account stays.</p>",
-        "RETIRE CAREER",
-        () => {
-          const users = readUsers();
-          const key = getSession();
-          if (!users[key]) return;
-          users[key].career = null;
-          writeUsers(users);
-          toast("Career retired. Time for a new story.");
-          go("setup");
-        }
-      );
+    $("resetCareerBtn").addEventListener("click", retirePlayerCareer);
+    $("shopBtn").addEventListener("click", () => go("shop"));
+    $("shopBtn2").addEventListener("click", () => go("shop"));
+    $("squadList").addEventListener("click", (e) => {
+      const train = e.target.closest("[data-train]");
+      if (train) { trainSquadPlayer(train.dataset.train); return; }
+      const release = e.target.closest("[data-release]");
+      if (release && !release.disabled) releaseSquadPlayer(release.dataset.release);
     });
 
     $("deleteAccountBtn").addEventListener("click", () => {
@@ -689,6 +956,297 @@
   }
 
 
+  /* ---------------- manager appointment ---------------- */
+
+  let selectedManagerTeam = null;
+  let activeShopTab = "wardrobe";
+
+  function renderManagerTeams() {
+    $("managerTeams").innerHTML = D.teams
+      .map(
+        (t, i) =>
+          `<button type="button" class="team${selectedManagerTeam === i ? " selected" : ""}" role="radio" aria-checked="${selectedManagerTeam === i}" data-manager-team="${i}">` +
+          `<img class="team-logo" src="${t.logo}" alt="${escapeHtml(t.name)} badge" loading="lazy">` +
+          `<b>${t.name}</b><small>${t.abbr}</small></button>`
+      )
+      .join("");
+  }
+
+  function renderManager() {
+    const user = loadUser();
+    if (!user || !user.career) { go("login"); return; }
+    const c = user.career;
+    if (c.mode !== "retired") { go("dashboard"); return; }
+    $("retirementSummary").innerHTML =
+      `<div><span>Playing career</span><b>${escapeHtml(c.playerClub || c.team)}</b></div>` +
+      `<div><span>Appearances</span><b>${c.stats.apps}</b></div>` +
+      `<div><span>Goals</span><b>${c.stats.goals}</b></div>` +
+      `<div><span>Trophies</span><b>${c.trophies.length}</b></div>` +
+      `<div><span>Funds available</span><b>${fmtMoney(c.money)}</b></div>`;
+    renderManagerTeams();
+  }
+
+  function wireManager() {
+    $("managerTeams").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-manager-team]");
+      if (!btn) return;
+      selectedManagerTeam = Number(btn.dataset.managerTeam);
+      $("managerError").textContent = "";
+      renderManagerTeams();
+    });
+    $("managerLogout").addEventListener("click", logout);
+    $("takeChargeBtn").addEventListener("click", () => {
+      const error = $("managerError");
+      error.textContent = "";
+      if (selectedManagerTeam === null) { error.textContent = "Choose a club to manage."; return; }
+      const user = loadUser();
+      if (!user || !user.career || user.career.mode !== "retired") { go("dashboard"); return; }
+      const c = user.career;
+      const team = D.teams[selectedManagerTeam];
+      c.playerClub = c.playerClub || c.team;
+      c.team = team.name;
+      c.teamIndex = selectedManagerTeam;
+      c.mode = "manager";
+      c.manager = { team: team.name, teamIndex: selectedManagerTeam, squad: createSquad(), started: toISO(new Date()) };
+      c.managerStats = { games: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, trophies: 0 };
+      if (!c.kit.designed) c.kit = defaultKit(c);
+      c.fixtures = [];
+      c.blockIndex = 0;
+      c.nextDate = toISO(new Date());
+      refreshSchedule(c);
+      saveCareer(c);
+      toast("You are the new manager of " + team.name + ".");
+      go("dashboard");
+    });
+  }
+
+  /* ---------------- club shop ---------------- */
+
+  function spend(c, amount) {
+    if (c.money < amount) return false;
+    c.money -= amount;
+    c.moneySpent = (Number(c.moneySpent) || 0) + amount;
+    return true;
+  }
+
+  function paintCoachPreview(colors) {
+    const fig = $("coachFigure");
+    if (!fig) return;
+    fig.style.setProperty("--jacket", colors.jacket);
+    fig.style.setProperty("--shirt", colors.shirt);
+    fig.style.setProperty("--trousers", colors.trousers);
+  }
+
+  function paintKitPreview(kit, number) {
+    const shirt = $("kitShirt");
+    if (!shirt) return;
+    shirt.style.setProperty("--kit", kit.primary);
+    shirt.style.setProperty("--trim", kit.secondary);
+    shirt.style.setProperty("--shorts", kit.shorts);
+    const num = $("kitNumber");
+    if (num) {
+      num.textContent = number || 9;
+      num.style.color = readableOn(kit.primary);
+    }
+  }
+
+  function outfitCard(outfit, c) {
+    const owned = c.ownedOutfits.includes(outfit.id);
+    const equipped = c.outfitId === outfit.id;
+    let action = "BUY · " + fmtMoney(outfit.price);
+    if (equipped) action = "WEARING";
+    else if (owned) action = "WEAR";
+    return (
+      `<article class="shop-item${equipped ? " equipped" : ""}">` +
+      `<div class="outfit-swatch" style="--jacket:${outfit.jacket};--shirt:${outfit.shirt};--trousers:${outfit.trousers}"><i></i><b></b><span></span></div>` +
+      `<div class="shop-item-copy"><b>${escapeHtml(outfit.name)}</b><small>${owned ? "Owned" : fmtMoney(outfit.price)}</small></div>` +
+      `<button class="btn ${equipped ? "btn-quiet" : "btn-secondary"} btn-small" type="button" data-outfit="${outfit.id}"${equipped ? " disabled" : ""}>${action}</button>` +
+      `</article>`
+    );
+  }
+
+  function stadiumThumb(s) {
+    return (
+      `<div class="stadium-thumb st-${s.id}" aria-hidden="true">` +
+      `<span class="sky"></span><span class="stand stand-back"></span><span class="crowd"></span>` +
+      `<span class="stands side"></span><span class="flood f1"></span><span class="flood f2"></span>` +
+      `</div>`
+    );
+  }
+
+  function stadiumCard(s, c) {
+    const owned = c.ownedStadiums.includes(s.id);
+    const equipped = c.stadiumId === s.id;
+    let action = "BUY · " + fmtMoney(s.price);
+    if (equipped) action = "CURRENT GROUND";
+    else if (owned) action = "PLAY HERE";
+    return (
+      `<article class="stadium-card${equipped ? " equipped" : ""}">` +
+      stadiumThumb(s) +
+      `<div class="stadium-card-body"><div class="stadium-meta"><span>${s.time}</span><span>${s.crowd}</span><span>${s.capacity}</span></div>` +
+      `<h4>${escapeHtml(s.name)}</h4><p>${escapeHtml(s.blurb)}</p>` +
+      `<div class="stadium-buy"><small>${s.tier}</small>` +
+      `<button class="btn ${equipped ? "btn-quiet" : owned ? "btn-secondary" : "btn-primary"} btn-small" type="button" data-stadium="${s.id}"${equipped ? " disabled" : ""}>${action}</button></div></div>` +
+      `</article>`
+    );
+  }
+
+  function renderShop() {
+    const user = loadUser();
+    if (!user || !user.career) { go("setup"); return; }
+    const c = user.career;
+    const stadium = getStadium(c.stadiumId);
+    $("shopBalance").textContent = fmtMoney(c.money);
+    $("shopEarned").textContent = fmtMoney(c.moneyEarned);
+    $("shopSpent").textContent = fmtMoney(c.moneySpent);
+    $("outfitTag").textContent = getOutfit(c.outfitId).name;
+    $("outfitCaption").textContent = getOutfit(c.outfitId).name;
+    $("outfitJacket").value = c.outfit.jacket;
+    $("outfitShirt").value = c.outfit.shirt;
+    $("outfitTrousers").value = c.outfit.trousers;
+    $("outfitGrid").innerHTML = D.outfits.map((o) => outfitCard(o, c)).join("");
+    $("stadiumTag").textContent = stadium.name;
+    $("stadiumGrid").innerHTML = D.stadiums.map((st) => stadiumCard(st, c)).join("");
+    $("kitPrimary").value = c.kit.primary;
+    $("kitSecondary").value = c.kit.secondary;
+    $("kitShorts").value = c.kit.shorts;
+    $("kitTag").textContent = c.kit.designed ? "Custom kit" : "Club colours";
+    $("kitStatus").textContent = c.kit.designed
+      ? "Design unlocked — change the colours any time for free."
+      : "One-time design purchase: " + fmtMoney(D.designCosts.kit) + ".";
+    $("saveKitBtn").textContent = c.kit.designed
+      ? "SAVE KIT COLOURS · FREE"
+      : "DESIGN TEAM KIT · " + fmtMoney(D.designCosts.kit);
+    paintCoachPreview(c.outfit);
+    paintKitPreview(c.kit, c.shirt);
+    showShopTab(activeShopTab);
+  }
+
+  function showShopTab(tab) {
+    activeShopTab = ["wardrobe", "kit", "stadiums"].includes(tab) ? tab : "wardrobe";
+    $$(".shop-tab").forEach((btn) => {
+      const on = btn.dataset.shopTab === activeShopTab;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", String(on));
+    });
+    $("shopTabWardrobe").classList.toggle("hidden", activeShopTab !== "wardrobe");
+    $("shopTabKit").classList.toggle("hidden", activeShopTab !== "kit");
+    $("shopTabStadiums").classList.toggle("hidden", activeShopTab !== "stadiums");
+  }
+
+  function buyOrWearOutfit(id) {
+    const user = loadUser();
+    if (!user || !user.career) return;
+    const c = user.career;
+    const outfit = getOutfit(id);
+    if (c.ownedOutfits.includes(id)) {
+      c.outfitId = id;
+      c.outfit = { jacket: outfit.jacket, shirt: outfit.shirt, trousers: outfit.trousers };
+      saveCareer(c);
+      renderShop();
+      toast("Now wearing the " + outfit.name + ".");
+      return;
+    }
+    if (!spend(c, outfit.price)) {
+      toast("Not enough funds. The " + outfit.name + " costs " + fmtMoney(outfit.price) + ".");
+      return;
+    }
+    c.ownedOutfits.push(id);
+    c.outfitId = id;
+    c.outfit = { jacket: outfit.jacket, shirt: outfit.shirt, trousers: outfit.trousers };
+    saveCareer(c);
+    renderShop();
+    toast("Bought the " + outfit.name + " for " + fmtMoney(outfit.price) + ".");
+  }
+
+  function saveOutfitDesign() {
+    const user = loadUser();
+    if (!user || !user.career) return;
+    const c = user.career;
+    const cost = D.designCosts.outfit;
+    if (!spend(c, cost)) { toast("Not enough funds. A custom outfit design costs " + fmtMoney(cost) + "."); return; }
+    c.outfit = {
+      jacket: $("outfitJacket").value,
+      shirt: $("outfitShirt").value,
+      trousers: $("outfitTrousers").value
+    };
+    saveCareer(c);
+    renderShop();
+    toast("Outfit design saved. −" + fmtMoney(cost) + ".");
+  }
+
+  function saveKitDesign() {
+    const user = loadUser();
+    if (!user || !user.career) return;
+    const c = user.career;
+    const cost = c.kit.designed ? 0 : D.designCosts.kit;
+    if (!spend(c, cost)) { toast("Not enough funds. The team kit design costs " + fmtMoney(cost) + "."); return; }
+    c.kit = {
+      primary: $("kitPrimary").value,
+      secondary: $("kitSecondary").value,
+      shorts: $("kitShorts").value,
+      designed: true
+    };
+    saveCareer(c);
+    renderShop();
+    toast(cost ? "Team kit designed. −" + fmtMoney(cost) + "." : "Team kit colours updated.");
+  }
+
+  function buyOrEquipStadium(id) {
+    const user = loadUser();
+    if (!user || !user.career) return;
+    const c = user.career;
+    const stadium = getStadium(id);
+    if (c.ownedStadiums.includes(id)) {
+      c.stadiumId = id;
+      saveCareer(c);
+      renderShop();
+      toast("Home ground set to " + stadium.name + ".");
+      return;
+    }
+    if (!spend(c, stadium.price)) {
+      toast("Not enough funds. " + stadium.name + " costs " + fmtMoney(stadium.price) + ".");
+      return;
+    }
+    c.ownedStadiums.push(id);
+    c.stadiumId = id;
+    saveCareer(c);
+    renderShop();
+    toast("Bought " + stadium.name + " for " + fmtMoney(stadium.price) + ".");
+  }
+
+  function wireShop() {
+    $("shopBackBtn").addEventListener("click", () => go("dashboard"));
+    $$(".shop-tab").forEach((btn) => btn.addEventListener("click", () => showShopTab(btn.dataset.shopTab)));
+    $("outfitGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-outfit]");
+      if (btn) buyOrWearOutfit(btn.dataset.outfit);
+    });
+    $("stadiumGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-stadium]");
+      if (btn) buyOrEquipStadium(btn.dataset.stadium);
+    });
+    $("saveOutfitBtn").addEventListener("click", saveOutfitDesign);
+    $("saveKitBtn").addEventListener("click", saveKitDesign);
+    ["outfitJacket", "outfitShirt", "outfitTrousers"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        paintCoachPreview({
+          jacket: $("outfitJacket").value,
+          shirt: $("outfitShirt").value,
+          trousers: $("outfitTrousers").value
+        });
+      });
+    });
+    ["kitPrimary", "kitSecondary", "kitShorts"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        paintKitPreview(
+          { primary: $("kitPrimary").value, secondary: $("kitSecondary").value, shorts: $("kitShorts").value },
+          $("kitNumber").textContent
+        );
+      });
+    });
+  }
+
   /* ---------------- match engine ---------------- */
 
   let match = null;
@@ -706,6 +1264,7 @@
     const f = c.fixtures[index];
     if (!f || f.done || f.skipped) return;
 
+    applyStadiumScene(c);
     match = { index, home: f.home, myGoals: 0, oppGoals: 0, actions: 0 };
     gameActive = true;
 
@@ -791,6 +1350,7 @@
       };
     } else if (f.round === "Final") {
       c.trophies.push({ name: f.comp, year: new Date().getFullYear() });
+      if (c.mode === "manager" && c.managerStats) c.managerStats.trophies += 1;
       cupNews = {
         won: true,
         title: f.comp + " champions!",
@@ -815,10 +1375,22 @@
     f.scoreFor = match.myGoals;
     f.scoreAgainst = match.oppGoals;
     f.goals = match.myGoals;
-    c.stats.apps += 1;
-    c.stats.goals += match.myGoals;
+
+    if (c.mode === "manager") {
+      const ms = c.managerStats;
+      ms.games += 1;
+      ms.goalsFor += f.scoreFor;
+      ms.goalsAgainst += f.scoreAgainst;
+      if (f.scoreFor > f.scoreAgainst) ms.wins += 1;
+      else if (f.scoreFor < f.scoreAgainst) ms.losses += 1;
+      else ms.draws += 1;
+    } else {
+      c.stats.apps += 1;
+      c.stats.goals += match.myGoals;
+    }
 
     if (f.stage === "cup") resolveCup(c, f);
+    const payout = awardMatchMoney(c, f);
     refreshSchedule(c);
     saveCareer(c);
 
@@ -829,7 +1401,8 @@
     }
     toast(
       "Full time: " + f.scoreFor + "–" + f.scoreAgainst +
-      (f.pens ? " (" + f.pens + " pens)" : "") + " · " + verdict
+      (f.pens ? " (" + f.pens + " pens)" : "") + " · " + verdict +
+      " · +" + fmtMoney(payout.total)
     );
 
     resetMatchState();
@@ -922,6 +1495,8 @@
     wireAuth();
     wireSetup();
     wireDashboard();
+    wireManager();
+    wireShop();
     wireMatch();
     wirePWA();
     renderHomeTeams();

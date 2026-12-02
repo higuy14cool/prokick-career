@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ProKick">
-<link rel="stylesheet" href="assets/css/styles.css?v=6">
+<link rel="stylesheet" href="assets/css/styles.css?v=7">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -31,6 +31,7 @@
   </a>
   <div class="top-right">
     <button class="btn btn-ghost btn-install hidden" id="installBtn" type="button">⬇ Install app</button>
+    <span class="pill pill-money hidden" id="walletPill">£0</span>
     <span class="pill hidden" id="userPill"></span>
     <button class="btn btn-ghost hidden" id="logoutBtn" type="button">Log out</button>
   </div>
@@ -177,13 +178,18 @@
             <p id="profileMeta">Position · #9</p>
             <p class="club-line" id="profileClub"></p>
           </div>
-          <div class="ovr-block"><strong id="profileOvr">72</strong><span>OVR</span></div>
+          <div class="ovr-block"><strong id="profileOvr">72</strong><span id="profileOvrLabel">OVR</span></div>
         </div>
         <div class="stats">
-          <div class="stat"><strong id="apps">0</strong><span>Appearances</span></div>
-          <div class="stat"><strong id="goals">0</strong><span>Goals</span></div>
-          <div class="stat"><strong id="assists">0</strong><span>Assists</span></div>
-          <div class="stat"><strong id="trophies">0</strong><span>Trophies</span></div>
+          <div class="stat"><strong id="apps">0</strong><span id="statAppsLabel">Appearances</span></div>
+          <div class="stat"><strong id="goals">0</strong><span id="statGoalsLabel">Goals</span></div>
+          <div class="stat"><strong id="assists">0</strong><span id="statAssistsLabel">Assists</span></div>
+          <div class="stat"><strong id="trophies">0</strong><span id="statTrophiesLabel">Trophies</span></div>
+        </div>
+        <div class="wallet-strip">
+          <div><span>Club funds</span><strong id="walletBalance">£0</strong><small id="lastEarnings">No match earnings yet</small></div>
+          <div><span>Home ground</span><b id="currentStadium">Community Ground</b><small id="currentStadiumMeta">Day · 4,000</small></div>
+          <button class="btn btn-secondary" type="button" id="shopBtn">SHOP &amp; DESIGNS →</button>
         </div>
         <div class="trophy-cabinet">
           <p class="eyebrow">Trophy cabinet</p>
@@ -210,9 +216,16 @@
         <p class="manager-note" id="managerNote">Sign your contract and the gaffer will have a word.</p>
         <div class="card-actions">
           <button class="btn btn-secondary" type="button" id="howToBtn">How to play</button>
-          <button class="btn btn-danger-ghost" type="button" id="resetCareerBtn">Retire &amp; restart</button>
+          <button class="btn btn-secondary" type="button" id="shopBtn2">Club shop</button>
+          <button class="btn btn-danger-ghost" type="button" id="resetCareerBtn">RETIRE</button>
           <button class="btn btn-danger-ghost" type="button" id="deleteAccountBtn">Delete account</button>
         </div>
+      </div>
+
+      <div class="panel card span-2 hidden" id="squadPanel">
+        <div class="card-head"><h3>Dressing room</h3><span class="tag" id="squadTag">16 players</span></div>
+        <p class="muted-text squad-summary">Squad rating <b id="squadOvr">0</b> · Train players with club funds or release them. Your board requires at least 11 players.</p>
+        <div class="squad-list" id="squadList"></div>
       </div>
 
       <div class="panel card span-2">
@@ -220,6 +233,98 @@
         <div class="schedule" id="schedule"></div>
       </div>
     </div>
+  </section>
+
+  <!-- ============ MANAGER APPOINTMENT ============ -->
+  <section id="view-manager" class="view screen hidden">
+    <div class="panel card">
+      <p class="eyebrow">Retirement day</p>
+      <h2>Your next chapter</h2>
+      <p class="sub">Your playing career is complete. The board wants you in the dugout — choose the club you will manage.</p>
+      <div class="retirement-summary" id="retirementSummary"></div>
+      <h3 class="step-label">Choose your club to manage</h3>
+      <div class="team-grid" id="managerTeams" role="radiogroup" aria-label="Choose your club to manage"></div>
+      <p class="notice">You will run the dressing room, train and release players, design the team kit and choose your home stadium.</p>
+      <p class="form-error" id="managerError" role="alert"></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" id="takeChargeBtn" type="button">TAKE CHARGE →</button>
+        <button class="btn btn-quiet" type="button" id="managerLogout">Log out</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CLUB SHOP ============ -->
+  <section id="view-shop" class="view hidden">
+    <div class="apphead">
+      <div>
+        <p class="eyebrow">ProKick club shop</p>
+        <h2>Build the look. Own the stage.</h2>
+        <p class="sub">Spend the money you earn on your touchline wardrobe, a team jersey design and a home stadium.</p>
+      </div>
+      <button class="btn btn-secondary" id="shopBackBtn" type="button">← CAREER HUB</button>
+    </div>
+
+    <div class="shop-head panel card">
+      <div><p class="eyebrow">Available funds</p><strong class="shop-balance" id="shopBalance">£0</strong><p class="muted-text">Earn more by winning matches, scoring goals and lifting tournaments.</p></div>
+      <div class="shop-wallet-note"><b id="shopEarned">£0</b><span>earned</span><b id="shopSpent">£0</b><span>spent</span></div>
+    </div>
+
+    <div class="shop-tabs" role="tablist" aria-label="Shop sections">
+      <button class="shop-tab active" type="button" data-shop-tab="wardrobe" role="tab" aria-selected="true">MY WARDROBE</button>
+      <button class="shop-tab" type="button" data-shop-tab="kit" role="tab" aria-selected="false">TEAM JERSEY</button>
+      <button class="shop-tab" type="button" data-shop-tab="stadiums" role="tab" aria-selected="false">STADIUMS</button>
+    </div>
+
+    <section class="panel card shop-section" id="shopTabWardrobe" role="tabpanel">
+      <div class="card-head"><h3>What you're wearing</h3><span class="tag" id="outfitTag">Club Suit</span></div>
+      <div class="design-grid">
+        <div class="outfit-preview">
+          <div class="coach-figure" id="coachFigure" aria-label="Coach outfit preview">
+            <i class="cf-head"></i><i class="cf-shirt"></i><i class="cf-jacket"></i><i class="cf-legs"></i><i class="cf-shoes"></i>
+          </div>
+          <p class="muted-text" id="outfitCaption">Club Suit</p>
+        </div>
+        <div>
+          <div class="shop-grid" id="outfitGrid"></div>
+          <div class="designer">
+            <h4>Design your touchline look</h4>
+            <p class="muted-text">Buy any outfit, then customise its colours to make it yours.</p>
+            <div class="color-row">
+              <label>JACKET<input type="color" id="outfitJacket" value="#1f3552"></label>
+              <label>SHIRT<input type="color" id="outfitShirt" value="#f4f8ff"></label>
+              <label>TROUSERS<input type="color" id="outfitTrousers" value="#0d1726"></label>
+            </div>
+            <button class="btn btn-primary" id="saveOutfitBtn" type="button">SAVE OUTFIT DESIGN · £250</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card shop-section hidden" id="shopTabKit" role="tabpanel">
+      <div class="card-head"><h3>Design the team jersey</h3><span class="tag" id="kitTag">Club colours</span></div>
+      <div class="design-grid">
+        <div class="kit-preview-wrap">
+          <div class="kit-shirt" id="kitShirt"><span id="kitNumber">9</span></div>
+          <p class="muted-text">Your whole squad wears this kit in every match.</p>
+        </div>
+        <div>
+          <p class="muted-text">Purchase the design once, then change the colours whenever you like. Your players wear these colours on the pitch.</p>
+          <div class="color-row">
+            <label>PRIMARY<input type="color" id="kitPrimary" value="#4aa8e0"></label>
+            <label>SECONDARY<input type="color" id="kitSecondary" value="#ffffff"></label>
+            <label>SHORTS<input type="color" id="kitShorts" value="#0d1726"></label>
+          </div>
+          <button class="btn btn-primary" id="saveKitBtn" type="button">DESIGN TEAM KIT · £500</button>
+          <p class="muted-text" id="kitStatus"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card shop-section hidden" id="shopTabStadiums" role="tabpanel">
+      <div class="card-head"><h3>Choose your home ground</h3><span class="tag" id="stadiumTag">Community Ground</span></div>
+      <p class="muted-text">Five very different grounds, from a local pitch to an 80,000-seat sell-out. Day, night, packed or intimate — your choice.</p>
+      <div class="stadium-shop-grid" id="stadiumGrid"></div>
+    </section>
   </section>
 
   <!-- ============ MATCH ============ -->
@@ -235,6 +340,16 @@
     </div>
 
     <div class="matchbox">
+      <div class="stadium-scene stadium-community" id="stadiumScene" aria-hidden="true">
+        <div class="stadium-sky"></div>
+        <div class="stadium-stand back"></div>
+        <div class="stadium-stand left"></div>
+        <div class="stadium-stand right"></div>
+        <div class="stadium-crowd"></div>
+        <i class="floodlight left"></i>
+        <i class="floodlight right"></i>
+        <div class="stadium-tag"><b id="stadiumName">Community Ground</b><small id="stadiumMeta">Day · Small crowd · 4,000</small></div>
+      </div>
       <div class="score-row">
         <b id="homeTeam">Your Club</b>
         <strong id="score">0 - 0</strong>
@@ -283,7 +398,7 @@
   </div>
 </div>
 
-<script src="assets/js/data.js?v=6"></script>
-<script src="assets/js/app.js?v=6"></script>
+<script src="assets/js/data.js?v=7"></script>
+<script src="assets/js/app.js?v=7"></script>
 </body>
 </html>
