@@ -12,9 +12,9 @@ Built as a static site — no server, no build step, no dependencies.
 
 ## Features
 
-- **Home page** — the stadium hero, all twelve original ProKick clubs with their badges, the league → cup cycle and a one-tap start.
-- **Player creation** — pick any of the twelve original clubs, choose a position, shirt number and playing style; your overall rating is generated.
-- **All original clubs** — FC Chicken Wings, Dragonwolves FC, Bears FC, Apex United, Velocity Rovers, Ironclad FC, Harbor City, Royal Athletic, Metro United, Northbridge FC, Kingsport Town and Summit Rovers, each with its own badge, colours and initials.
+- **Home page** — the stadium hero, all eighteen clubs with their badges, the league → cup cycle and a one-tap start.
+- **Player creation** — pick any of the eighteen clubs, choose a position, shirt number and playing style; your overall rating is generated.
+- **All original clubs plus six new arrivals** — FC Chicken Wings, Dragonwolves FC, Bears FC, Apex United, Velocity Rovers, Ironclad FC, Harbor City, Royal Athletic, Metro United, Northbridge FC, Kingsport Town, Summit Rovers, **The Argens**, Vanguard FC, Blackwood Rangers, Golden Bay, Coastline United and Redstone City, each with its own badge, colours and initials.
 - **League → cup cycle** — four league games, then the Apex Cup knockout (quarter-final, semi-final, final). Win or get knocked out, four more league games follow, then the next tournament: Continental Shield, Champions Trophy, World Masters Cup and more, forever.
 - **Original match action** — the classic ProKick pitch, YOU / 8 / 11 against 4 / 9 / 6, PASS, SHOOT, DRIBBLE and DEFEND, with the original scoreline and instant results. Shoot to score; the keeper can save and they can counter.
 - **Career hub** — appearances, goals, assists, wins/draws/losses, form, manager feedback, the current fixture list and a trophy cabinet.
@@ -50,10 +50,10 @@ When you change the cached files, bump the `CACHE` version in `sw.js` so returni
 ```
 index.html              App shell, home page and all views
 assets/css/styles.css   ProKick theme and responsive layout
-assets/js/data.js       The twelve clubs, tournaments, match messages
+assets/js/data.js       The eighteen clubs, tournaments, match messages
 assets/js/app.js        Accounts, routing, dashboard, match engine
 assets/img/hero-stadium.jpg  Home page hero photo
-assets/img/teams/       Club badge SVGs (12)
+assets/img/teams/       Club badge SVGs (18)
 manifest.webmanifest    PWA metadata
 sw.js                   Offline service worker
 icons/                  App icons and favicon

@@ -1,6 +1,6 @@
 /* Static game data for ProKick Career */
 window.PK_DATA = {
-  /* All twelve clubs from the original ProKick. Every club is playable and can appear as an opponent. */
+  /* The original ProKick clubs plus six new arrivals. Every club is playable and can appear as an opponent. */
   teams: [
     { name: "FC Chicken Wings", abbr: "FCW", crest: "W", color: "#ff9d42", logo: "assets/img/teams/fc-chicken-wings.svg" },
     { name: "Dragonwolves FC", abbr: "DWF", crest: "D", color: "#4c9eff", logo: "assets/img/teams/dragonwolves-fc.svg" },
@@ -13,7 +13,13 @@ window.PK_DATA = {
     { name: "Metro United", abbr: "MET", crest: "M", color: "#e05a5a", logo: "assets/img/teams/metro-united.svg" },
     { name: "Northbridge FC", abbr: "NBR", crest: "N", color: "#7c9cff", logo: "assets/img/teams/northbridge-fc.svg" },
     { name: "Kingsport Town", abbr: "KPT", crest: "K", color: "#63c98f", logo: "assets/img/teams/kingsport-town.svg" },
-    { name: "Summit Rovers", abbr: "SMT", crest: "S", color: "#c98bff", logo: "assets/img/teams/summit-rovers.svg" }
+    { name: "Summit Rovers", abbr: "SMT", crest: "S", color: "#c98bff", logo: "assets/img/teams/summit-rovers.svg" },
+    { name: "The Argens", abbr: "ARG", crest: "A", color: "#7dd3e8", logo: "assets/img/teams/the-argens.svg" },
+    { name: "Vanguard FC", abbr: "VGD", crest: "V", color: "#f08fb0", logo: "assets/img/teams/vanguard-fc.svg" },
+    { name: "Blackwood Rangers", abbr: "BWR", crest: "B", color: "#9a8ad6", logo: "assets/img/teams/blackwood-rangers.svg" },
+    { name: "Golden Bay", abbr: "GBY", crest: "G", color: "#e8b84f", logo: "assets/img/teams/golden-bay.svg" },
+    { name: "Coastline United", abbr: "CST", crest: "C", color: "#47c7b5", logo: "assets/img/teams/coastline-united.svg" },
+    { name: "Redstone City", abbr: "RDC", crest: "R", color: "#e2725b", logo: "assets/img/teams/redstone-city.svg" }
   ],
   leagueGames: 4,
   cupRounds: ["Quarter-final", "Semi-final", "Final"],
