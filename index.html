@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="ProKick Career — build a footballer, sign for a club and play a full season. Free football career game, installable as an app.">
+<title>ProKick Career — Build Your Football Legacy</title>
+<meta property="og:title" content="ProKick Career — Build Your Football Legacy">
+<meta property="og:description" content="Create a footballer, sign for a club and play a full six-match season. Free, offline-ready football career game.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ProKick">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="#" data-go="home" aria-label="ProKick Career home">
+    <span class="brand-mark" aria-hidden="true">P</span>
+    <span class="brand-text">PROKICK <em>CAREER</em><small>YOUR STORY. YOUR CLUB. YOUR CAREER.</small></span>
+  </a>
+  <div class="top-right">
+    <button class="btn btn-ghost btn-install hidden" id="installBtn" type="button">⬇ Install app</button>
+    <span class="pill hidden" id="userPill"></span>
+    <button class="btn btn-ghost hidden" id="logoutBtn" type="button">Log out</button>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <!-- ============ LANDING ============ -->
+  <section id="view-home" class="view">
+    <div class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-content">
+        <p class="eyebrow">A new football journey begins</p>
+        <h1>MAKE YOUR<br><span>LEGACY.</span></h1>
+        <p class="lede">Create your player, earn your place in the squad and take your club through a full season. Every match is another chapter in your career.</p>
+        <div class="actions">
+          <button class="btn btn-primary" data-go="signup" type="button">CREATE ACCOUNT →</button>
+          <button class="btn btn-secondary" data-go="login" type="button">LOG IN</button>
+        </div>
+        <p class="hero-note">No download needed · Works offline · Installable on phone &amp; desktop</p>
+      </div>
+      <div class="hero-badge" aria-hidden="true">
+        <div class="ball-art"><span></span></div>
+        <b>90 MINUTES</b><small>ONE CAREER</small>
+      </div>
+    </div>
+
+    <div class="features">
+      <article class="feature"><div class="feature-icon" aria-hidden="true">👤</div><b>Build your player</b><p>Choose your position, shirt number and football identity.</p></article>
+      <article class="feature"><div class="feature-icon" aria-hidden="true">🏟️</div><b>Represent your club</b><p>Sign for a team and play its full league schedule.</p></article>
+      <article class="feature"><div class="feature-icon" aria-hidden="true">🏆</div><b>Own your career</b><p>Track appearances, goals, assists, ratings and results.</p></article>
+    </div>
+  </section>
+
+  <!-- ============ SIGN UP ============ -->
+  <section id="view-signup" class="view screen hidden">
+    <div class="panel card">
+      <p class="eyebrow">Start your journey</p>
+      <h2>Create your account</h2>
+      <p class="sub">Set up your ProKick Career profile. Everything stays on this device.</p>
+      <form id="signupForm" class="form-grid" novalidate>
+        <div class="field"><label for="newUser">USERNAME</label><input id="newUser" name="username" required minlength="3" maxlength="18" autocomplete="username" placeholder="Choose a username"></div>
+        <div class="field"><label for="newPass">PASSWORD</label><input id="newPass" name="password" required minlength="4" type="password" autocomplete="new-password" placeholder="Create a password (4+ characters)"></div>
+        <div class="field"><label for="confirmPass">CONFIRM PASSWORD</label><input id="confirmPass" name="confirm" required type="password" autocomplete="new-password" placeholder="Enter password again"></div>
+        <p class="form-error" id="signupError" role="alert"></p>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">CREATE ACCOUNT</button>
+          <button class="btn btn-quiet" type="button" data-go="login">Already have an account?</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ LOG IN ============ -->
+  <section id="view-login" class="view screen hidden">
+    <div class="panel card">
+      <p class="eyebrow">Welcome back</p>
+      <h2>Log in</h2>
+      <p class="sub">Pick up your career exactly where you left it.</p>
+      <form id="loginForm" class="form-grid" novalidate>
+        <div class="field"><label for="loginUser">USERNAME</label><input id="loginUser" name="username" required autocomplete="username" placeholder="Your username"></div>
+        <div class="field"><label for="loginPass">PASSWORD</label><input id="loginPass" name="password" required type="password" autocomplete="current-password" placeholder="Your password"></div>
+        <p class="form-error" id="loginError" role="alert"></p>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">LOG IN</button>
+          <button class="btn btn-quiet" type="button" data-go="signup">Create an account</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ PLAYER SETUP ============ -->
+  <section id="view-setup" class="view screen hidden">
+    <div class="panel card">
+      <p class="eyebrow">Player creation</p>
+      <h2>Build your footballer</h2>
+      <p class="sub">Pick your club, then give your player a name and a style.</p>
+
+      <h3 class="step-label">1 · Choose your club</h3>
+      <div class="team-grid" id="teams" role="radiogroup" aria-label="Choose your club"></div>
+
+      <h3 class="step-label">2 · Player details</h3>
+      <div class="form-grid two">
+        <div class="field"><label for="playerName">PLAYER NAME</label><input id="playerName" maxlength="24" placeholder="e.g. Alex Storm" autocomplete="off"></div>
+        <div class="field"><label for="position">POSITION</label>
+          <select id="position">
+            <option>Striker</option><option>Winger</option><option>Attacking Mid</option>
+            <option>Central Mid</option><option>Full Back</option><option>Centre Back</option>
+          </select>
+        </div>
+        <div class="field"><label for="shirt">SHIRT NUMBER</label><input id="shirt" type="number" min="1" max="99" value="9" inputmode="numeric"></div>
+        <div class="field"><label for="style">PLAYING STYLE</label>
+          <select id="style"><option>Poacher</option><option>Playmaker</option><option>Speedster</option><option>Complete Forward</option><option>Engine</option><option>Rock</option></select>
+        </div>
+      </div>
+      <p class="notice">🔒 Accounts and careers are stored only in this browser. Clearing site data will erase them.</p>
+      <p class="form-error" id="setupError" role="alert"></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" id="startCareerBtn" type="button">SIGN CONTRACT &amp; START →</button>
+        <button class="btn btn-quiet" type="button" id="cancelSetup">Log out</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="view-dashboard" class="view hidden">
+    <div class="apphead">
+      <div>
+        <p class="eyebrow">Career hub</p>
+        <h2 id="dashTitle">Career</h2>
+        <p class="sub" id="dashSub">Your season is underway. Make every appearance count.</p>
+      </div>
+      <span class="userpill" id="dashUser"></span>
+    </div>
+
+    <div class="dash-grid">
+      <div class="panel card player-card">
+        <div class="player-top">
+          <div class="avatar big" id="profileInitial">A</div>
+          <div class="player-id">
+            <h3 id="profileName">Player</h3>
+            <p id="profileMeta">Position · #9</p>
+            <p class="club-line" id="profileClub"></p>
+          </div>
+          <div class="ovr-block"><strong id="profileOvr">72</strong><span>OVR</span></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><strong id="apps">0</strong><span>Appearances</span></div>
+          <div class="stat"><strong id="goals">0</strong><span>Goals</span></div>
+          <div class="stat"><strong id="assists">0</strong><span>Assists</span></div>
+          <div class="stat"><strong id="rating">–</strong><span>Avg rating</span></div>
+        </div>
+        <div class="next-match">
+          <p class="eyebrow">Next fixture</p>
+          <b id="nextMatchText">Season complete</b>
+          <p id="nextMatchMeta" class="muted-text"></p>
+          <button class="btn btn-primary full" id="playNextBtn" type="button">PLAY NEXT MATCH →</button>
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div class="card-head"><h3>Season record</h3><span class="tag" id="seasonTag">0 of 6 played</span></div>
+        <div class="record">
+          <div><strong id="wins">0</strong><span>Wins</span></div>
+          <div><strong id="draws">0</strong><span>Draws</span></div>
+          <div><strong id="losses">0</strong><span>Losses</span></div>
+        </div>
+        <div class="form-bars" id="formBars" aria-label="Recent form"></div>
+        <div class="card-head"><h3>Manager's notes</h3></div>
+        <p class="manager-note" id="managerNote">Sign your contract and the gaffer will have a word.</p>
+        <div class="card-actions">
+          <button class="btn btn-secondary" type="button" id="howToBtn">How to play</button>
+          <button class="btn btn-danger-ghost" type="button" id="resetCareerBtn">Retire &amp; restart</button>
+        </div>
+      </div>
+
+      <div class="panel card span-2">
+        <div class="card-head"><h3>Fixtures &amp; results</h3><span class="tag" id="fixtureTag">League season</span></div>
+        <div class="schedule" id="schedule"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MATCH ============ -->
+  <section id="view-game" class="view hidden">
+    <div class="apphead">
+      <div><p class="eyebrow">Match day</p><h2 id="gameTitle">Match in progress</h2><p class="sub" id="gameSub"></p></div>
+      <button class="btn btn-secondary" id="backToCareer" type="button">← CAREER HUB</button>
+    </div>
+
+    <div class="matchbox">
+      <div class="scoreboard">
+        <div class="side"><span class="crest sm" id="homeCrest">H</span><b id="homeTeam">Home</b></div>
+        <div class="score-wrap"><strong id="score">0 – 0</strong><span id="clock">0'</span></div>
+        <div class="side right"><b id="awayTeam">Away</b><span class="crest sm" id="awayCrest">A</span></div>
+      </div>
+
+      <div class="pitch" id="pitch">
+        <div class="pitch-lines" aria-hidden="true"><i class="box-l"></i><i class="box-r"></i></div>
+        <div class="player-dot you" id="youDot">YOU</div>
+        <div class="player-dot" style="left:38%;top:22%">8</div>
+        <div class="player-dot" style="left:41%;top:70%">11</div>
+        <div class="player-dot opp" style="left:67%;top:30%">4</div>
+        <div class="player-dot opp" style="left:74%;top:58%">9</div>
+        <div class="player-dot opp" style="left:58%;top:76%">6</div>
+        <div class="ball" id="ball" aria-hidden="true"></div>
+      </div>
+
+      <div class="match-meta">
+        <span id="matchMessage" aria-live="polite">Kick-off! Make your mark in this fixture.</span>
+        <span class="rating-chip" id="ratingChip">RATING 6.5</span>
+      </div>
+
+      <div class="match-controls" id="matchControls">
+        <button class="btn btn-secondary" data-action="pass" type="button">PASS</button>
+        <button class="btn btn-primary" data-action="shoot" type="button">SHOOT</button>
+        <button class="btn btn-secondary" data-action="dribble" type="button">DRIBBLE</button>
+        <button class="btn btn-secondary" data-action="defend" type="button">DEFEND</button>
+      </div>
+      <div class="fulltime-wrap"><button class="btn btn-primary hidden" id="finishBtn" type="button">FULL TIME · SAVE RESULT</button></div>
+
+      <div class="commentary" id="commentary" aria-live="polite" aria-label="Match commentary"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>PROKICK CAREER · VERSION 1 · <span id="year">2026</span></p>
+  <p class="foot-note">A standalone football career game. Progress is saved in your browser.</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <h3 id="modalTitle">How to play</h3>
+    <div id="modalBody" class="modal-body"></div>
+    <div class="form-actions">
+      <button class="btn btn-primary" id="modalOk" type="button">GOT IT</button>
+      <button class="btn btn-danger-ghost hidden" id="modalConfirm" type="button">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
