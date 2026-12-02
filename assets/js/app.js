@@ -5,10 +5,10 @@
   const D = window.PK_DATA;
   const $ = (id) => document.getElementById(id);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const VIEWS = ["home", "signup", "login", "setup", "dashboard", "manager", "shop", "game"];
+  const VIEWS = ["home", "signup", "login", "setup", "dashboard", "manager", "shop", "game", "ref"];
   const USERS_KEY = "prokick.users.v1";
   const SESSION_KEY = "prokick.session.v1";
-  const FORMAT = 2;
+  const FORMAT = 3;
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   const fmtMoney = (n) => "£" + Math.max(0, Math.round(Number(n) || 0)).toLocaleString("en-GB");
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -220,23 +220,49 @@
     return D.stadiums.find((s) => s.id === id) || D.stadiums[0];
   }
 
-  function tournamentKitFor(tournament) {
-    return D.tournamentKits.find((k) => k.tournament === tournament) || null;
+  function eventKitForRelease(release) {
+    if (release === null || release === undefined) return null;
+    return D.eventKits[Math.abs(Number(release)) % D.eventKits.length] || null;
   }
 
-  function ownsTournamentKit(c, tournament) {
-    const kit = tournamentKitFor(tournament);
-    return Boolean(kit && Array.isArray(c.ownedTournamentKits) && c.ownedTournamentKits.includes(kit.id));
+  function ownsEventKit(c, release) {
+    return Boolean(eventKitForRelease(release) && Array.isArray(c.ownedEventKits) && c.ownedEventKits.includes(Number(release)));
   }
 
   function kitForFixture(c, fixture) {
-    if (fixture && fixture.stage === "cup") {
-      const kit = tournamentKitFor(fixture.comp);
-      if (kit && ownsTournamentKit(c, fixture.comp)) {
-        return { primary: kit.primary, secondary: kit.secondary, shorts: kit.shorts, designed: true, tournament: kit };
-      }
+    if (fixture && fixture.kitRelease !== null && fixture.kitRelease !== undefined && ownsEventKit(c, fixture.kitRelease)) {
+      const kit = eventKitForRelease(fixture.kitRelease);
+      return { primary: kit.primary, secondary: kit.secondary, shorts: kit.shorts, designed: true, event: kit };
     }
     return c.kit;
+  }
+
+  function currentBlockFixtures(c) {
+    const i = nextFixtureIndex(c);
+    const block = i >= 0 ? c.fixtures[i].block : blockOf(c);
+    return c.fixtures.filter((f) => f.block === block);
+  }
+
+  function nextGatedEvent(c) {
+    const list = currentBlockFixtures(c);
+    return list.find((f) => f.kitRelease !== null && f.kitRelease !== undefined) || null;
+  }
+
+  function upcomingKitEvents(c) {
+    const events = [];
+    const gated = nextGatedEvent(c);
+    if (gated) events.push({ release: Number(gated.kitRelease), comp: gated.comp, current: true });
+    let step = Number(c.cycleStep) || 0;
+    let release = Number(c.kitRelease) || 0;
+    for (let guard = 0; events.length < 3 && guard < 40; guard++) {
+      const spec = D.competitionCycle[step % D.competitionCycle.length];
+      if (spec.type !== "friendlies") {
+        events.push({ release, comp: spec.name, current: false });
+        release += 1;
+      }
+      step += 1;
+    }
+    return events;
   }
 
   function applyStadiumScene(c, fixture) {
@@ -276,8 +302,14 @@
       c.outfit && typeof c.outfit === "object" ? c.outfit : {}
     );
 
-    if (!Array.isArray(c.ownedTournamentKits)) c.ownedTournamentKits = [];
-    c.ownedTournamentKits = c.ownedTournamentKits.filter((id) => D.tournamentKits.some((k) => k.id === id));
+    if (!Array.isArray(c.ownedEventKits)) c.ownedEventKits = [];
+    c.ownedEventKits = Array.from(new Set(c.ownedEventKits.map(Number).filter((n) => Number.isFinite(n) && n >= 0)));
+    if (typeof c.kitRelease !== "number") c.kitRelease = 0;
+    if (typeof c.cycleStep !== "number") c.cycleStep = 0;
+    if (typeof c.refGames !== "number") c.refGames = 0;
+    if (typeof c.refCorrect !== "number") c.refCorrect = 0;
+    if (!c.lastRefEarnings || typeof c.lastRefEarnings.total !== "number") c.lastRefEarnings = null;
+    if (!c.teamKits || typeof c.teamKits !== "object") c.teamKits = {};
 
     if (!Array.isArray(c.ownedStadiums) || !c.ownedStadiums.length) c.ownedStadiums = ["community"];
     c.ownedStadiums = c.ownedStadiums.filter((id) => D.stadiums.some((st) => st.id === id));
@@ -315,6 +347,11 @@
       stats: { apps: 0, goals: 0, assists: 0 },
       trophies: [],
       blockIndex: 0,
+      cycleStep: 0,
+      kitRelease: 0,
+      refGames: 0,
+      refCorrect: 0,
+      lastRefEarnings: null,
       nextDate: toISO(new Date()),
       mode: "player",
       money: 500,
@@ -326,7 +363,8 @@
       outfit: { jacket: D.outfits[0].jacket, shirt: D.outfits[0].shirt, trousers: D.outfits[0].trousers },
       ownedOutfits: [D.outfits[0].id],
       ownedStadiums: ["community"],
-      ownedTournamentKits: [],
+      ownedEventKits: [],
+      teamKits: {},
       stadiumId: "community",
       manager: null,
       managerStats: { games: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, trophies: 0 }
@@ -343,6 +381,7 @@
       opponent: opts.opponent,
       date: dateLabel(c.nextDate),
       home: Boolean(opts.home),
+      kitRelease: opts.kitRelease === undefined ? null : opts.kitRelease,
       done: false,
       skipped: false,
       scoreFor: null,
@@ -354,22 +393,41 @@
     c.nextDate = addDays(c.nextDate, 7);
   }
 
-  // Even blocks are four league fixtures; odd blocks are a three-round knockout.
+  // Blocks follow the career calendar. A gated block (league or tournament) gets
+  // one fresh jersey release for its whole run.
   function appendBlock(c) {
+    const spec = D.competitionCycle[c.cycleStep % D.competitionCycle.length];
     const index = c.blockIndex;
-    if (index % 2 === 0) {
-      const pool = shuffle(opponentPool(c)).slice(0, D.leagueGames);
-      pool.forEach((opponent, i) =>
-        pushFixture(c, { comp: "League", stage: "league", opponent, home: i % 2 === 0 })
-      );
+    const pool = shuffle(opponentPool(c));
+    let release = null;
+    if (spec.type !== "friendlies") {
+      release = Number(c.kitRelease) || 0;
+      c.kitRelease = release + 1;
+    }
+    const add = (opts) => pushFixture(c, Object.assign({ kitRelease: release }, opts));
+
+    if (spec.type === "friendlies") {
+      for (let i = 0; i < spec.count; i++) {
+        add({ comp: "Friendly", stage: "friendly", round: "Friendly", opponent: pool[i], home: i % 2 === 0 });
+      }
+    } else if (spec.type === "league") {
+      for (let i = 0; i < spec.count; i++) {
+        add({ comp: spec.name, stage: "league", round: "Matchday " + (i + 1), opponent: pool[i], home: i % 2 === 0 });
+      }
+    } else if (spec.type === "apex") {
+      for (let i = 0; i < spec.group; i++) {
+        add({ comp: spec.name, stage: "group", round: "Group match " + (i + 1), opponent: pool[i], home: i % 2 === 0 });
+      }
+      spec.rounds.forEach((round, i) => {
+        add({ comp: spec.name, stage: "cup", round, opponent: pool[spec.group + i], home: i !== 1 });
+      });
     } else {
-      const name = D.tournaments[Math.floor(index / 2) % D.tournaments.length];
-      const pool = shuffle(opponentPool(c));
-      D.cupRounds.forEach((round, i) =>
-        pushFixture(c, { comp: name, stage: "cup", round, opponent: pool[i], home: i !== 1 })
-      );
+      spec.rounds.forEach((round, i) => {
+        add({ comp: spec.name, stage: "cup", round, opponent: pool[i], home: i !== 1 });
+      });
     }
     c.blockIndex = index + 1;
+    c.cycleStep = (Number(c.cycleStep) || 0) + 1;
   }
 
   function refreshSchedule(c) {
@@ -386,24 +444,26 @@
   function migrateCareer(c) {
     if (!c) return c;
     if (c.format !== FORMAT) {
-      // Version 1 stored one fixed six-fixture season. Keep the results, then
-      // move straight into the Cup -> league -> Cup cycle.
+      // Preserve completed history, retire the unfinished old schedule and
+      // start the new calendar with a pre-season friendly block.
       const old = Array.isArray(c.fixtures) ? c.fixtures : [];
+      const maxBlock = old.reduce((m, f) => Math.max(m, Number(f.block) || 0), -1);
       c.fixtures = old.map((f) => ({
-        block: 0,
-        comp: "League",
-        stage: "league",
-        round: "",
+        block: Number(f.block) || 0,
+        comp: String(f.comp || "League"),
+        stage: String(f.stage || "league"),
+        round: String(f.round || ""),
         opponent: String(f.opponent || "Opponent"),
         date: String(f.date || ""),
         home: Boolean(f.home),
+        kitRelease: f.kitRelease === undefined ? null : f.kitRelease,
         done: Boolean(f.done),
-        skipped: false,
+        skipped: !f.done,
         scoreFor: f.done ? Number(f.scoreFor) || 0 : null,
         scoreAgainst: f.done ? Number(f.scoreAgainst) || 0 : null,
         goals: Number(f.goals) || 0,
         assists: Number(f.assists) || 0,
-        pens: null
+        pens: f.pens || null
       }));
       c.format = FORMAT;
       c.stats = {
@@ -411,8 +471,11 @@
         goals: Number(c.stats && c.stats.goals) || 0,
         assists: Number(c.stats && c.stats.assists) || 0
       };
-      c.trophies = [];
-      c.blockIndex = 1; // the first new block after the old season is the Apex Cup
+      c.blockIndex = maxBlock + 1;
+      c.cycleStep = 0;
+      c.kitRelease = 0;
+      c.ownedEventKits = [];
+      c.teamKits = {};
       c.nextDate = toISO(new Date());
     }
     if (!Array.isArray(c.fixtures)) c.fixtures = [];
@@ -438,6 +501,29 @@
     if (f.scoreFor > f.scoreAgainst) return "W";
     if (f.scoreFor < f.scoreAgainst) return "L";
     return "D";
+  }
+
+  function groupStatus(c, block) {
+    const games = c.fixtures.filter((f) => f.block === block && f.stage === "group");
+    const points = games.reduce((sum, f) => {
+      if (!f.done) return sum;
+      return sum + (f.scoreFor > f.scoreAgainst ? 3 : f.scoreFor === f.scoreAgainst ? 1 : 0);
+    }, 0);
+    const goalDiff = games.reduce((sum, f) => sum + (f.done ? f.scoreFor - f.scoreAgainst : 0), 0);
+    const complete = games.length > 0 && games.every((f) => f.done);
+    return { games, points, goalDiff, complete, qualified: complete && (points >= 4 || (points === 3 && goalDiff >= 0)) };
+  }
+
+  function stageLabel(f) {
+    if (f.stage === "friendly") return "Friendly";
+    if (f.stage === "league") return f.comp + " · " + f.round;
+    if (f.stage === "group") return f.comp + " · " + f.round;
+    if (f.stage === "cup") return f.comp + " · " + f.round;
+    return f.comp || "Match";
+  }
+
+  function isCupStage(f) {
+    return Boolean(f && (f.stage === "group" || f.stage === "cup"));
   }
 
   function matchPayout(f) {
@@ -488,7 +574,7 @@
     if (!VIEWS.includes(view)) view = "home";
     const user = loadUser();
     const career = user && user.career;
-    if (["dashboard", "game", "shop", "manager"].includes(view) && !user) view = "login";
+    if (["dashboard", "game", "shop", "manager", "ref"].includes(view) && !user) view = "login";
     if (view === "dashboard" && user && !career) view = "setup";
     if (view === "dashboard" && career && career.mode === "retired") view = "manager";
     if (view === "manager" && (!career || career.mode !== "retired")) view = career ? "dashboard" : "login";
@@ -513,6 +599,7 @@
     if (view === "manager") renderManager();
     if (view === "shop") renderShop();
     if (view === "setup") { selectedTeam = null; renderTeams(); }
+    if (view === "ref") renderRefHome();
     if (location.hash !== "#/" + view) {
       history.replaceState(null, "", "#/" + view);
     }
@@ -748,29 +835,40 @@
     $("currentStadiumMeta").textContent = stadium.time + " · " + stadium.capacity;
     $("resetCareerBtn").classList.toggle("hidden", isManager);
 
+    const gated = nextGatedEvent(c);
+    const eventKit = gated ? eventKitForRelease(gated.kitRelease) : null;
+    const needsJersey = Boolean(eventKit && !ownsEventKit(c, gated.kitRelease));
     if (next) {
-      const isCup = next.stage === "cup";
+      const isCup = isCupStage(next);
+      const isGroup = next.stage === "group";
+      const isFriendly = next.stage === "friendly";
       const matchday = list.filter((f) => f.stage === "league").indexOf(next) + 1;
+      const groupMatch = list.filter((f) => f.stage === "group").indexOf(next) + 1;
       const nextHome = teamByName(next.home ? c.team : next.opponent);
       const nextAway = teamByName(next.home ? next.opponent : c.team);
-      $("dashSub").textContent = (isManager ? "Manager · " : "") + (isCup
-        ? next.comp + " · " + next.round + ". Win or you are out."
-        : "League run — " + playedInBlock + " of " + list.length + " played.");
+      $("dashSub").textContent = (isManager ? "Manager · " : "") + (isFriendly
+        ? "Pre-season friendlies — " + playedInBlock + " of " + list.length + " played."
+        : isGroup
+          ? next.comp + " group stage — " + groupMatch + " of 3. Top two go through."
+          : isCup
+            ? next.comp + " · " + next.round + ". Win or you are out."
+            : next.comp + " — matchday " + matchday + " of " + list.filter((f) => f.stage === "league").length + ".");
       $("nextClubs").innerHTML =
         `<img src="${nextHome.logo}" alt="${escapeHtml(nextHome.name)} badge" loading="lazy">` +
         `<span>VS</span>` +
         `<img src="${nextAway.logo}" alt="${escapeHtml(nextAway.name)} badge" loading="lazy">`;
       $("nextMatchText").textContent = next.home ? c.team + " vs " + next.opponent : next.opponent + " vs " + c.team;
-      const cupKit = isCup ? tournamentKitFor(next.comp) : null;
-      const needsJersey = Boolean(cupKit && !ownsTournamentKit(c, next.comp));
+      const meta = isFriendly
+        ? "FRIENDLY · " + (next.home ? "HOME" : "AWAY")
+        : next.stage === "league"
+          ? next.comp.toUpperCase() + " · MATCHDAY " + matchday + " · " + (next.home ? "HOME" : "AWAY")
+          : next.comp.toUpperCase() + " · " + next.round.toUpperCase() + " · " + (next.home ? "HOME" : "AWAY");
       $("nextMatchMeta").textContent =
-        next.date + " · " +
-        (isCup ? next.comp.toUpperCase() + " · " + next.round.toUpperCase() : "LEAGUE · MATCHDAY " + matchday) +
-        " · " + (next.home ? "HOME" : "AWAY") +
-        (cupKit ? " · JERSEY: " + cupKit.name.toUpperCase() + (needsJersey ? " · £5,000 NEEDED" : " ✓") : "");
+        next.date + " · " + meta +
+        (eventKit ? " · " + (needsJersey ? "KIT NEEDED: " + eventKit.name.toUpperCase() : "WEARING " + eventKit.name.toUpperCase()) : "");
       $("playNextBtn").textContent = needsJersey
-        ? "GET " + cupKit.name.toUpperCase() + " · " + fmtMoney(cupKit.price)
-        : isCup ? "PLAY " + next.round.toUpperCase() + " →" : "PLAY NEXT MATCH →";
+        ? "GET " + eventKit.name.toUpperCase() + " · " + fmtMoney(eventKit.price)
+        : isGroup ? "PLAY GROUP MATCH " + groupMatch + " →" : "PLAY " + (isCup ? next.round.toUpperCase() : "NEXT MATCH") + " →";
       $("playNextBtn").disabled = false;
     } else {
       $("dashSub").textContent = (isManager ? "Manager · " : "") + "Your next fixtures are being scheduled.";
@@ -781,9 +879,13 @@
       $("playNextBtn").disabled = true;
     }
 
-    $("seasonTag").textContent = next && next.stage === "cup"
-      ? next.comp + " · " + next.round
-      : "League run · " + playedInBlock + "/" + list.length;
+    $("seasonTag").textContent = next
+      ? isCupStage(next)
+        ? next.comp + " · " + next.round
+        : next.stage === "friendly"
+          ? "Pre-season friendly"
+          : next.comp + " · " + next.round
+      : "Season complete";
 
     renderTournamentPanel(c, list, next);
 
@@ -796,6 +898,7 @@
         if (last.won === false) note = D.notes.cupOut;
         else if (last.round === "Final" && last.won) note = D.notes.cupWin;
       }
+      if (last.stage === "group") note = D.notes.start;
     }
     $("managerNote").textContent = note;
 
@@ -807,9 +910,7 @@
       ? c.trophies.map((t) => `<span class="trophy">🏆 ${escapeHtml(t.name)}</span>`).join("")
       : '<span class="trophy empty">No trophies yet — win a tournament to fill the cabinet.</span>';
 
-    $("fixtureTag").textContent = next && next.stage === "cup"
-      ? next.comp + " · " + next.round
-      : "League · " + playedInBlock + "/" + list.length;
+    $("fixtureTag").textContent = next ? stageLabel(next) : "Season complete";
 
     $("squadPanel").classList.toggle("hidden", !isManager);
     if (isManager) renderSquad(c);
@@ -828,7 +929,7 @@
         } else {
           status = "SCHEDULED";
         }
-        const comp = f.stage === "cup" ? f.comp + " · " + f.round : "League";
+        const comp = stageLabel(f);
         const mark = f.done ? f.scoreFor + "–" + f.scoreAgainst : isNext ? "▶" : "—";
         const rowHome = teamByName(f.home ? c.team : f.opponent);
         const rowAway = teamByName(f.home ? f.opponent : c.team);
@@ -952,6 +1053,12 @@
   }
 
   function wireDashboard() {
+    $("playNextBtn").addEventListener("click", () => {
+      const user = loadUser();
+      if (!user || !user.career) { go("login"); return; }
+      const index = nextFixtureIndex(user.career);
+      if (index >= 0) beginFixture(index);
+    });
     $("howToBtn").addEventListener("click", () => openModal("How to play", HOW_TO_PLAY));
     $("resetCareerBtn").addEventListener("click", retirePlayerCareer);
     $("shopBtn").addEventListener("click", () => go("shop"));
@@ -1045,6 +1152,9 @@
       if (!c.kit.designed) c.kit = defaultKit(c);
       c.fixtures = [];
       c.blockIndex = 0;
+      c.cycleStep = 0;
+      c.kitRelease = 0;
+      c.ownedEventKits = [];
       c.nextDate = toISO(new Date());
       refreshSchedule(c);
       saveCareer(c);
@@ -1124,13 +1234,19 @@
     );
   }
 
-  function jerseyCard(kit, c) {
-    const owned = c.ownedTournamentKits.includes(kit.id);
+  function jerseyCard(event, c) {
+    const kit = eventKitForRelease(event.release);
+    const owned = ownsEventKit(c, event.release);
+    const isCurrent = Boolean(event.current);
+    let action = "UPCOMING RELEASE";
+    let cls = "btn-secondary";
+    if (isCurrent && owned) { action = "OWNED"; cls = "btn-quiet"; }
+    else if (isCurrent) { action = "BUY · " + fmtMoney(kit.price); cls = "btn-primary"; }
     return (
-      `<article class="jersey-card${owned ? " owned" : ""}" style="--jersey:${kit.primary};--jersey-trim:${kit.secondary};--jersey-shorts:${kit.shorts};--jersey-accent:${kit.accent}">` +
-      `<div class="jersey-mini" aria-hidden="true"><i></i><span>${owned ? "✓" : "£5K"}</span></div>` +
-      `<div class="jersey-copy"><small>${escapeHtml(kit.tournament)}</small><b>${escapeHtml(kit.name)}</b><p>${escapeHtml(kit.blurb)}</p></div>` +
-      `<button class="btn ${owned ? "btn-quiet" : "btn-primary"} btn-small" type="button" data-jersey="${kit.id}"${owned ? " disabled" : ""}>${owned ? "OWNED" : "BUY · " + fmtMoney(kit.price)}</button>` +
+      `<article class="jersey-card${owned ? " owned" : ""}${isCurrent ? " current" : ""}" style="--jersey:${kit.primary};--jersey-trim:${kit.secondary};--jersey-shorts:${kit.shorts};--jersey-accent:${kit.accent}">` +
+      `<div class="jersey-mini" aria-hidden="true"><i></i><span>${owned ? "✓" : isCurrent ? "£5K" : "SOON"}</span></div>` +
+      `<div class="jersey-copy"><small>${escapeHtml(event.comp)}${isCurrent ? " · CURRENT" : ""}</small><b>${escapeHtml(kit.name)}</b><p>${escapeHtml(kit.blurb)}</p></div>` +
+      `<button class="btn ${cls} btn-small" type="button" data-jersey-release="${event.release}"${!isCurrent || owned ? " disabled" : ""}>${action}</button>` +
       `</article>`
     );
   }
@@ -1149,8 +1265,8 @@
     $("outfitShirt").value = c.outfit.shirt;
     $("outfitTrousers").value = c.outfit.trousers;
     $("outfitGrid").innerHTML = D.outfits.map((o) => outfitCard(o, c)).join("");
-    $("jerseyGrid").innerHTML = D.tournamentKits.map((k) => jerseyCard(k, c)).join("");
-    $("jerseyTag").textContent = c.ownedTournamentKits.length + " of " + D.tournamentKits.length + " owned";
+    $("jerseyGrid").innerHTML = upcomingKitEvents(c).map((event) => jerseyCard(event, c)).join("");
+    $("jerseyTag").textContent = c.ownedEventKits.length + " kit" + (c.ownedEventKits.length === 1 ? "" : "s") + " owned";
     $("stadiumTag").textContent = stadium.name;
     $("stadiumGrid").innerHTML = D.stadiums.map((st) => stadiumCard(st, c)).join("");
     $("kitPrimary").value = c.kit.primary;
@@ -1262,18 +1378,18 @@
     toast("Bought " + stadium.name + " for " + fmtMoney(stadium.price) + ".");
   }
 
-  function buyTournamentKit(id) {
+  function buyEventKit(release) {
     const user = loadUser();
     if (!user || !user.career) return false;
     const c = user.career;
-    const kit = D.tournamentKits.find((k) => k.id === id);
+    const kit = eventKitForRelease(release);
     if (!kit) return false;
-    if (c.ownedTournamentKits.includes(kit.id)) return true;
+    if (ownsEventKit(c, release)) return true;
     if (!spend(c, kit.price)) {
-      toast("Not enough funds. The " + kit.name + " costs " + fmtMoney(kit.price) + ".");
+      toast("Not enough funds. The " + kit.name + " costs " + fmtMoney(kit.price) + ". Referee two matches or play friendlies to earn the difference.");
       return false;
     }
-    c.ownedTournamentKits.push(kit.id);
+    c.ownedEventKits.push(Number(release));
     saveCareer(c);
     if (!$("view-shop").classList.contains("hidden")) renderShop();
     toast("Bought the " + kit.name + " for " + fmtMoney(kit.price) + ".");
@@ -1292,8 +1408,8 @@
       if (btn) buyOrEquipStadium(btn.dataset.stadium);
     });
     $("jerseyGrid").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-jersey]");
-      if (btn && !btn.disabled) buyTournamentKit(btn.dataset.jersey);
+      const btn = e.target.closest("[data-jersey-release]");
+      if (btn && !btn.disabled) buyEventKit(Number(btn.dataset.jerseyRelease));
     });
     $("saveOutfitBtn").addEventListener("click", saveOutfitDesign);
     $("saveKitBtn").addEventListener("click", saveKitDesign);
@@ -1316,194 +1432,1221 @@
     });
   }
 
-  /* ---------------- match engine ---------------- */
+  /* ---------------- 11-a-side live match engine ---------------- */
+
+  const PITCH_W = 68;
+  const PITCH_L = 105;
+  const GOAL_W = 7.32;
+  const GOAL_H = 2.44;
+  const MATCH_SECONDS = 5400;
+  const MATCH_SPEED = 30;
 
   let match = null;
   let cupNews = null;
-  let battleTimer = null;
-  const BATTLE_TURNS = 12;
+  let match3d = null;
+  let matchLoop = null;
+  let lastFrame = 0;
+
+  const keys = Object.create(null);
+  const stick = { x: 0, z: 0, active: false };
+  let actionLock = 0;
+  let hudTimer = 0;
 
   function resetMatchState() {
     match = null;
     gameActive = false;
-    clearTimeout(battleTimer);
+    keysBackup();
+    if (matchLoop) { cancelAnimationFrame(matchLoop); matchLoop = null; }
+    if ($("pauseOverlay")) $("pauseOverlay").classList.add("hidden");
+    if ($("subPanel")) $("subPanel").classList.add("hidden");
+    if ($("goalBanner")) $("goalBanner").classList.remove("show");
   }
 
-  function battleSay(text, done) {
-    const el = $("matchMessage");
-    const seq = match ? match.seq : 0;
-    let i = 0;
-    clearTimeout(battleTimer);
-    el.textContent = "";
-    const step = () => {
-      if (!match || match.seq !== seq) return;
-      el.textContent = text.slice(0, i);
-      i += 1;
-      if (i <= text.length) battleTimer = setTimeout(step, 14);
-      else if (done) done();
+  function keysBackup() {
+    Object.keys(keys).forEach((k) => { keys[k] = false; });
+    stick.x = 0; stick.z = 0; stick.active = false;
+    if ($("stickKnob")) $("stickKnob").style.transform = "translate(0,0)";
+  }
+
+  function crowdTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 64;
+    const g = c.getContext("2d");
+    g.fillStyle = "#0b1d13"; g.fillRect(0, 0, 256, 64);
+    const palette = ["#f4f8ff", "#facc15", "#16a34a", "#ef4444", "#7dd3fc", "#f59e0b", "#e5e7eb", "#d94a5a", "#a855f7"];
+    for (let y = 0; y < 64; y += 4) {
+      for (let x = 0; x < 256; x += 3) {
+        if (Math.random() < 0.82) {
+          g.fillStyle = palette[(Math.random() * palette.length) | 0];
+          g.globalAlpha = 0.45 + Math.random() * 0.55;
+          g.fillRect(x + Math.random() * 2, y + Math.random() * 2, 2, 2);
+        }
+      }
+    }
+    g.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 1);
+    return tex;
+  }
+
+  function pitchTexture(night) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 768;
+    const g = c.getContext("2d");
+    const bands = 14;
+    for (let i = 0; i < bands; i++) {
+      g.fillStyle = i % 2 ? (night ? "#15592f" : "#1d7a3f") : (night ? "#124c29" : "#196a37");
+      g.fillRect(0, (i * c.height) / bands, c.width, c.height / bands + 1);
+    }
+    g.strokeStyle = "rgba(240,255,245,0.82)";
+    g.lineWidth = 3;
+    const m = 22;
+    g.strokeRect(m, m, c.width - m * 2, c.height - m * 2);
+    g.beginPath(); g.moveTo(m, c.height / 2); g.lineTo(c.width - m, c.height / 2); g.stroke();
+    g.beginPath(); g.arc(c.width / 2, c.height / 2, 66, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(c.width / 2, c.height / 2, 5, 0, Math.PI * 2); g.fillStyle = "#f4f8ff"; g.fill();
+    const boxW = 210, boxH = 100;
+    g.strokeRect((c.width - boxW) / 2, m, boxW, boxH);
+    g.strokeRect((c.width - boxW) / 2, c.height - m - boxH, boxW, boxH);
+    const sixW = 96, sixH = 40;
+    g.strokeRect((c.width - sixW) / 2, m, sixW, sixH);
+    g.strokeRect((c.width - sixW) / 2, c.height - m - sixH, sixW, sixH);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function buildStadium(scene, stadium, night) {
+    const group = new THREE.Group();
+    const grass = new THREE.Mesh(
+      new THREE.PlaneGeometry(PITCH_W, PITCH_L),
+      new THREE.MeshStandardMaterial({ map: pitchTexture(night), roughness: 0.93 })
+    );
+    grass.rotation.x = -Math.PI / 2;
+    grass.receiveShadow = true;
+    group.add(grass);
+
+    const surround = new THREE.Mesh(
+      new THREE.PlaneGeometry(PITCH_W + 26, PITCH_L + 26),
+      new THREE.MeshStandardMaterial({ color: night ? "#0a2a18" : "#12502b", roughness: 1 })
+    );
+    surround.rotation.x = -Math.PI / 2;
+    surround.position.y = -0.03;
+    group.add(surround);
+
+    const crowd = crowdTexture();
+    const standMat = new THREE.MeshStandardMaterial({ color: night ? "#12261a" : "#24402c", roughness: 0.9 });
+    const crowdMat = new THREE.MeshStandardMaterial({ map: crowd, roughness: 0.85, emissive: night ? "#0b1d13" : "#000000", emissiveIntensity: 0.5 });
+    const tiers = [
+      { x: 0, z: -62, w: PITCH_W + 22, h: 15, d: 12, ry: 0 },
+      { x: 0, z: 62, w: PITCH_W + 22, h: 15, d: 12, ry: Math.PI },
+      { x: -45, z: 0, w: PITCH_L + 18, h: 13, d: 12, ry: Math.PI / 2 },
+      { x: 45, z: 0, w: PITCH_L + 18, h: 13, d: 12, ry: -Math.PI / 2 }
+    ];
+    tiers.forEach((t) => {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), standMat);
+      base.position.set(t.x, t.h / 2, t.z);
+      base.rotation.y = t.ry;
+      base.receiveShadow = true;
+      group.add(base);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(t.w * 0.94, t.h * 0.62), crowdMat);
+      face.position.set(t.x, t.h * 0.66, t.z + (t.z < 0 ? t.d / 2 + 0.06 : t.z > 0 ? -t.d / 2 - 0.06 : 0));
+      face.rotation.y = t.ry === 0 ? 0 : t.ry === Math.PI ? Math.PI : t.ry > 0 ? Math.PI / 2 : -Math.PI / 2;
+      if (t.x < 0) face.position.x = t.x + t.d / 2 + 0.06;
+      if (t.x > 0) face.position.x = t.x - t.d / 2 - 0.06;
+      group.add(face);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(t.w + 3, 0.8, t.d + 4), new THREE.MeshStandardMaterial({ color: "#0d1f16", roughness: 0.8 }));
+      roof.position.set(t.x, t.h + 0.4, t.z);
+      roof.rotation.y = t.ry;
+      group.add(roof);
+    });
+
+    for (let i = 0; i < 4; i++) {
+      const sx = i < 2 ? -1 : 1;
+      const sz = i % 2 === 0 ? -1 : 1;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 30, 8), new THREE.MeshStandardMaterial({ color: "#94a3b8", roughness: 0.5, metalness: 0.6 }));
+      mast.position.set(sx * 38, 15, sz * 58);
+      group.add(mast);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(6, 2.4, 1), new THREE.MeshStandardMaterial({ color: "#eafff0", emissive: night ? "#fff8cc" : "#d9ffe4", emissiveIntensity: night ? 1.8 : 0.4 }));
+      lamp.position.set(sx * 38, 30, sz * 58);
+      group.add(lamp);
+      if (night) {
+        const light = new THREE.PointLight("#fff3c4", 0.7, 160, 2);
+        light.position.set(sx * 30, 32, sz * 46);
+        group.add(light);
+      }
+    }
+
+    const goalMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.35, metalness: 0.2 });
+    [-1, 1].forEach((side) => {
+      const z = side * PITCH_L / 2;
+      [-1, 1].forEach((sx) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, GOAL_H, 10), goalMat);
+        post.position.set(sx * GOAL_W / 2, GOAL_H / 2, z);
+        group.add(post);
+      });
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, GOAL_W, 10), goalMat);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, GOAL_H, z);
+      group.add(bar);
+      const netMat = new THREE.LineBasicMaterial({ color: "#eafff0", transparent: true, opacity: 0.28 });
+      const pts = [];
+      for (let x = -GOAL_W / 2; x <= GOAL_W / 2; x += GOAL_W / 8) {
+        pts.push(new THREE.Vector3(x, 0, z), new THREE.Vector3(x, GOAL_H, z));
+      }
+      for (let y = 0; y <= GOAL_H; y += GOAL_H / 6) {
+        pts.push(new THREE.Vector3(-GOAL_W / 2, y, z), new THREE.Vector3(GOAL_W / 2, y, z));
+      }
+      group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), netMat));
+    });
+    scene.add(group);
+    return group;
+  }
+
+  function makePlayer(color, trim, skin, keeper) {
+    const g = new THREE.Group();
+    const shirtMat = new THREE.MeshStandardMaterial({ color, roughness: 0.72 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: trim, roughness: 0.65 });
+    const shortMat = new THREE.MeshStandardMaterial({ color: keeper ? trim : color, roughness: 0.8 });
+    const legs = new THREE.MeshStandardMaterial({ color: keeper ? "#1f2937" : "#f1f5f9", roughness: 0.8 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.75 });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.78, 0.34), shirtMat);
+    torso.position.y = 1.16;
+    torso.castShadow = true;
+    g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), skinMat);
+    head.position.y = 1.73;
+    head.castShadow = true;
+    g.add(head);
+    const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 0.36), shortMat);
+    shorts.position.y = 0.69;
+    g.add(shorts);
+    [-0.15, 0.15].forEach((x) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.58, 0.22), legs);
+      leg.position.set(x, 0.29, 0);
+      leg.castShadow = true;
+      g.add(leg);
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.34), new THREE.MeshStandardMaterial({ color: "#101418", roughness: 0.5 }));
+      boot.position.set(x, 0.06, 0.06);
+      g.add(boot);
+    });
+    [-1, 1].forEach((s) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.18), trimMat);
+      arm.position.set(s * 0.4, 1.18, 0);
+      arm.rotation.z = s * 0.12;
+      g.add(arm);
+    });
+    const number = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ color: trim, transparent: true, opacity: 0 }));
+    number.position.set(0, 1.2, -0.18);
+    g.add(number);
+    return g;
+  }
+
+  function buildPlayers(scene, colors) {
+    const formation = [
+      { role: "GK", x: 0, z: -47 },
+      { role: "RB", x: -25, z: -31 }, { role: "CB", x: -9, z: -33 },
+      { role: "CB", x: 9, z: -33 }, { role: "LB", x: 25, z: -31 },
+      { role: "RM", x: -22, z: -12 }, { role: "CM", x: -7, z: -14 },
+      { role: "CM", x: 7, z: -14 }, { role: "LM", x: 22, z: -12 },
+      { role: "ST", x: -10, z: 8 }, { role: "ST", x: 10, z: 8 }
+    ];
+    const skins = ["#f1c27d", "#d99a6c", "#8d5524", "#5c3317", "#e0ac69"];
+    const made = [];
+    const addSide = (team, mirror) => {
+      formation.forEach((slot, i) => {
+        const keeper = slot.role === "GK";
+        const shirt = keeper ? colors[team + "GK"] : team === "home" ? colors.home : colors.away;
+        const trim = team === "home" ? colors.homeTrim : colors.awayTrim;
+        const mesh = makePlayer(shirt, trim, skins[(i + (team === "away" ? 3 : 0)) % skins.length], keeper);
+        const home = { x: mirror ? -slot.x : slot.x, z: mirror ? -slot.z : slot.z };
+        mesh.position.set(home.x, 0, home.z);
+        mesh.rotation.y = team === "home" ? 0 : Math.PI;
+        scene.add(mesh);
+        made.push({
+          id: team + "-" + i,
+          team,
+          role: slot.role,
+          home,
+          mesh,
+          speed: keeper ? (team === "home" ? 5.4 : 5.2) : 7.1 + (i % 3) * 0.25
+        });
+      });
     };
-    step();
+    addSide("home", false);
+    addSide("away", true);
+    return made;
   }
 
-  function updateBattleHud() {
+  function ensureMatch3D() {
+    if (match3d) return match3d;
+    const canvas = $("matchCanvas");
+    if (!canvas || !window.THREE) return null;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog("#0a1b12", 70, 190);
+    const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 320);
+    camera.position.set(0, 25, -68);
+    camera.lookAt(0, 0, 14);
+    const hemi = new THREE.HemisphereLight("#d8fff0", "#0b2a18", 1.35);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight("#fff7d6", 1.55);
+    sun.position.set(-26, 48, -34);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -50;
+    sun.shadow.camera.right = 50;
+    sun.shadow.camera.top = 70;
+    sun.shadow.camera.bottom = -70;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 140;
+    scene.add(sun);
+    const ambient = new THREE.AmbientLight("#b9ffd8", 0.28);
+    scene.add(ambient);
+
+    const ballMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 18, 14),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.38, metalness: 0.05 })
+    );
+    ballMesh.castShadow = true;
+    scene.add(ballMesh);
+    const ballGlow = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.58, 24),
+      new THREE.MeshBasicMaterial({ color: "#facc15", transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+    );
+    ballGlow.rotation.x = -Math.PI / 2;
+    ballGlow.position.y = 0.02;
+    scene.add(ballGlow);
+
+    const marker = new THREE.Mesh(
+      new THREE.RingGeometry(0.72, 0.95, 28),
+      new THREE.MeshBasicMaterial({ color: "#facc15", transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+    );
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.y = 0.03;
+    scene.add(marker);
+
+    match3d = { renderer, scene, camera, sun, hemi, stadiumGroup: null, ballMesh, ballGlow, marker, squad: [], stadiumId: null, night: null };
+    resizeMatch3D();
+    return match3d;
+  }
+
+  function resizeMatch3D() {
+    if (!match3d) return;
+    const canvas = $("matchCanvas");
+    if (!canvas) return;
+    const w = Math.max(320, canvas.clientWidth || 960);
+    const h = Math.max(240, canvas.clientHeight || 520);
+    match3d.renderer.setSize(w, h, false);
+    match3d.camera.aspect = w / h;
+    match3d.camera.updateProjectionMatrix();
+  }
+
+  function buildMatchWorld(stadium, colors) {
+    const m = ensureMatch3D();
+    if (!m) return null;
+    if (m.stadiumGroup) {
+      m.scene.remove(m.stadiumGroup);
+      m.stadiumGroup.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach((mat) => mat.dispose());
+          else o.material.dispose();
+        }
+      });
+    }
+    m.squad.forEach((p) => m.scene.remove(p.mesh));
+    m.squad = [];
+    const night = stadium.time === "Night";
+    m.night = night;
+    m.scene.background = new THREE.Color(night ? "#061510" : "#103a24");
+    m.scene.fog = new THREE.Fog(night ? "#061510" : "#0d2e1d", 75, 200);
+    m.hemi.intensity = night ? 0.85 : 1.45;
+    m.sun.intensity = night ? 0.6 : 1.6;
+    m.stadiumGroup = buildStadium(m.scene, stadium, night);
+    m.squad = buildPlayers(m.scene, colors);
+    return m;
+  }
+
+  function squadOf(team) {
+    return match3d.squad.filter((p) => p.team === team);
+  }
+
+  function nearestToBall(team, excludeGK) {
+    let best = null, bestD = Infinity;
+    const ball = match.ballPos;
+    match3d.squad.forEach((p) => {
+      if (p.team !== team) return;
+      if (excludeGK && p.role === "GK") return;
+      const dx = p.home.x - ball.x, dz = p.home.z - ball.z;
+      const d = (p.mesh.position.x - ball.x) ** 2 + (p.mesh.position.z - ball.z) ** 2;
+      if (d < bestD) { bestD = d; best = p; }
+    });
+    return best;
+  }
+
+  function homeSlotProgress() {
+    return match.home ? 1 : -1;
+  }
+
+  function approachGoalSign(team) {
+    return team === "home" ? 1 : -1;
+  }
+
+  function moveToward(p, tx, tz, dt, speedMul) {
+    const dx = tx - p.mesh.position.x;
+    const dz = tz - p.mesh.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.05) return;
+    const speed = p.speed * (speedMul || 1);
+    const step = Math.min(d, speed * dt);
+    p.mesh.position.x = clamp(p.mesh.position.x + (dx / d) * step, -PITCH_W / 2 + 1, PITCH_W / 2 - 1);
+    p.mesh.position.z = clamp(p.mesh.position.z + (dz / d) * step, -PITCH_L / 2 + 1, PITCH_L / 2 - 1);
+    p.mesh.rotation.y = Math.atan2(dx, dz);
+  }
+
+  function setPlayerHomePositions() {
+    match3d.squad.forEach((p) => {
+      p.mesh.position.set(p.home.x, 0, p.home.z);
+      p.mesh.rotation.y = approachGoalSign(p.team) > 0 ? 0 : Math.PI;
+    });
+  }
+
+  function setControlled(player) {
+    if (!player) return;
+    match.controlled = player;
+    match3d.marker.visible = true;
+  }
+
+  function switchPlayer() {
+    if (!match || !match3d) return;
+    const candidates = match3d.squad.filter((p) => p.team === "home" && p !== match.controlled && p.role !== "GK");
+    if (!candidates.length) return;
+    let best = candidates[0], bestD = Infinity;
+    candidates.forEach((p) => {
+      const d = (p.mesh.position.x - match.ballPos.x) ** 2 + (p.mesh.position.z - match.ballPos.z) ** 2;
+      if (d < bestD) { bestD = d; best = p; }
+    });
+    setControlled(best);
+    say("You switch to " + (best.role === "ST" ? "your striker" : "your " + best.role) + ".");
+  }
+
+  function say(text) {
+    const el = $("matchMessage");
+    if (el) el.textContent = text;
+  }
+
+  function updateScoreHud() {
+    $("homeScore").textContent = match.myGoals;
+    $("awayScore").textContent = match.oppGoals;
+    const total = Math.max(1, match.possession.home + match.possession.away);
+    $("homePossessionBar").style.width = Math.round((match.possession.home / total) * 100) + "%";
+    $("awayPossessionBar").style.width = Math.round((match.possession.away / total) * 100) + "%";
+    $("matchStageLabel").textContent = match.stageLabel;
+  }
+
+  function updateClockHud(force) {
     if (!match) return;
-    const left = match.home ? match.myGoals : match.oppGoals;
-    const right = match.home ? match.oppGoals : match.myGoals;
-    $("score").textContent = left + " - " + right;
-    $("matchClock").textContent = Math.min(90, 5 + (match.turn - 1) * 7) + "'";
-    $("turnCount").textContent = "TURN " + Math.min(match.turn, BATTLE_TURNS) + " / " + BATTLE_TURNS;
-    $("homeMomentum").style.width = clamp(match.home ? match.momentum : match.oppMomentum, 0, 100) + "%";
-    $("awayMomentum").style.width = clamp(match.home ? match.oppMomentum : match.momentum, 0, 100) + "%";
+    const now = performance.now();
+    if (!force && now - hudTimer < 180) return;
+    hudTimer = now;
+    const total = Math.floor(match.clock);
+    const mm = String(Math.floor(total / 60)).padStart(2, "0");
+    const ss = String(total % 60).padStart(2, "0");
+    $("matchClock").textContent = mm + ":" + ss;
+    $("matchMinute").textContent = Math.min(90, Math.floor(total / 60) + 1) + "'";
+    updateScoreHud();
   }
 
-  function flashPitch(kind) {
-    const flash = $("battleFlash");
-    flash.className = "battle-flash";
-    void flash.offsetWidth;
-    flash.classList.add(kind);
-    battleTimer = setTimeout(() => flash.classList.remove(kind), 950);
+  function showGoalBanner(scorer) {
+    const el = $("goalBanner");
+    $("goalScorer").textContent = scorer;
+    el.classList.add("show");
+    clearTimeout(match.bannerTimer);
+    match.bannerTimer = setTimeout(() => el.classList.remove("show"), 1800);
   }
+
+  function controlledInput() {
+    let x = 0, z = 0;
+    if (keys.a || keys.arrowleft) x -= 1;
+    if (keys.d || keys.arrowright) x += 1;
+    if (keys.w || keys.arrowup) z += 1;
+    if (keys.s || keys.arrowdown) z -= 1;
+    x += stick.x;
+    z += stick.z;
+    const len = Math.hypot(x, z);
+    if (len > 1) { x /= len; z /= len; }
+    return { x, z, moving: len > 0.08, sprint: Boolean(keys.shift) };
+  }
+
+  function userHasBall() {
+    return Boolean(match && match.controlled && match.ball.owner === match.controlled);
+  }
+
+  function takeBall(p) {
+    if (!match) return;
+    match.ball.owner = p;
+    match.ball.cooldown = 0.22;
+    match.possession[p.team] += 1;
+    if (p.team === "home" && p !== match.controlled) setControlled(p);
+  }
+
+  function nearestTeammate(p) {
+    let best = null, bestScore = -Infinity;
+    const attack = approachGoalSign(p.team);
+    match3d.squad.forEach((t) => {
+      if (t === p || t.team !== p.team || t.role === "GK") return;
+      const dx = t.mesh.position.x - p.mesh.position.x;
+      const dz = t.mesh.position.z - p.mesh.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 34 || d < 2.5) return;
+      const forward = dz * attack;
+      const score = forward - d * 0.72 + Math.random() * 2;
+      if (score > bestScore) { bestScore = score; best = t; }
+    });
+    return best;
+  }
+
+  function performShoot(chip) {
+    if (!match || match.finished || match.paused) return;
+    const p = match.controlled;
+    if (!p) return;
+    if (match.ball.owner !== p) {
+      if (match.ball.owner) { say("You need the ball to shoot. Press Q to switch to the player on it."); return; }
+      if (Math.hypot(match.ballPos.x - p.mesh.position.x, match.ballPos.z - p.mesh.position.z) > 1.9) { say("Get closer to the ball first."); return; }
+    }
+    match.ball.owner = null;
+    match.ball.lastTouch = "home";
+    match.stats.shots += 1;
+    match.actions += 1;
+    const attack = 1;
+    const targetZ = PITCH_L / 2 + 1.4;
+    const targetX = (Math.random() - 0.5) * (chip ? 5.4 : 8.4);
+    const dx = targetX - match.ballPos.x;
+    const dz = targetZ - match.ballPos.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const power = chip ? 18.5 : 27 + Math.random() * 5;
+    match.ballVel.set((dx / d) * power, chip ? 6.8 : 1.2 + Math.random() * 2.2, (dz / d) * power);
+    match.ball.cooldown = 0.45;
+    say(chip ? "You lift a chip towards the far corner…" : "You strike it towards goal!");
+  }
+
+  function performPass() {
+    if (!match || match.finished || match.paused) return;
+    const p = match.controlled;
+    if (!p) return;
+    if (match.ball.owner !== p) { say("You need the ball to pass."); return; }
+    const target = nearestTeammate(p);
+    if (!target) { performShoot(false); return; }
+    match.ball.owner = null;
+    match.ball.lastTouch = "home";
+    match.stats.passes += 1;
+    match.actions += 1;
+    const dx = target.mesh.position.x - match.ballPos.x;
+    const dz = target.mesh.position.z - match.ballPos.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const power = clamp(d * 1.15, 12, 27);
+    match.ballVel.set((dx / d) * power, 0.35, (dz / d) * power);
+    match.ball.cooldown = 0.3;
+    match.ball.passTo = target;
+    say("Pass to " + (target.role === "ST" ? "the striker" : "your " + target.role) + ".");
+  }
+
+  function performTackle() {
+    if (!match || match.finished || match.paused) return;
+    const p = match.controlled;
+    if (!p) return;
+    const owner = match.ball.owner;
+    const distOwner = owner ? Math.hypot(owner.mesh.position.x - p.mesh.position.x, owner.mesh.position.z - p.mesh.position.z) : Infinity;
+    const distLoose = Math.hypot(match.ballPos.x - p.mesh.position.x, match.ballPos.z - p.mesh.position.z);
+    match.actions += 1;
+    if (owner && owner.team === "away" && distOwner < 2.7) {
+      if (Math.random() < 0.58) {
+        match.ball.owner = null;
+        match.ballVel.set((Math.random() - 0.5) * 5, 2.2, 5 + Math.random() * 4);
+        match.ball.cooldown = 0.18;
+        match.stats.tackles += 1;
+        takeBall(p);
+        say("Crunching tackle! You win the ball cleanly.");
+      } else {
+        match.stats.fouls += 1;
+        say("You mistime the tackle. The referee gives a free kick.");
+        match.ball.owner = owner;
+      }
+    } else if (!owner && distLoose < 2.3) {
+      takeBall(p);
+      match.stats.tackles += 1;
+      say("You slide in and claim the loose ball.");
+    } else {
+      say("No one in range to tackle. Hold K near the ball carrier.");
+    }
+  }
+
+  function aiShoot(p) {
+    const attack = approachGoalSign(p.team);
+    const targetZ = attack * (PITCH_L / 2 + 1.5);
+    const targetX = (Math.random() - 0.5) * 8;
+    const dx = targetX - match.ballPos.x;
+    const dz = targetZ - match.ballPos.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const power = 24 + Math.random() * 7;
+    match.ball.owner = null;
+    match.ball.lastTouch = p.team;
+    match.ballVel.set((dx / d) * power, 0.8 + Math.random() * 2.4, (dz / d) * power);
+    match.ball.cooldown = 0.4;
+    if (p.team === "away") { match.stats.oppShots += 1; say("The opposition have a shot on goal!"); }
+    else { match.stats.shots += 1; say("Your team-mate shoots!"); }
+  }
+
+  function aiPass(p) {
+    const target = nearestTeammate(p);
+    if (!target) { aiShoot(p); return; }
+    const dx = target.mesh.position.x - match.ballPos.x;
+    const dz = target.mesh.position.z - match.ballPos.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const power = clamp(d * 1.12, 10, 25);
+    match.ball.owner = null;
+    match.ball.lastTouch = p.team;
+    match.ballVel.set((dx / d) * power, 0.35, (dz / d) * power);
+    match.ball.passTo = target;
+    match.ball.cooldown = 0.28;
+  }
+
+  function updateControlled(dt) {
+    const p = match.controlled;
+    if (!p) return;
+    const input = controlledInput();
+    if (input.moving) {
+      const speed = p.speed * (input.sprint ? 1.42 : 1.02) * (userHasBall() ? 0.92 : 1);
+      p.mesh.position.x = clamp(p.mesh.position.x + input.x * speed * dt, -PITCH_W / 2 + 1, PITCH_W / 2 - 1);
+      p.mesh.position.z = clamp(p.mesh.position.z + input.z * speed * dt, -PITCH_L / 2 + 1, PITCH_L / 2 - 1);
+      p.mesh.rotation.y = Math.atan2(input.x, input.z);
+      if (userHasBall()) match.possession.home += dt * 0.28;
+    }
+    if (!match.ball.owner && match.ball.cooldown <= 0) {
+      const d = Math.hypot(p.mesh.position.x - match.ballPos.x, p.mesh.position.z - match.ballPos.z);
+      if (d < 1.35) takeBall(p);
+    }
+  }
+
+  function updateAI(dt) {
+    if (!match3d) return;
+    const owner = match.ball.owner;
+    const possTeam = owner ? owner.team : null;
+    const chasers = {
+      home: match3d.squad.filter((p) => p.team === "home" && p.role !== "GK").sort((a, b) => {
+        const da = (a.mesh.position.x - match.ballPos.x) ** 2 + (a.mesh.position.z - match.ballPos.z) ** 2;
+        const db = (b.mesh.position.x - match.ballPos.x) ** 2 + (b.mesh.position.z - match.ballPos.z) ** 2;
+        return da - db;
+      }).slice(0, 2),
+      away: match3d.squad.filter((p) => p.team === "away" && p.role !== "GK").sort((a, b) => {
+        const da = (a.mesh.position.x - match.ballPos.x) ** 2 + (a.mesh.position.z - match.ballPos.z) ** 2;
+        const db = (b.mesh.position.x - match.ballPos.x) ** 2 + (b.mesh.position.z - match.ballPos.z) ** 2;
+        return da - db;
+      }).slice(0, 2)
+    };
+
+    match3d.squad.forEach((p) => {
+      if (p === match.controlled) return;
+      const attack = approachGoalSign(p.team);
+      if (p.role === "GK") {
+        const ownGoalZ = -attack * (PITCH_L / 2 - 1.2);
+        const tx = clamp(match.ballPos.x * 0.28, -6, 6);
+        moveToward(p, tx, ownGoalZ + attack * clamp((Math.abs(match.ballPos.z) - 25) * 0.04, 0, 5), dt, 0.8);
+        if (owner && owner.team !== p.team) {
+          const d = Math.hypot(owner.mesh.position.x - p.mesh.position.x, owner.mesh.position.z - p.mesh.position.z);
+          if (d < 4.5 && Math.random() < 0.02) takeBall(p);
+        }
+        return;
+      }
+      if (owner === p) {
+        const goalZ = attack * (PITCH_L / 2);
+        const near = match3d.squad.some((o) => o.team !== p.team && Math.hypot(o.mesh.position.x - p.mesh.position.x, o.mesh.position.z - p.mesh.position.z) < 2.3);
+        if (p.team === "away") match.possession.away += dt * 0.08;
+        if (near && Math.random() < 0.022) { aiPass(p); return; }
+        if (attack * p.mesh.position.z > 32 && Math.random() < 0.028) { aiShoot(p); return; }
+        moveToward(p, clamp(p.mesh.position.x + (Math.random() - 0.5) * 3, -28, 28), goalZ, dt, 1.0);
+        return;
+      }
+      if (owner && owner.team === p.team) {
+        const rx = p.home.x * 0.7 + match.ballPos.x * 0.3 + attack * 6;
+        const rz = p.home.z * 0.7 + match.ballPos.z * 0.3 + attack * 5;
+        moveToward(p, clamp(rx, -30, 30), clamp(rz, -46, 46), dt, 0.82);
+        return;
+      }
+      if (chasers[p.team].includes(p)) {
+        moveToward(p, match.ballPos.x, match.ballPos.z, dt, 1.04);
+        if (match.ball.owner && match.ball.owner.team !== p.team && match.ball.cooldown <= 0) {
+          const d = Math.hypot(match.ball.owner.mesh.position.x - p.mesh.position.x, match.ball.owner.mesh.position.z - p.mesh.position.z);
+          if (d < 1.65 && Math.random() < 0.024) {
+            match.ball.owner = null;
+            match.ball.cooldown = 0.3;
+            takeBall(p);
+            if (p.team === "away") say("The opposition nick the ball back in midfield.");
+          }
+        }
+        return;
+      }
+      const home = p.home;
+      moveToward(p, home.x + match.ballPos.x * 0.18, home.z + match.ballPos.z * 0.16, dt, 0.68);
+    });
+  }
+
+  function updateBall(dt) {
+    const b = match.ball;
+    if (b.owner) {
+      const p = b.owner;
+      const facing = p.mesh.rotation.y;
+      match.ballPos.set(
+        p.mesh.position.x + Math.sin(facing) * 0.62,
+        0.32,
+        p.mesh.position.z + Math.cos(facing) * 0.62
+      );
+      match.ballVel.set(0, 0, 0);
+      b.cooldown = Math.max(0, b.cooldown - dt);
+      return;
+    }
+    b.cooldown = Math.max(0, b.cooldown - dt);
+    match.ballVel.y -= 17 * dt;
+    match.ballPos.addScaledVector(match.ballVel, dt);
+    if (match.ballPos.y < 0.32) {
+      match.ballPos.y = 0.32;
+      match.ballVel.y = Math.abs(match.ballVel.y) > 1.2 ? -match.ballVel.y * 0.34 : 0;
+      match.ballVel.x *= 0.975;
+      match.ballVel.z *= 0.975;
+    }
+    const speed = Math.hypot(match.ballVel.x, match.ballVel.z);
+    if (speed > 0) {
+      match.ballVel.x *= Math.pow(0.55, dt);
+      match.ballVel.z *= Math.pow(0.55, dt);
+    }
+    if (match.ballPos.z > PITCH_L / 2 - 0.2 && match.ballPos.z < PITCH_L / 2 + 4 && Math.abs(match.ballPos.x) < GOAL_W / 2 + 0.15 && match.ballPos.y < GOAL_H) {
+      scoreGoal("home");
+      return;
+    }
+    if (match.ballPos.z < -PITCH_L / 2 + 0.2 && match.ballPos.z > -PITCH_L / 2 - 4 && Math.abs(match.ballPos.x) < GOAL_W / 2 + 0.15 && match.ballPos.y < GOAL_H) {
+      scoreGoal("away");
+      return;
+    }
+    if (Math.abs(match.ballPos.x) > PITCH_W / 2 || Math.abs(match.ballPos.z) > PITCH_L / 2 + 3.4) {
+      const team = match.ball.lastTouch === "home" ? "away" : "home";
+      match.ballPos.set(clamp(match.ballPos.x, -30, 30), 0.32, clamp(match.ballPos.z, -46, 46));
+      match.ballVel.set(0, 0, 0);
+      b.cooldown = 0.5;
+      say(team === "home" ? "Throw-in to your side." : "Throw-in to the opposition.");
+    }
+    if (b.cooldown <= 0 && !match.restart) {
+      let best = null, bestD = 1.45;
+      match3d.squad.forEach((p) => {
+        const d = Math.hypot(p.mesh.position.x - match.ballPos.x, p.mesh.position.z - match.ballPos.z);
+        if (d < bestD) { bestD = d; best = p; }
+      });
+      if (best) takeBall(best);
+    }
+  }
+
+  function kickoff(team) {
+    if (!match || !match3d) return;
+    match.ballPos.set(0, 0.32, 0);
+    match.ballVel.set(0, 0, 0);
+    match.ball.owner = null;
+    match.ball.lastTouch = team;
+    match.ball.cooldown = 0.45;
+    setPlayerHomePositions();
+    const starter = nearestToBall(team, true) || nearestToBall(team);
+    if (starter) {
+      starter.mesh.position.set(0, 0, team === "home" ? -1.2 : 1.2);
+      match.ball.owner = starter;
+    }
+    setControlled(nearestToBall("home", true));
+    if (match.restart > 0) say(team === "home" ? "Your kick-off." : "The opposition restart.");
+  }
+
+  function scoreGoal(team) {
+    if (!match || match.restart) return;
+    if (team === "home") {
+      match.myGoals += 1;
+      match.scores.push({ minute: Math.floor(match.clock / 60) + 1, team: "home" });
+      showGoalBanner(match.homeTeam);
+      say("GOAL! Your side score at the " + (match.home ? "home" : "away") + " end!");
+    } else {
+      match.oppGoals += 1;
+      match.scores.push({ minute: Math.floor(match.clock / 60) + 1, team: "away" });
+      showGoalBanner(match.awayTeam);
+      say("The opposition score. You need a response.");
+    }
+    match.restart = 2.0;
+    match.ball.owner = null;
+    match.ballVel.set(0, 0, 0);
+    updateScoreHud();
+  }
+
+  function stepMatch(dt) {
+    if (!match || match.paused || match.finished) return;
+    if (match.restart > 0) {
+      match.restart = Math.max(0, match.restart - dt);
+      if (match.restart <= 0) {
+        kickoff(match.lastConceded === "home" ? "away" : "home");
+        match.ball.owner = null;
+      }
+    } else {
+      match.clock += dt * MATCH_SPEED;
+      updateControlled(dt);
+      updateAI(dt);
+      updateBall(dt);
+      if (match.clock >= MATCH_SECONDS) { finishMatch(); return; }
+    }
+    updateClockHud();
+  }
+
+  function renderLoop(now) {
+    matchLoop = requestAnimationFrame(renderLoop);
+    if (!match3d) return;
+    const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
+    lastFrame = now;
+    if (match) {
+      stepMatch(dt);
+      if (match && match.finished) {
+        // keep the final frame on screen
+      }
+      if (match && match3d) {
+        const b = match.ballPos;
+        match3d.ballMesh.position.copy(b);
+        match3d.ballGlow.position.set(b.x, 0.02, b.z);
+        if (match.controlled) {
+          const p = match.controlled.mesh.position;
+          match3d.marker.position.set(p.x, 0.04, p.z);
+          match3d.marker.visible = true;
+        } else {
+          match3d.marker.visible = false;
+        }
+        const cam = match3d.camera;
+        const desiredX = match.home ? b.x * 0.34 : b.x * 0.34;
+        const desiredZ = clamp(b.z - 34, -74, 22);
+        cam.position.x += (desiredX - cam.position.x) * Math.min(1, dt * 2.4);
+        cam.position.z += (desiredZ - cam.position.z) * Math.min(1, dt * 2.4);
+        cam.position.y = match3d.night ? 23 : 24;
+        const lookZ = clamp(b.z + 14, -42, 44);
+        cam.lookAt(b.x * 0.5, 1.2, lookZ);
+        match3d.renderer.render(match3d.scene, match3d.camera);
+      }
+    }
+  }
+
+
 
   function startMatch(index) {
     const user = loadUser();
-    if (!user || !user.career) { go("dashboard"); return; }
+    if (!user || !user.career) { go("login"); return; }
     const c = user.career;
     const f = c.fixtures[index];
-    if (!f || f.done || f.skipped) return;
-
-    applyStadiumScene(c, f);
-    clearTimeout(battleTimer);
+    if (!f) return;
+    const opponent = teamByName(f.opponent);
+    const own = teamByName(c.team);
+    const kit = kitForFixture(c, f) || c.kit || defaultKit(c);
+    const stadium = getStadium(c.stadiumId);
+    const colors = {
+      home: kit.primary || own.color,
+      homeTrim: kit.secondary || "#ffffff",
+      homeGK: "#facc15",
+      away: opponent.color,
+      awayTrim: "#ffffff",
+      awayGK: "#67e8f9"
+    };
+    if (!buildMatchWorld(stadium, colors)) {
+      openModal("3D match unavailable", "<p>This browser could not start the 3D match renderer. Try a browser with WebGL enabled, or update your graphics drivers.</p>");
+      return;
+    }
     match = {
       index,
-      home: f.home,
+      fixture: f,
+      home: Boolean(f.home),
+      homeTeam: c.team,
+      awayTeam: f.opponent,
+      comp: f.comp,
+      stageLabel: stageLabel(f),
+      stadium: stadium.name,
+      night: stadium.time === "Night",
+      clock: 0,
       myGoals: 0,
       oppGoals: 0,
+      scores: [],
+      possession: { home: 1, away: 1 },
+      stats: { shots: 0, oppShots: 0, passes: 0, tackles: 0, fouls: 0 },
       actions: 0,
-      turn: 1,
-      momentum: 20,
-      oppMomentum: 15,
-      busy: false,
-      seq: 1
+      paused: false,
+      finished: false,
+      restart: 0,
+      lastConceded: "home",
+      controlled: null,
+      ballPos: new THREE.Vector3(0, 0.32, 0),
+      ballVel: new THREE.Vector3(),
+      ball: { owner: null, cooldown: 0.2, lastTouch: "home" }
     };
     gameActive = true;
+    keysBackup();
+    cupNews = null;
 
-    const block = c.fixtures.filter((x) => x.block === f.block);
-    const matchday = block.filter((x) => x.stage === "league").indexOf(f) + 1;
-    const homeClub = teamByName(f.home ? c.team : f.opponent);
-    const awayClub = teamByName(f.home ? f.opponent : c.team);
-    $("homeTeam").textContent = homeClub.name;
-    $("awayTeam").textContent = awayClub.name;
-    $("gameHomeLogo").src = homeClub.logo;
-    $("gameHomeLogo").alt = homeClub.name + " badge";
-    $("gameAwayLogo").src = awayClub.logo;
-    $("gameAwayLogo").alt = awayClub.name + " badge";
-    $("gameTitle").textContent = f.stage === "cup" ? f.comp + " · " + f.round : "Matchday " + matchday;
-    $("gameSub").textContent =
-      f.date + " · " + (f.stage === "cup" ? f.comp.toUpperCase() : "LEAGUE") + " · " + (f.home ? "HOME" : "AWAY");
-    $("matchComp").textContent = f.stage === "cup" ? f.comp.toUpperCase() + " · " + f.round.toUpperCase() : "PROKICK LEAGUE";
-    const kit = kitForFixture(c, f);
-    $("kitWorn").textContent = "WEARING " + (kit.tournament ? kit.tournament.name.toUpperCase() : "HOME KIT");
-    $("battleSpeaker").textContent = f.stage === "cup" ? "TOURNAMENT" : "COACH";
-    $("matchMessage").textContent = f.stage === "cup"
-      ? "The " + f.comp + " " + f.round.toLowerCase() + " begins. Win or go home."
-      : "Kick-off! Make your mark in this fixture.";
-    updateBattleHud();
-    setControlsEnabled(true);
-    moveBall(50, 50);
+    $("homeTag").textContent = f.home ? "HOME" : "AWAY";
+    $("awayTag").textContent = f.home ? "AWAY" : "HOME";
+    $("homeTeam").textContent = c.team;
+    $("awayTeam").textContent = f.opponent;
+    $("gameHomeLogo").src = own.logo;
+    $("gameHomeLogo").alt = c.team + " crest";
+    $("gameAwayLogo").src = opponent.logo;
+    $("gameAwayLogo").alt = f.opponent + " crest";
+    $("matchComp").textContent = "PROKICK · 11-A-SIDE";
+    $("matchStageLabel").textContent = stageLabel(f);
+    $("subPanel").classList.add("hidden");
+    $("goalBanner").classList.remove("show");
+    $("pauseOverlay").classList.add("hidden");
+    $("pauseBtn").textContent = "⏸ PAUSE";
+    $("matchMessage").textContent = (f.stage === "friendly" ? "Friendly at " : "Match at ") + stadium.name + ". " + (f.stage === "group" ? "Three points get you out of this group." : "Go and win it.");
+    $("matchMinute").textContent = "1'";
+    $("matchClock").textContent = "00:00";
+    updateScoreHud();
+    setPlayerHomePositions();
+    setControlled(nearestToBall("home", true));
+    kickoff("home");
     go("game");
-    battleSay(f.stage === "cup"
-      ? "The " + f.comp + " " + f.round.toLowerCase() + " begins. Win or go home."
-      : "Kick-off! The crowd is up. What will you do?", null);
+    lastFrame = 0;
+    if (!matchLoop) matchLoop = requestAnimationFrame(renderLoop);
+    resizeMatch3D();
   }
 
-  function setControlsEnabled(enabled) {
-    $$("#matchControls button").forEach((b) => { b.disabled = !enabled; });
-  }
-
-  function moveBall(left, top) {
-    const ball = $("ball");
-    ball.style.left = Math.max(4, Math.min(92, left)) + "%";
-    ball.style.top = Math.max(6, Math.min(90, top)) + "%";
-  }
-
-  function opponentTurn() {
+  function fullTimePanel() {
     if (!match) return;
-    const danger = match.oppMomentum >= 70;
-    const scored = Math.random() < (danger ? 0.5 : 0.3);
-    let text;
-    if (scored) {
-      match.oppGoals += 1;
-      match.oppMomentum = 10;
-      text = D.matchMessages.conceded;
-      flashPitch("conceded");
-      moveBall(78, 50);
+    const f = match.fixture;
+    const res = f.scoreFor > f.scoreAgainst ? "W" : f.scoreFor < f.scoreAgainst ? "L" : "D";
+    $("subPanel").classList.remove("hidden");
+    $("subPanelScore").textContent = match.homeTeam + " " + f.scoreFor + " – " + f.scoreAgainst + " " + match.awayTeam;
+    $("matchStats").innerHTML =
+      `<span><b>${f.scoreFor}</b><small>GOALS</small></span>` +
+      `<span><b>${match.stats.shots}</b><small>SHOTS</small></span>` +
+      `<span><b>${match.stats.passes}</b><small>PASSES</small></span>` +
+      `<span><b>${match.stats.tackles}</b><small>TACKLES</small></span>` +
+      `<span><b>${Math.round((match.possession.home / Math.max(1, match.possession.home + match.possession.away)) * 100)}%</b><small>POSSESSION</small></span>`;
+    $("matchMessage").textContent = "Full time. " + (res === "W" ? "A win for your side." : res === "L" ? "Defeat — regroup for the next one." : "A point apiece.");
+  }
+
+  function finishMatch() {
+    if (!match || match.finished) return;
+    match.finished = true;
+    match.paused = true;
+    gameActive = false;
+    keysBackup();
+    const user = loadUser();
+    if (!user || !user.career) { resetMatchState(); go("login"); return; }
+    const c = user.career;
+    const f = c.fixtures[match.index];
+    if (!f || f.done || f.skipped) { resetMatchState(); go("dashboard"); return; }
+
+    if (match.actions === 0 && match.myGoals === match.oppGoals) match.oppGoals = 1;
+
+    f.done = true;
+    f.scoreFor = match.myGoals;
+    f.scoreAgainst = match.oppGoals;
+    f.goals = match.myGoals;
+
+    if (c.mode === "manager") {
+      const ms = c.managerStats;
+      ms.games += 1;
+      ms.goalsFor += f.scoreFor;
+      ms.goalsAgainst += f.scoreAgainst;
+      if (f.scoreFor > f.scoreAgainst) ms.wins += 1;
+      else if (f.scoreFor < f.scoreAgainst) ms.losses += 1;
+      else ms.draws += 1;
     } else {
-      match.oppMomentum = clamp(match.oppMomentum + 12, 0, 100);
-      text = danger
-        ? "They pile forward, but your back line blocks the shot!"
-        : "The opposition probe forward. Your defence holds firm.";
-      moveBall(66, 35 + Math.random() * 30);
+      c.stats.apps += 1;
+      c.stats.goals += match.myGoals;
     }
-    updateBattleHud();
-    battleSay(text, () => {
-      if (!match) return;
-      if (match.turn >= BATTLE_TURNS) {
-        battleSay("That is the full-time whistle. The referee checks the score...", () => {
-          battleTimer = setTimeout(finishMatch, 900);
-        });
-        return;
+
+    if (f.stage === "group") resolveGroup(c, f);
+    if (f.stage === "cup") resolveCup(c, f);
+    const payout = awardMatchMoney(c, f);
+    refreshSchedule(c);
+    saveCareer(c);
+    match.payout = payout;
+    fullTimePanel();
+  }
+
+  function leaveMatch() {
+    if (!match) { go("dashboard"); return; }
+    openModal(
+      "Leave the match?",
+      "<p>Abandoning this fixture discards the result and does not count as an appearance.</p>",
+      "LEAVE MATCH",
+      () => {
+        resetMatchState();
+        go("dashboard");
       }
-      match.busy = false;
-      setControlsEnabled(true);
-      battleTimer = setTimeout(() => {
-        if (!match) return;
-        $("matchMessage").textContent = "Your move. Choose an action.";
-      }, 500);
+    );
+  }
+
+  function endMatchEarly() {
+    if (!match || match.finished) return;
+    openModal(
+      "End the match?",
+      "<p>The score as it stands is recorded as the final result.</p>",
+      "END MATCH",
+      () => finishMatch()
+    );
+  }
+
+  function togglePause() {
+    if (!match || match.finished) return;
+    match.paused = !match.paused;
+    $("pauseOverlay").classList.toggle("hidden", !match.paused);
+    $("pauseBtn").textContent = match.paused ? "▶ RESUME" : "⏸ PAUSE";
+    if (!match.paused) lastFrame = performance.now();
+  }
+
+  function toggleFullscreen() {
+    const el = $("matchShell");
+    if (!document.fullscreenElement) {
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  function setSprint(on) {
+    keys.shift = on;
+    const btn = document.querySelector('[data-touch="sprint"]');
+    if (btn) btn.classList.toggle("active", on);
+  }
+
+  function wireMatch() {
+    const keyMap = {
+      KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d",
+      ArrowUp: "arrowup", ArrowDown: "arrowdown", ArrowLeft: "arrowleft", ArrowRight: "arrowright",
+      ShiftLeft: "shift", ShiftRight: "shift"
+    };
+    window.addEventListener("keydown", (e) => {
+      if (!match || match.finished) return;
+      if (e.code === "KeyP") { e.preventDefault(); togglePause(); return; }
+      if (e.code === "Space") { e.preventDefault(); performShoot(false); return; }
+      if (e.code === "KeyJ") { e.preventDefault(); performPass(); return; }
+      if (e.code === "KeyK") { e.preventDefault(); performTackle(); return; }
+      if (e.code === "KeyL") { e.preventDefault(); performShoot(true); return; }
+      if (e.code === "KeyQ") { e.preventDefault(); switchPlayer(); return; }
+      const mapped = keyMap[e.code];
+      if (mapped) { keys[mapped] = true; if (mapped !== "shift") e.preventDefault(); }
+    });
+    window.addEventListener("keyup", (e) => {
+      const mapped = keyMap[e.code];
+      if (mapped) keys[mapped] = false;
+    });
+
+    $$("[data-touch]").forEach((btn) => {
+      const action = btn.dataset.touch;
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        btn.classList.add("active");
+        if (action === "pass") performPass();
+        else if (action === "tackle") performTackle();
+        else if (action === "chip") performShoot(true);
+        else if (action === "shoot") performShoot(false);
+        else if (action === "switch") switchPlayer();
+        else if (action === "sprint") setSprint(true);
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => {
+        btn.addEventListener(ev, () => {
+          btn.classList.remove("active");
+          if (action === "sprint") setSprint(false);
+        });
+      });
+    });
+
+    const pad = $("touchStick");
+    if (pad) {
+      const knob = $("stickKnob");
+      const move = (e) => {
+        const rect = pad.getBoundingClientRect();
+        const dx = e.clientX - (rect.left + rect.width / 2);
+        const dy = e.clientY - (rect.top + rect.height / 2);
+        const max = rect.width * 0.3 || 34;
+        const d = Math.hypot(dx, dy) || 1;
+        const k = Math.min(1, d / max);
+        stick.x = (dx / d) * k;
+        stick.z = (-dy / d) * k;
+        stick.active = true;
+        if (knob) knob.style.transform = "translate(" + (dx / d) * k * max * 0.72 + "px," + (dy / d) * k * max * 0.72 + "px)";
+      };
+      pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); move(e); });
+      pad.addEventListener("pointermove", (e) => { if (stick.active) move(e); });
+      const stop = () => {
+        stick.active = false; stick.x = 0; stick.z = 0;
+        if (knob) knob.style.transform = "translate(0,0)";
+      };
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => pad.addEventListener(ev, stop));
+    }
+
+    $("pauseBtn").addEventListener("click", togglePause);
+    $("resumeBtn").addEventListener("click", togglePause);
+    $("endMatchBtn").addEventListener("click", endMatchEarly);
+    if ($("fullScreenBtn")) $("fullScreenBtn").addEventListener("click", toggleFullscreen);
+    $("backToCareer").addEventListener("click", () => (match && !match.finished ? leaveMatch() : (resetMatchState(), go("dashboard"))));
+    $("returnCareerBtn").addEventListener("click", () => {
+      resetMatchState();
+      go("dashboard");
+      if (cupNews) {
+        const news = cupNews;
+        cupNews = null;
+        openModal(news.title, news.body);
+      }
+    });
+    window.addEventListener("resize", resizeMatch3D);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && match && !match.finished && !match.paused) togglePause();
     });
   }
 
-  // Turn-based ProKick battle: each action is answered by an opponent turn.
-  // A shot keeps the original 58% scoring rule; it rises to 70% on full momentum.
-  function matchAction(action) {
-    if (!match || match.busy) return;
-    match.busy = true;
-    match.actions += 1;
-    match.turn += 1;
-    setControlsEnabled(false);
+  /* ---------------- referee side job ---------------- */
 
-    const M = D.matchMessages;
-    let text = M[action] || "";
-    if (action === "pass") {
-      match.momentum = clamp(match.momentum + 12, 0, 100);
-      moveBall(40, 30 + Math.random() * 40);
-    } else if (action === "dribble") {
-      match.momentum = clamp(match.momentum + 20, 0, 100);
-      match.oppMomentum = clamp(match.oppMomentum - 6, 0, 100);
-      moveBall(58, 25 + Math.random() * 50);
-    } else if (action === "defend") {
-      match.momentum = clamp(match.momentum + 6, 0, 100);
-      match.oppMomentum = clamp(match.oppMomentum - 22, 0, 100);
-      text = "You press high and win the ball back. The crowd roars.";
-      moveBall(44, 40 + Math.random() * 20);
-    } else if (action === "shoot") {
-      const chance = match.momentum >= 90 ? 0.7 : 0.58;
-      if (Math.random() < chance) {
-        match.myGoals += 1;
-        text = M.goal;
-        flashPitch("goal");
-        moveBall(84, 50);
-      } else {
-        text = "You shoot — the keeper gets a strong hand to it!";
-        moveBall(78, 42 + Math.random() * 16);
-      }
-      match.momentum = 5;
+  let refGame = null;
+
+  function refStatsText(c) {
+    return (Number(c.refGames) || 0) + " games · " + (Number(c.refCorrect) || 0) + " correct calls";
+  }
+
+  function renderRefHome() {
+    const user = loadUser();
+    if (!user || !user.career) { go("login"); return; }
+    const c = user.career;
+    $("refStats").textContent = refStatsText(c);
+    $("refQuestionBox").classList.add("hidden");
+    $("refSummary").classList.add("hidden");
+    $("refStartBtn").classList.remove("hidden");
+    $("refScenario").classList.remove("hidden");
+    $("refTitle").textContent = "Match appointment";
+    $("refScenario").textContent = "You are the referee at a packed ground. You will get five calls. Each correct decision earns a performance bonus — two good games can pay for a new kit.";
+  }
+
+  function startRefGame() {
+    const user = loadUser();
+    if (!user || !user.career) { go("login"); return; }
+    const pool = D.referee.incidents.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
     }
+    refGame = { questions: pool.slice(0, 5), index: 0, correct: 0, answered: false };
+    $("refStartBtn").classList.add("hidden");
+    $("refScenario").classList.add("hidden");
+    $("refSummary").classList.add("hidden");
+    $("refQuestionBox").classList.remove("hidden");
+    $("refTitle").textContent = "Live appointment";
+    renderRefQuestion();
+  }
 
-    updateBattleHud();
-    battleSay(text, () => {
-      if (!match) return;
-      battleTimer = setTimeout(opponentTurn, 650);
+  function renderRefQuestion() {
+    if (!refGame) return;
+    const q = refGame.questions[refGame.index];
+    $("refStats").textContent = "Call " + (refGame.index + 1) + " of 5 · " + refGame.correct + " correct";
+    $("refQuestion").textContent = q.text;
+    $("refFeedback").textContent = "";
+    $("refFeedback").className = "ref-feedback";
+    $("refNextBtn").classList.add("hidden");
+    $("refNextBtn").textContent = refGame.index === 4 ? "SEE RESULT →" : "NEXT CALL →";
+    $("refOptions").innerHTML = q.options.map((opt, i) =>
+      `<button class="ref-option" type="button" data-opt="${i}">${escapeHtml(opt)}</button>`
+    ).join("");
+    $$("#refOptions .ref-option").forEach((btn) => {
+      btn.addEventListener("click", () => answerRef(Number(btn.dataset.opt)));
     });
+    refGame.answered = false;
+  }
+
+  function answerRef(choice) {
+    if (!refGame || refGame.answered) return;
+    refGame.answered = true;
+    const q = refGame.questions[refGame.index];
+    const right = choice === q.correct;
+    if (right) refGame.correct += 1;
+    $$("#refOptions .ref-option").forEach((btn) => {
+      const i = Number(btn.dataset.opt);
+      btn.disabled = true;
+      if (i === q.correct) btn.classList.add("correct");
+      else if (i === choice) btn.classList.add("wrong");
+    });
+    $("refFeedback").textContent = (right ? "Correct. " : "Not quite. ") + q.why;
+    $("refFeedback").className = "ref-feedback " + (right ? "good" : "bad");
+    $("refNextBtn").classList.remove("hidden");
+  }
+
+  function nextRef() {
+    if (!refGame) return;
+    refGame.index += 1;
+    if (refGame.index >= refGame.questions.length) { finishRefGame(); return; }
+    renderRefQuestion();
+  }
+
+  function finishRefGame() {
+    const user = loadUser();
+    if (!user || !user.career) { go("login"); return; }
+    const c = user.career;
+    const R = D.referee;
+    const correct = refGame.correct;
+    const fee = R.fee;
+    const bonus = correct * R.correct;
+    const clean = correct === 5 ? R.clean : 0;
+    const total = fee + bonus + clean;
+    c.refGames = (Number(c.refGames) || 0) + 1;
+    c.refCorrect = (Number(c.refCorrect) || 0) + correct;
+    c.lastRefEarnings = total;
+    c.money = Math.max(0, Number(c.money) || 0) + total;
+    c.moneyEarned = (Number(c.moneyEarned) || 0) + total;
+    saveCareer(c);
+    $("refQuestionBox").classList.add("hidden");
+    $("refSummary").classList.remove("hidden");
+    $("refTitle").textContent = "Match report";
+    $("refSummaryTitle").textContent = correct + " of 5 calls correct";
+    $("refSummaryText").innerHTML =
+      `<p>Match fee <b>${fmtMoney(fee)}</b> · Decision bonus <b>${fmtMoney(bonus)}</b>` +
+      (clean ? ` · Perfect game <b>${fmtMoney(clean)}</b>` : "") + `</p>` +
+      `<p>You earned <b>${fmtMoney(total)}</b>. Your balance is now <b>${fmtMoney(c.money)}</b>.</p>` +
+      `<p class="muted-text">${correct >= 4 ? "The assessor marks you as one of the best on the circuit." : "The assessor wants sharper calls next time. Every game still pays."}</p>`;
+    $("refStats").textContent = refStatsText(c);
+    refGame = null;
+    renderDashboard();
+  }
+
+  function wireRef() {
+    $("refStartBtn").addEventListener("click", startRefGame);
+    $("refNextBtn").addEventListener("click", nextRef);
+    $("refAgainBtn").addEventListener("click", startRefGame);
+    $("refBackBtn").addEventListener("click", () => go("dashboard"));
+  }
+
+  function resolveGroup(c, f) {
+    const table = groupStatus(c, f.block);
+    if (!table.complete) return;
+    if (!table.qualified) {
+      c.fixtures.forEach((x) => {
+        if (x.block === f.block && !x.done) x.skipped = true;
+      });
+      cupNews = {
+        won: false,
+        title: "Group stage exit",
+        body: `<p>You finish the ${escapeHtml(f.comp)} group on <b>${table.points} points</b> (goal difference ${table.goalDiff > 0 ? "+" : ""}${table.goalDiff}).</p>
+               <p>The top two go through and you miss out. The next competition on the calendar starts now.</p>`
+      };
+    } else {
+      cupNews = {
+        won: true,
+        title: "Through the group",
+        body: `<p><b>${table.points} points</b> and a goal difference of ${table.goalDiff > 0 ? "+" : ""}${table.goalDiff} sends you into the knockout rounds.</p>
+               <p>Quarter-final, semi-final, final — lose once and you are out.</p>`
+      };
+    }
   }
 
   function resolveCup(c, f) {
@@ -1524,7 +2667,7 @@
         won: false,
         title: "Knocked out",
         body: `<p>Eliminated in the ${escapeHtml(f.comp)} ${f.round.toLowerCase()} by <b>${escapeHtml(f.opponent)}</b>.</p>
-               <p>League football returns now — four matches, then the next tournament.</p>`
+               <p>Your calendar moves on now — check the dashboard for the next fixture.</p>`
       };
     } else if (f.round === "Final") {
       c.trophies.push({ name: f.comp, year: new Date().getFullYear() });
@@ -1533,136 +2676,105 @@
         won: true,
         title: f.comp + " champions!",
         body: `<p>You lift the <b>${escapeHtml(f.comp)}</b>! That is trophy number ${c.trophies.length} in your cabinet.</p>
-               <p>Four league matches follow, then the next tournament.</p>`
+               <p>The calendar moves on — check the dashboard for what comes next.</p>`
       };
     }
   }
 
-  function finishMatch() {
-    if (!match) return;
-    const user = loadUser();
-    if (!user || !user.career) { resetMatchState(); go("login"); return; }
-    const c = user.career;
-    const f = c.fixtures[match.index];
-    if (!f || f.done || f.skipped) { resetMatchState(); go("dashboard"); return; }
-
-    // Original rule: end a match without doing anything and you lose 0-1.
-    if (match.actions === 0) match.oppGoals = 1;
-
-    f.done = true;
-    f.scoreFor = match.myGoals;
-    f.scoreAgainst = match.oppGoals;
-    f.goals = match.myGoals;
-
-    if (c.mode === "manager") {
-      const ms = c.managerStats;
-      ms.games += 1;
-      ms.goalsFor += f.scoreFor;
-      ms.goalsAgainst += f.scoreAgainst;
-      if (f.scoreFor > f.scoreAgainst) ms.wins += 1;
-      else if (f.scoreFor < f.scoreAgainst) ms.losses += 1;
-      else ms.draws += 1;
-    } else {
-      c.stats.apps += 1;
-      c.stats.goals += match.myGoals;
-    }
-
-    if (f.stage === "cup") resolveCup(c, f);
-    const payout = awardMatchMoney(c, f);
-    refreshSchedule(c);
-    saveCareer(c);
-
-    const res = resultOf(f);
-    let verdict = res === "W" ? "Win" : res === "L" ? "Loss" : "Draw";
-    if (f.stage === "cup") {
-      verdict = f.won ? (f.round === "Final" ? "Champions" : "Through") : "Eliminated";
-    }
-    toast(
-      "Full time: " + f.scoreFor + "–" + f.scoreAgainst +
-      (f.pens ? " (" + f.pens + " pens)" : "") + " · " + verdict +
-      " · +" + fmtMoney(payout.total)
-    );
-
-    resetMatchState();
-    go("dashboard");
-
-    if (cupNews) {
-      const news = cupNews;
-      cupNews = null;
-      openModal(news.title, news.body);
-    }
-  }
-
-  function leaveMatch() {
-    if (!match) { go("dashboard"); return; }
-    openModal(
-      "Leave the match?",
-      "<p>Abandoning this fixture discards the result and does not count as an appearance.</p>",
-      "LEAVE MATCH",
-      () => {
-        resetMatchState();
-        go("dashboard");
-      }
-    );
-  }
-
-  function wireMatch() {
-    $$("#matchControls button").forEach((btn) => {
-      btn.addEventListener("click", () => matchAction(btn.dataset.action));
-    });
-    $("finishBtn").addEventListener("click", finishMatch);
-    $("backToCareer").addEventListener("click", () => (match ? leaveMatch() : go("dashboard")));
-    $("playNextBtn").addEventListener("click", () => {
-      const user = loadUser();
-      if (!user || !user.career) { go("login"); return; }
-      const c = user.career;
-      refreshSchedule(c);
-      const next = nextFixtureIndex(c);
-      if (next < 0) { saveCareer(c); renderDashboard(); return; }
-      beginFixture(next);
-    });
-  }
-
   function renderTournamentPanel(c, list, next) {
-    const inCup = list.some((f) => f.stage === "cup");
-    const name = inCup
-      ? list.find((f) => f.stage === "cup").comp
-      : D.tournaments[Math.floor(c.blockIndex / 2) % D.tournaments.length];
-    const kit = tournamentKitFor(name);
-    const owned = ownsTournamentKit(c, name);
-    const cupFixtures = list.filter((f) => f.stage === "cup");
-    $("tournamentTitle").textContent = name;
-    $("tournamentTag").textContent = inCup
-      ? (next && next.stage === "cup" ? "In progress · " + next.round : "Complete")
-      : "Next tournament";
-    $("tournamentBlurb").textContent = inCup
-      ? "Three knockout rounds. Lose any round and you are out; win all three and lift the trophy."
-      : "Win your league run to stay sharp. The next knockout tournament follows and every round is sudden death.";
+    const gated = list.find((f) => f.kitRelease !== null && f.kitRelease !== undefined) || null;
+    const kit = gated ? eventKitForRelease(gated.kitRelease) : null;
+    const owned = gated ? ownsEventKit(c, gated.kitRelease) : false;
+    const eventName = list.length ? list[0].comp : "Season";
+    const table = groupStatus(c, list.length ? list[0].block : 0);
+    const knockout = list.filter((f) => f.stage === "cup");
 
-    $("tournamentBracket").innerHTML = D.cupRounds.map((round) => {
-      const f = cupFixtures.find((x) => x.round === round);
+    $("tournamentTitle").textContent = eventName;
+    if (!next) {
+      $("tournamentTag").textContent = "Complete";
+    } else if (next.stage === "group") {
+      $("tournamentTag").textContent = "Group stage · " + table.points + " pts";
+    } else if (next.stage === "friendly") {
+      $("tournamentTag").textContent = "Friendlies";
+    } else if (next.stage === "league") {
+      $("tournamentTag").textContent = "Season";
+    } else {
+      $("tournamentTag").textContent = next.round;
+    }
+
+    if (next && next.stage === "friendly") {
+      $("tournamentBlurb").textContent = "Four warm-up matches. No jersey needed, but every result still pays. The Apex Cup follows, and its group stage decides whether you reach the knockout rounds.";
+    } else if (next && next.stage === "league") {
+      $("tournamentBlurb").textContent = "A five-match Basel League season. Every matchday pays and the table is settled on points. A new Basel kit is released for this season.";
+    } else if (table.games.length) {
+      $("tournamentBlurb").textContent = "Group stage: three matches, top two qualify. You have " + table.points + " point" + (table.points === 1 ? "" : "s") + " and a goal difference of " + (table.goalDiff > 0 ? "+" : "") + table.goalDiff + ". Four points guarantees progress; three may be enough.";
+    } else if (next) {
+      $("tournamentBlurb").textContent = "Three sudden-death rounds. Win all three and lift the trophy. A new kit is released for this competition.";
+    } else {
+      $("tournamentBlurb").textContent = "This competition is complete.";
+    }
+
+    const cards = [];
+    if (table.games.length) {
+      table.games.forEach((f, i) => {
+        let state = "pending";
+        let line = "Not played";
+        if (f.done) {
+          state = f.scoreFor > f.scoreAgainst ? "won" : f.scoreFor < f.scoreAgainst ? "lost" : "pending";
+          line = f.scoreFor + "–" + f.scoreAgainst + " vs " + f.opponent;
+        } else if (next === f) {
+          state = "current";
+          line = "Next match";
+        }
+        cards.push(`<div class="bracket-round ${state}"><span>Group ${i + 1}</span><b>${escapeHtml(f.opponent)}</b><small>${escapeHtml(line)}</small></div>`);
+      });
+    }
+    knockout.forEach((round) => {
+      const f = knockout.find((x) => x.round === round.round);
       let state = "pending";
       let line = "Not played";
       if (f && f.done) {
         state = f.won ? "won" : "lost";
         line = f.scoreFor + "–" + f.scoreAgainst + (f.pens ? " (" + f.pens + " pens)" : "");
-      } else if (f && next && next === f) {
+      } else if (f && f.skipped) {
+        state = "lost";
+        line = "Eliminated";
+      } else if (f && next === f) {
         state = "current";
         line = "Next match";
       }
-      return `<div class="bracket-round ${state}"><span>${round}</span><b>${escapeHtml(f ? f.opponent : "To be decided")}</b><small>${line}</small></div>`;
-    }).join("");
+      cards.push(`<div class="bracket-round ${state}"><span>${escapeHtml(f ? f.round : round.round)}</span><b>${escapeHtml(f ? f.opponent : "To be decided")}</b><small>${escapeHtml(line)}</small></div>`);
+    });
+    if (!table.games.length && !knockout.length) {
+      list.slice(0, 5).forEach((f) => {
+        let state = "pending";
+        let line = "Scheduled";
+        if (f.done) {
+          state = f.scoreFor > f.scoreAgainst ? "won" : f.scoreFor < f.scoreAgainst ? "lost" : "pending";
+          line = f.scoreFor + "–" + f.scoreAgainst;
+        } else if (next === f) {
+          state = "current";
+          line = "Next match";
+        }
+        cards.push(`<div class="bracket-round ${state}"><span>${escapeHtml(f.round || f.comp)}</span><b>${escapeHtml(f.opponent)}</b><small>${escapeHtml(line)}</small></div>`);
+      });
+    }
+    $("tournamentBracket").innerHTML = cards.join("");
 
-    if (!kit) { $("tournamentJersey").innerHTML = ""; return; }
+    if (!kit || !gated) {
+      $("tournamentJersey").innerHTML = "";
+      return;
+    }
+    const label = gated.stage === "league" ? "season" : "tournament";
     $("tournamentJersey").innerHTML =
       `<span class="jersey-mini" style="--jersey:${kit.primary};--jersey-trim:${kit.secondary}"><i></i></span>` +
-      `<div><b>${escapeHtml(kit.name)}</b><small>${owned ? "Owned — your squad wears it in every " + escapeHtml(name) + " round." : "Required to enter " + escapeHtml(name) + " · " + fmtMoney(kit.price)}</small></div>` +
+      `<div><b>${escapeHtml(kit.name)}</b><small>${owned ? "Owned — your squad wears it for every " + escapeHtml(eventName) + " match." : "Required for this " + label + " · " + fmtMoney(kit.price)}</small></div>` +
       (owned
         ? `<span class="tag">READY</span>`
         : `<button class="btn btn-primary" type="button" id="buyCupKitBtn">BUY JERSEY · ${fmtMoney(kit.price)}</button>`);
     const buyBtn = $("buyCupKitBtn");
     if (buyBtn) buyBtn.addEventListener("click", () => {
-      buyTournamentKit(kit.id);
+      buyEventKit(gated.kitRelease);
       renderDashboard();
     });
   }
@@ -1673,16 +2785,20 @@
     const c = user.career;
     const f = c.fixtures[index];
     if (!f) return;
-    const kit = f.stage === "cup" ? tournamentKitFor(f.comp) : null;
-    if (kit && !ownsTournamentKit(c, f.comp)) {
+    const kit = f.kitRelease !== null && f.kitRelease !== undefined ? eventKitForRelease(f.kitRelease) : null;
+    if (kit && !ownsEventKit(c, f.kitRelease)) {
+      const short = c.money < kit.price;
       openModal(
-        "Tournament jersey required",
-        `<p>Every tournament has its own kit. You need the <b>${escapeHtml(kit.name)}</b> to play the ${escapeHtml(f.comp)} ${f.round.toLowerCase()}.</p>` +
-        `<p>Price: <b>${fmtMoney(kit.price)}</b>. Your squad will wear it for every round of this tournament.</p>` +
-        (c.money < kit.price ? `<p>You currently have <b>${fmtMoney(c.money)}</b>. Win more matches or claim your match earnings, then return to the shop.</p>` : ""),
-        "BUY & KICK OFF · " + fmtMoney(kit.price),
+        "New kit required",
+        `<p>Every new season and tournament has its own kit. You need the <b>${escapeHtml(kit.name)}</b> to play the ${escapeHtml(stageLabel(f))}.</p>` +
+        `<p>Price: <b>${fmtMoney(kit.price)}</b>. Your squad wears it for every match in this ${f.stage === "league" ? "season" : "competition"}.</p>` +
+        (short
+          ? `<p>You have <b>${fmtMoney(c.money)}</b>. Play friendlies for match fees, or referee at least two matches and earn a performance bonus.</p>`
+          : ""),
+        short ? "REFEREE A MATCH" : "BUY & KICK OFF · " + fmtMoney(kit.price),
         () => {
-          if (!buyTournamentKit(kit.id)) { activeShopTab = "jerseys"; go("shop"); return; }
+          if (short) { go("ref"); return; }
+          if (!buyEventKit(f.kitRelease)) { activeShopTab = "jerseys"; go("shop"); return; }
           startMatch(index);
         }
       );
@@ -1744,6 +2860,7 @@
     wireManager();
     wireShop();
     wireMatch();
+    wireRef();
     wirePWA();
     renderHomeTeams();
 
