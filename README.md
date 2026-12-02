@@ -2,7 +2,7 @@
 
 **Your story. Your club. Your career.**
 
-A free, installable football career game that runs entirely in the browser. Create a player, sign for a club, play a six-match league season and watch your stats, ratings and reputation grow.
+A free, installable football career game that runs entirely in the browser. Create a player, sign for a club, play league football, then chase the Apex Cup and a cabinet full of trophies.
 
 **[▶ Play ProKick Career](https://higuy14cool.github.io/prokick-career/)**
 
@@ -13,11 +13,11 @@ Built as a static site — no server, no build step, no dependencies.
 ## Features
 
 - **Player creation** — pick one of six clubs, choose a position, shirt number and playing style; your overall rating is generated.
-- **Six-match season** — home and away fixtures against six different clubs, with results and form tracked.
-- **Interactive matches** — pass, shoot, dribble and defend across 90 minutes; every action affects your score and match rating.
-- **Career hub** — appearances, goals, assists, average rating, wins/draws/losses and manager feedback.
-- **Season summary** — end-of-season report with the option to start a new career.
-- **Local accounts** — multiple players per device, salted PBKDF2 password hashes, careers saved in `localStorage`.
+- **League → cup cycle** — four league games, then the Apex Cup knockout (quarter-final, semi-final, final). Win or get knocked out, four more league games follow, then the next tournament: Continental Shield, Champions Trophy, World Masters Cup and more, forever.
+- **Original match action** — the classic ProKick pitch, YOU / 8 / 11 against 4 / 9 / 6, PASS, SHOOT, DRIBBLE and DEFEND, with the original scoreline and instant results. Shoot to score; the keeper can save and they can counter.
+- **Career hub** — appearances, goals, assists, wins/draws/losses, form, manager feedback, the current fixture list and a trophy cabinet.
+- **Trophies** — win a tournament final to lift the trophy; get eliminated and the rest of that cup is skipped while the league continues.
+- **Local accounts** — multiple players per device, salted PBKDF2 password hashes, careers saved in `localStorage`. Delete an account from the career hub or the login screen with its password.
 - **Installable PWA** — web app manifest, service worker offline caching and home-screen icons for phones and desktop.
 - **Responsive** — tested from 320 px phones up to desktop.
 
@@ -48,7 +48,7 @@ When you change the cached files, bump the `CACHE` version in `sw.js` so returni
 ```
 index.html              App shell and all views
 assets/css/styles.css   Theme and responsive layout
-assets/js/data.js       Clubs, fixtures, commentary
+assets/js/data.js       Clubs, opponents, tournaments, match messages
 assets/js/app.js        Accounts, routing, dashboard, match engine
 manifest.webmanifest    PWA metadata
 sw.js                   Offline service worker

@@ -8,6 +8,8 @@
   const VIEWS = ["home", "signup", "login", "setup", "dashboard", "game"];
   const USERS_KEY = "prokick.users.v1";
   const SESSION_KEY = "prokick.session.v1";
+  const FORMAT = 2;
+  const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
   /* ---------------- storage & auth ---------------- */
 
@@ -42,6 +44,19 @@
   function currentUser() {
     const name = getSession();
     return name ? readUsers()[name] || null : null;
+  }
+  function loadUser() {
+    const key = getSession();
+    if (!key) return null;
+    const users = readUsers();
+    const user = users[key];
+    if (!user) return null;
+    if (user.career && user.career.format !== FORMAT) {
+      user.career = migrateCareer(user.career);
+      users[key] = user;
+      writeUsers(users);
+    }
+    return user;
   }
   function randomSalt() {
     const bytes = new Uint8Array(12);
@@ -84,6 +99,15 @@
     }
     return "fallback:" + fallbackHash(text);
   }
+  function deleteUserRecord(key) {
+    const users = readUsers();
+    delete users[key];
+    writeUsers(users);
+  }
+  async function passwordMatches(record, password) {
+    if (!record || !password) return false;
+    return (await hashPassword(password, record.salt)) === record.hash;
+  }
 
   /* ---------------- ui helpers ---------------- */
 
@@ -115,6 +139,169 @@
     modalConfirmAction = null;
   }
 
+  /* ---------------- dates ---------------- */
+
+  function toISO(date) {
+    return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+  }
+  function addDays(iso, days) {
+    const d = new Date(iso + "T12:00:00");
+    d.setDate(d.getDate() + days);
+    return toISO(d);
+  }
+  function dateLabel(iso) {
+    const d = new Date(iso + "T12:00:00");
+    if (isNaN(d.getTime())) return iso || "";
+    return String(d.getDate()).padStart(2, "0") + " " + MONTHS[d.getMonth()];
+  }
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  /* ---------------- career & competition cycle ---------------- */
+
+  function newCareer(teamIndex, player, position, shirt, style) {
+    const team = D.teams[teamIndex];
+    return {
+      format: FORMAT,
+      team: team.name,
+      teamIndex,
+      player,
+      position,
+      shirt,
+      style,
+      ovr: 68 + Math.floor(Math.random() * 7),
+      fixtures: [],
+      stats: { apps: 0, goals: 0, assists: 0 },
+      trophies: [],
+      blockIndex: 0,
+      nextDate: toISO(new Date())
+    };
+  }
+
+  function pushFixture(c, opts) {
+    c.fixtures.push({
+      block: c.blockIndex,
+      comp: opts.comp,
+      stage: opts.stage,
+      round: opts.round || "",
+      opponent: opts.opponent,
+      date: dateLabel(c.nextDate),
+      home: Boolean(opts.home),
+      done: false,
+      skipped: false,
+      scoreFor: null,
+      scoreAgainst: null,
+      goals: 0,
+      assists: 0,
+      pens: null
+    });
+    c.nextDate = addDays(c.nextDate, 7);
+  }
+
+  // Even blocks are four league fixtures; odd blocks are a three-round knockout.
+  function appendBlock(c) {
+    const index = c.blockIndex;
+    if (index % 2 === 0) {
+      const pool = shuffle(D.opponents).slice(0, D.leagueGames);
+      pool.forEach((opponent, i) =>
+        pushFixture(c, { comp: "League", stage: "league", opponent, home: i % 2 === 0 })
+      );
+    } else {
+      const name = D.tournaments[Math.floor(index / 2) % D.tournaments.length];
+      const pool = shuffle(D.opponents);
+      D.cupRounds.forEach((round, i) =>
+        pushFixture(c, { comp: name, stage: "cup", round, opponent: pool[i], home: i !== 1 })
+      );
+    }
+    c.blockIndex = index + 1;
+  }
+
+  function refreshSchedule(c) {
+    let appended = false;
+    let guard = 0;
+    while (guard++ < 200) {
+      if (c.fixtures.some((f) => !f.done && !f.skipped)) break;
+      appendBlock(c);
+      appended = true;
+    }
+    return appended;
+  }
+
+  function migrateCareer(c) {
+    if (!c || c.format === FORMAT) {
+      if (c) {
+        if (!Array.isArray(c.fixtures)) c.fixtures = [];
+        if (!Array.isArray(c.trophies)) c.trophies = [];
+        if (!c.stats) c.stats = { apps: 0, goals: 0, assists: 0 };
+        if (typeof c.blockIndex !== "number") c.blockIndex = 0;
+        if (!c.nextDate) c.nextDate = toISO(new Date());
+        refreshSchedule(c);
+      }
+      return c;
+    }
+    // Version 1 stored one fixed six-fixture season. Keep the results, then
+    // move straight into the Cup -> league -> Cup cycle.
+    const old = Array.isArray(c.fixtures) ? c.fixtures : [];
+    c.fixtures = old.map((f) => ({
+      block: 0,
+      comp: "League",
+      stage: "league",
+      round: "",
+      opponent: String(f.opponent || "Opponent"),
+      date: String(f.date || ""),
+      home: Boolean(f.home),
+      done: Boolean(f.done),
+      skipped: false,
+      scoreFor: f.done ? Number(f.scoreFor) || 0 : null,
+      scoreAgainst: f.done ? Number(f.scoreAgainst) || 0 : null,
+      goals: Number(f.goals) || 0,
+      assists: Number(f.assists) || 0,
+      pens: null
+    }));
+    c.format = FORMAT;
+    c.stats = {
+      apps: Number(c.stats && c.stats.apps) || 0,
+      goals: Number(c.stats && c.stats.goals) || 0,
+      assists: Number(c.stats && c.stats.assists) || 0
+    };
+    c.trophies = [];
+    c.blockIndex = 1; // the first new block after the old season is the Apex Cup
+    c.nextDate = toISO(new Date());
+    refreshSchedule(c);
+    return c;
+  }
+
+  function saveCareer(career) {
+    const users = readUsers();
+    const key = getSession();
+    if (!users[key]) return;
+    users[key].career = career;
+    writeUsers(users);
+  }
+
+  function resultOf(f) {
+    if (!f.done) return null;
+    if (f.scoreFor > f.scoreAgainst) return "W";
+    if (f.scoreFor < f.scoreAgainst) return "L";
+    return "D";
+  }
+
+  function nextFixtureIndex(c) {
+    return c.fixtures.findIndex((f) => !f.done && !f.skipped);
+  }
+
+  function blockOf(c) {
+    const i = nextFixtureIndex(c);
+    if (i >= 0) return c.fixtures[i].block;
+    return c.fixtures.length ? c.fixtures[c.fixtures.length - 1].block : 0;
+  }
+
   /* ---------------- routing ---------------- */
 
   let currentView = "home";
@@ -122,7 +309,7 @@
 
   function go(view) {
     if (!VIEWS.includes(view)) view = "home";
-    const user = currentUser();
+    const user = loadUser();
     if ((view === "dashboard" || view === "game") && !user) view = "login";
     if (view === "dashboard" && user && !user.career) view = "setup";
     if (view === "game" && (!user || !user.career || !match)) view = "dashboard";
@@ -220,13 +407,37 @@
       const key = $("loginUser").value.trim().toLowerCase();
       const pass = $("loginPass").value;
       const record = readUsers()[key];
-      if (!record || (await hashPassword(pass, record.salt)) !== record.hash) {
+      if (!(await passwordMatches(record, pass))) {
         error.textContent = "Incorrect username or password.";
         return;
       }
       setSession(key);
       e.target.reset();
       go(record.career ? "dashboard" : "setup");
+    });
+
+    // Delete any local account from the login screen (password required).
+    $("deleteAccountLink").addEventListener("click", () => {
+      openModal(
+        "Delete an account",
+        `<p>Enter the username and password of the local account you want to remove. This cannot be undone.</p>
+         <div class="form-grid">
+           <div class="field"><label for="delUser">USERNAME</label><input id="delUser" autocomplete="off" placeholder="Username"></div>
+           <div class="field"><label for="delPass">PASSWORD</label><input id="delPass" type="password" autocomplete="current-password" placeholder="Password"></div>
+         </div>`,
+        "DELETE ACCOUNT",
+        async () => {
+          const key = ($("delUser") && $("delUser").value.trim().toLowerCase()) || "";
+          const pass = ($("delPass") && $("delPass").value) || "";
+          if (!(await passwordMatches(readUsers()[key], pass))) {
+            toast("Username or password incorrect — account not deleted.");
+            return;
+          }
+          deleteUserRecord(key);
+          if (getSession() === key) setSession(null);
+          toast("Account deleted.");
+        }
+      );
     });
   }
 
@@ -266,82 +477,40 @@
       const key = getSession();
       if (!users[key]) { go("login"); return; }
 
-      users[key].career = {
-        team: team.name,
-        teamIndex: selectedTeam,
-        player: name,
-        position: $("position").value,
-        shirt,
-        style: $("style").value,
-        ovr: 68 + Math.floor(Math.random() * 7),
-        fixtures: D.opponents.map((opponent, i) => ({
-          opponent,
-          date: D.dates[i],
-          home: i % 2 === 0,
-          done: false,
-          scoreFor: null,
-          scoreAgainst: null,
-          goals: 0,
-          assists: 0,
-          rating: null
-        })),
-        stats: { apps: 0, goals: 0, assists: 0, ratingSum: 0 }
-      };
+      const career = newCareer(selectedTeam, name, $("position").value, shirt, $("style").value);
+      refreshSchedule(career);
+      users[key].career = career;
       writeUsers(users);
       toast("Contract signed! Welcome to " + team.name + ".");
       go("dashboard");
     });
   }
 
+
   /* ---------------- dashboard ---------------- */
 
-  function saveCareer(career) {
-    const users = readUsers();
-    const key = getSession();
-    if (!users[key]) return;
-    users[key].career = career;
-    writeUsers(users);
-  }
-
-  function avgRating(career) {
-    if (!career.stats.apps) return null;
-    return career.stats.ratingSum / career.stats.apps;
-  }
-
-  function resultOf(f) {
-    if (!f.done) return null;
-    if (f.scoreFor > f.scoreAgainst) return "W";
-    if (f.scoreFor < f.scoreAgainst) return "L";
-    return "D";
-  }
-
-  function clubCrest(teamName) {
-    const team = D.teams.find((t) => t.name === teamName);
-    return team ? team : { crest: teamName.charAt(0), color: "#5cc8ff" };
-  }
-
-  function nextFixtureIndex(career) {
-    return career.fixtures.findIndex((f) => !f.done);
-  }
-
   function renderDashboard() {
-    const user = currentUser();
+    const user = loadUser();
     if (!user || !user.career) { go("setup"); return; }
     const c = user.career;
+    if (refreshSchedule(c)) saveCareer(c);
+
     const nextIndex = nextFixtureIndex(c);
-    const avg = avgRating(c);
+    const block = blockOf(c);
+    const list = c.fixtures.filter((f) => f.block === block);
+    const next = nextIndex >= 0 ? c.fixtures[nextIndex] : null;
     const played = c.fixtures.filter((f) => f.done);
     const wins = played.filter((f) => resultOf(f) === "W").length;
     const draws = played.filter((f) => resultOf(f) === "D").length;
     const losses = played.filter((f) => resultOf(f) === "L").length;
+    const playedInBlock = list.filter((f) => f.done).length;
 
     $("dashTitle").textContent = c.team + " Career";
-    $("dashSub").textContent = nextIndex >= 0 ? "Your season is underway. Make every appearance count." : "Season complete — review your record and decide what comes next.";
     $("dashUser").textContent = "SIGNED IN: " + user.username.toUpperCase();
     $("apps").textContent = c.stats.apps;
     $("goals").textContent = c.stats.goals;
     $("assists").textContent = c.stats.assists;
-    $("rating").textContent = avg ? avg.toFixed(1) : "–";
+    $("trophies").textContent = c.trophies.length;
     $("profileInitial").textContent = c.player.charAt(0).toUpperCase();
     $("profileName").textContent = c.player;
     $("profileMeta").textContent = c.position + " · #" + c.shirt + " · " + c.style;
@@ -350,52 +519,77 @@
     $("wins").textContent = wins;
     $("draws").textContent = draws;
     $("losses").textContent = losses;
-    $("seasonTag").textContent = played.length + " of " + c.fixtures.length + " played";
 
-    const next = nextIndex >= 0 ? c.fixtures[nextIndex] : null;
     if (next) {
+      const isCup = next.stage === "cup";
+      const matchday = list.filter((f) => f.stage === "league").indexOf(next) + 1;
+      $("dashSub").textContent = isCup
+        ? next.comp + " · " + next.round + ". Win or you are out."
+        : "League run — " + playedInBlock + " of " + list.length + " played.";
       $("nextMatchText").textContent = next.home ? c.team + " vs " + next.opponent : next.opponent + " vs " + c.team;
-      $("nextMatchMeta").textContent = next.date + " · MATCHDAY " + (nextIndex + 1) + " · " + (next.home ? "HOME" : "AWAY");
-      $("playNextBtn").textContent = "PLAY NEXT MATCH →";
+      $("nextMatchMeta").textContent =
+        next.date + " · " +
+        (isCup ? next.comp.toUpperCase() + " · " + next.round.toUpperCase() : "LEAGUE · MATCHDAY " + matchday) +
+        " · " + (next.home ? "HOME" : "AWAY");
+      $("playNextBtn").textContent = isCup ? "PLAY " + next.round.toUpperCase() + " →" : "PLAY NEXT MATCH →";
       $("playNextBtn").disabled = false;
     } else {
-      $("nextMatchText").textContent = "Season complete";
-      $("nextMatchMeta").textContent = "All 6 fixtures played. Final record: " + wins + "W " + draws + "D " + losses + "L.";
-      $("playNextBtn").textContent = "VIEW SEASON SUMMARY →";
-      $("playNextBtn").disabled = false;
+      $("dashSub").textContent = "Your next fixtures are being scheduled.";
+      $("nextMatchText").textContent = "No fixture scheduled";
+      $("nextMatchMeta").textContent = "Check back in a moment.";
+      $("playNextBtn").textContent = "PLAY NEXT MATCH →";
+      $("playNextBtn").disabled = true;
     }
 
-    const lastPlayed = played[played.length - 1];
-    let note;
-    if (lastPlayed) {
-      if (lastPlayed.rating >= 7.5) note = D.notes.great;
-      else if (lastPlayed.rating >= 6.8) note = D.notes.good;
-      else if (lastPlayed.rating >= 6.0) note = D.notes.average;
-      else note = D.notes.bad;
-    } else {
-      note = "The gaffer hands you the shirt: 'Show me what you've got. Win your duels, take your chances.'";
+    $("seasonTag").textContent = next && next.stage === "cup"
+      ? next.comp + " · " + next.round
+      : "League run · " + playedInBlock + "/" + list.length;
+
+    const last = played[played.length - 1];
+    let note = D.notes.start;
+    if (last) {
+      const res = resultOf(last);
+      note = res === "W" ? D.notes.win : res === "D" ? D.notes.draw : D.notes.loss;
+      if (last.stage === "cup") {
+        if (last.won === false) note = D.notes.cupOut;
+        else if (last.round === "Final" && last.won) note = D.notes.cupWin;
+      }
     }
-    $("managerNote").textContent = nextIndex < 0 ? D.notes.seasonEnd : note;
+    $("managerNote").textContent = note;
 
     $("formBars").innerHTML = played.length
-      ? played.map((f) => `<i class="${resultOf(f).toLowerCase()}">${resultOf(f)}</i>`).join("")
+      ? played.slice(-6).map((f) => `<i class="${resultOf(f).toLowerCase()}">${resultOf(f)}</i>`).join("")
       : '<i style="width:auto;padding:0 10px">No matches played yet</i>';
 
-    $("fixtureTag").textContent = played.length === c.fixtures.length ? "Season complete" : "League season";
-    $("schedule").innerHTML = c.fixtures
-      .map((f, i) => {
+    $("trophyList").innerHTML = c.trophies.length
+      ? c.trophies.map((t) => `<span class="trophy">🏆 ${escapeHtml(t.name)}</span>`).join("")
+      : '<span class="trophy empty">No trophies yet — win a tournament to fill the cabinet.</span>';
+
+    $("fixtureTag").textContent = next && next.stage === "cup"
+      ? next.comp + " · " + next.round
+      : "League · " + playedInBlock + "/" + list.length;
+
+    $("schedule").innerHTML = list
+      .map((f) => {
+        const isNext = next && f === next;
         const res = resultOf(f);
-        const mark = f.done
-          ? `${f.scoreFor}–${f.scoreAgainst}`
-          : i === nextIndex
-            ? '<span style="color:var(--blue)">▶ NEXT</span>'
-            : "—";
-        const rating = f.done && f.rating ? ` · RATING ${f.rating.toFixed(1)}` : "";
+        let status;
+        if (f.done) {
+          status = "FINAL · " + res + (f.pens ? " · PENS " + f.pens : "");
+        } else if (f.skipped) {
+          status = "ELIMINATED";
+        } else if (isNext) {
+          status = "NEXT";
+        } else {
+          status = "SCHEDULED";
+        }
+        const comp = f.stage === "cup" ? f.comp + " · " + f.round : "League";
+        const mark = f.done ? f.scoreFor + "–" + f.scoreAgainst : isNext ? "▶" : "—";
         return (
-          `<div class="match ${f.done ? "done" : i === nextIndex ? "next" : ""}">` +
+          `<div class="match ${f.done ? "done" : isNext ? "next" : f.skipped ? "skipped" : ""}">` +
           `<div class="date">${f.date}<br><span>${f.home ? "HOME" : "AWAY"}</span></div>` +
           `<div><b>${f.home ? c.team + " vs " + f.opponent : f.opponent + " vs " + c.team}</b>` +
-          `<div class="status">${f.done ? "FINAL" + (res ? " · " + res : "") + rating : i === nextIndex ? "NEXT FIXTURE" : "SCHEDULED"}</div></div>` +
+          `<div class="status">${comp} · ${status}</div></div>` +
           `<div class="mark">${mark}</div></div>`
         );
       })
@@ -404,10 +598,12 @@
 
   const HOW_TO_PLAY = `<ul>
       <li>Choose a club, then create your player and sign your contract.</li>
-      <li>Play each of your six fixtures. Every action takes a few minutes off the clock.</li>
-      <li><b>Shoot</b> to score, <b>pass</b> to set up a teammate, <b>dribble</b> to beat your marker and <b>defend</b> to protect your lead.</li>
-      <li>Your match rating rises with good decisions and goals. Goals, assists and results are saved to your career.</li>
-      <li>At 90 minutes hit <b>FULL TIME</b> to save the result. Everything is stored in this browser only.</li>
+      <li>Play four league matches. Then comes the <b>Apex Cup</b>: quarter-final, semi-final and final.</li>
+      <li>Win the final to lift the trophy. Lose any round and you are eliminated — the rest of that cup is over.</li>
+      <li>Either way, four more league games follow, then the next tournament. The cycle keeps going.</li>
+      <li><b>Shoot</b> to try to score (the keeper can save, and they can counter), <b>pass</b> to keep the move alive, <b>dribble</b> to beat your marker and <b>defend</b> to win the ball back.</li>
+      <li>Hit <b>END MATCH &amp; SAVE RESULT</b> to bank the scoreline. Everything is stored in this browser only.</li>
+      <li>You can delete your account at any time from the career hub or the login screen.</li>
     </ul>`;
 
   function wireDashboard() {
@@ -415,7 +611,7 @@
     $("resetCareerBtn").addEventListener("click", () => {
       openModal(
         "Retire and restart?",
-        "<p>This ends your current career and lets you create a new player. Your goals, assists and results will be erased. Your account stays.</p>",
+        "<p>This ends your current career and lets you create a new player. Your goals, results and trophies will be erased. Your account stays.</p>",
         "RETIRE CAREER",
         () => {
           const users = readUsers();
@@ -428,23 +624,37 @@
         }
       );
     });
+
+    $("deleteAccountBtn").addEventListener("click", () => {
+      const user = loadUser();
+      if (!user) return;
+      openModal(
+        "Delete your account?",
+        `<p>This permanently removes <b>${escapeHtml(user.username)}</b> and its whole career from this device. This cannot be undone.</p>
+         <div class="field"><label for="deletePass">CONFIRM YOUR PASSWORD</label><input id="deletePass" type="password" autocomplete="current-password" placeholder="Your password"></div>`,
+        "DELETE ACCOUNT",
+        async () => {
+          const key = getSession();
+          const pass = ($("deletePass") && $("deletePass").value) || "";
+          if (!(await passwordMatches(readUsers()[key], pass))) {
+            toast("Password incorrect — account not deleted.");
+            return;
+          }
+          deleteUserRecord(key);
+          setSession(null);
+          if (gameActive) resetMatchState();
+          toast("Account deleted.");
+          go("home");
+        }
+      );
+    });
   }
+
 
   /* ---------------- match engine ---------------- */
 
   let match = null;
-
-  function log(text, type) {
-    if (!match) return;
-    match.log.unshift({ minute: Math.min(90, match.minute), text, type: type || "" });
-    $("commentary").innerHTML = match.log
-      .map((l) => `<p class="${l.type}"><span class="min">${l.minute}'</span>${l.text}</p>`)
-      .join("");
-  }
-
-  function pick(list) {
-    return list[Math.floor(Math.random() * list.length)];
-  }
+  let cupNews = null;
 
   function resetMatchState() {
     match = null;
@@ -452,61 +662,33 @@
   }
 
   function startMatch(index) {
-    const user = currentUser();
+    const user = loadUser();
     if (!user || !user.career) { go("dashboard"); return; }
     const c = user.career;
     const f = c.fixtures[index];
-    if (!f || f.done) return;
+    if (!f || f.done || f.skipped) return;
 
-    match = {
-      index,
-      home: f.home,
-      minute: 0,
-      myGoals: 0,
-      oppGoals: 0,
-      rating: 6.5,
-      goals: 0,
-      assists: 0,
-      actions: 0,
-      log: []
-    };
+    match = { index, home: f.home, myGoals: 0, oppGoals: 0, actions: 0 };
     gameActive = true;
 
-    const myTeam = clubCrest(c.team);
-    const oppTeam = clubCrest(f.opponent);
-    const homeName = f.home ? c.team : f.opponent;
-    const awayName = f.home ? f.opponent : c.team;
-    const homeCrest = f.home ? myTeam : oppTeam;
-    const awayCrest = f.home ? oppTeam : myTeam;
-
-    $("homeTeam").textContent = homeName;
-    $("awayTeam").textContent = awayName;
-    $("homeCrest").textContent = homeCrest.crest;
-    $("homeCrest").style.setProperty("--crest", homeCrest.color);
-    $("awayCrest").textContent = awayCrest.crest;
-    $("awayCrest").style.setProperty("--crest", awayCrest.color);
-    $("gameTitle").textContent = f.home ? c.team + " vs " + f.opponent : f.opponent + " vs " + c.team;
-    $("gameSub").textContent = f.date + " · MATCHDAY " + (index + 1) + " · " + (f.home ? "HOME" : "AWAY");
-    $("finishBtn").classList.add("hidden");
-    $("commentary").innerHTML = "";
+    const block = c.fixtures.filter((x) => x.block === f.block);
+    const matchday = block.filter((x) => x.stage === "league").indexOf(f) + 1;
+    $("homeTeam").textContent = f.home ? c.team : f.opponent;
+    $("awayTeam").textContent = f.home ? f.opponent : c.team;
+    $("gameTitle").textContent = f.stage === "cup" ? f.comp + " · " + f.round : "Matchday " + matchday;
+    $("gameSub").textContent =
+      f.date + " · " + (f.stage === "cup" ? f.comp.toUpperCase() : "LEAGUE") + " · " + (f.home ? "HOME" : "AWAY");
     $("matchMessage").textContent = "Kick-off! Make your mark in this fixture.";
-    setClockAndScore();
-    setRatingChip();
+    $("score").textContent = "0 - 0";
     setControlsEnabled(true);
     moveBall(50, 50);
-    log("Kick-off at " + (f.home ? "home" : "the away ground") + ".", "");
     go("game");
   }
 
-  function setClockAndScore() {
+  function setScore() {
     const left = match.home ? match.myGoals : match.oppGoals;
     const right = match.home ? match.oppGoals : match.myGoals;
-    $("score").textContent = left + " – " + right;
-    $("clock").textContent = Math.min(90, match.minute) + "'";
-  }
-
-  function setRatingChip() {
-    $("ratingChip").textContent = "RATING " + match.rating.toFixed(1);
+    $("score").textContent = left + " - " + right;
   }
 
   function setControlsEnabled(enabled) {
@@ -517,129 +699,103 @@
     const ball = $("ball");
     ball.style.left = Math.max(4, Math.min(92, left)) + "%";
     ball.style.top = Math.max(6, Math.min(90, top)) + "%";
-    ball.classList.remove("pop");
-    void ball.offsetWidth;
-    ball.classList.add("pop");
-    const you = $("youDot");
-    you.style.left = (20 + Math.random() * 20) + "%";
-    you.style.top = (25 + Math.random() * 50) + "%";
   }
 
-  function addRating(delta) {
-    match.rating = Math.max(3.5, Math.min(10, match.rating + delta));
-    setRatingChip();
-  }
-
-  function opponentChance() {
-    // Opponents get a little more dangerous as the game wears on.
-    return 0.09 + match.minute / 1400;
-  }
-
+  // Original ProKick rules: PASS/SHOOT/DRIBBLE/DEFEND resolve instantly.
+  // A shot scores when random > 0.58 and can still let them counter when random > 0.82.
   function matchAction(action) {
-    if (!match || match.minute >= 90) return;
-    const c = currentUser().career;
+    if (!match) return;
     match.actions++;
-    const advance = 5 + Math.floor(Math.random() * 6);
-    match.minute = Math.min(90, match.minute + advance);
+    const M = D.matchMessages;
+    let text = M[action] || "";
 
     if (action === "shoot") {
-      const bonus = c.style === "Poacher" || c.style === "Complete Forward" ? 0.1 : 0;
-      if (Math.random() < 0.36 + bonus) {
+      if (Math.random() > 0.58) {
         match.myGoals++;
-        match.goals++;
-        addRating(0.6);
-        log(pick(D.commentary.goal), "goal");
-        $("matchMessage").textContent = "GOAL! The net ripples and your name goes on the scoresheet.";
-      } else {
-        addRating(0.05);
-        log(pick(D.commentary.save), "");
-        $("matchMessage").textContent = "So close — the keeper is equal to it.";
+        text = M.goal;
       }
-      moveBall(78 + Math.random() * 10, 35 + Math.random() * 30);
-    } else if (action === "pass") {
-      const assistChance = c.style === "Playmaker" || c.position.includes("Mid") ? 0.22 : 0.14;
-      if (Math.random() < assistChance) {
-        match.myGoals++;
-        match.assists++;
-        addRating(0.5);
-        log(pick(D.commentary.assist), "goal");
-        $("matchMessage").textContent = "ASSIST! Your teammate finishes off your work.";
-      } else {
-        addRating(0.12);
-        log(pick(D.commentary.pass), "");
-        $("matchMessage").textContent = "Good link-up play keeps your team on the front foot.";
+      if (Math.random() > 0.82) {
+        match.oppGoals++;
+        text = M.conceded;
       }
-      moveBall(45 + Math.random() * 30, 25 + Math.random() * 50);
-    } else if (action === "dribble") {
-      if (Math.random() < 0.62) {
-        addRating(0.18);
-        log(pick(D.commentary.dribble), "");
-        $("matchMessage").textContent = "You beat your man and drive at the defence.";
-      } else {
-        addRating(-0.1);
-        log("You try one touch too many and the defender wins it back.", "bad");
-        $("matchMessage").textContent = "Possession lost — they are breaking.";
-      }
-      moveBall(55 + Math.random() * 25, 30 + Math.random() * 40);
-    } else {
-      if (Math.random() < 0.7) {
-        addRating(0.15);
-        log(pick(D.commentary.defend), "");
-        $("matchMessage").textContent = "Strong defending keeps the opposition at bay.";
-      } else {
-        addRating(-0.2);
-        log("You are caught out of position and they have a sight of goal...", "bad");
-        $("matchMessage").textContent = "You were beaten — the defence is scrambling.";
-      }
-      moveBall(25 + Math.random() * 20, 30 + Math.random() * 40);
     }
 
-    // The opposition can punish you after any action.
-    if (Math.random() < opponentChance()) {
-      match.oppGoals++;
-      addRating(-0.25);
-      log(pick(D.commentary.conceded), "bad");
-      $("matchMessage").textContent = match.home ? "The away end erupts. You concede." : "The home crowd erupts. You concede.";
+    setScore();
+    $("matchMessage").textContent = text;
+    moveBall(35 + Math.random() * 35, 20 + Math.random() * 60);
+  }
+
+  function resolveCup(c, f) {
+    let won = f.scoreFor > f.scoreAgainst;
+    let lost = f.scoreFor < f.scoreAgainst;
+    if (f.scoreFor === f.scoreAgainst) {
+      won = Math.random() < 0.5;
+      f.pens = won ? "4–3" : "3–4";
+      lost = !won;
     }
+    f.won = won;
 
-    setClockAndScore();
-
-    if (match.minute >= 90) {
-      setControlsEnabled(false);
-      $("finishBtn").classList.remove("hidden");
-      $("matchMessage").textContent = "90 minutes played. Hit full time to save your result.";
-      log("The referee checks his watch — full time.", "");
+    if (lost) {
+      c.fixtures.forEach((x) => {
+        if (x.block === f.block && !x.done) x.skipped = true;
+      });
+      cupNews = {
+        won: false,
+        title: "Knocked out",
+        body: `<p>Eliminated in the ${escapeHtml(f.comp)} ${f.round.toLowerCase()} by <b>${escapeHtml(f.opponent)}</b>.</p>
+               <p>League football returns now — four matches, then the next tournament.</p>`
+      };
+    } else if (f.round === "Final") {
+      c.trophies.push({ name: f.comp, year: new Date().getFullYear() });
+      cupNews = {
+        won: true,
+        title: f.comp + " champions!",
+        body: `<p>You lift the <b>${escapeHtml(f.comp)}</b>! That is trophy number ${c.trophies.length} in your cabinet.</p>
+               <p>Four league matches follow, then the next tournament.</p>`
+      };
     }
   }
 
   function finishMatch() {
     if (!match) return;
-    if (match.minute < 90) return;
-    const user = currentUser();
+    const user = loadUser();
     if (!user || !user.career) { resetMatchState(); go("login"); return; }
     const c = user.career;
     const f = c.fixtures[match.index];
-    if (!f || f.done) { resetMatchState(); go("dashboard"); return; }
+    if (!f || f.done || f.skipped) { resetMatchState(); go("dashboard"); return; }
+
+    // Original rule: end a match without doing anything and you lose 0-1.
+    if (match.actions === 0) match.oppGoals = 1;
 
     f.done = true;
     f.scoreFor = match.myGoals;
     f.scoreAgainst = match.oppGoals;
-    f.goals = match.goals;
-    f.assists = match.assists;
-    f.rating = Math.round(match.rating * 10) / 10;
-
+    f.goals = match.myGoals;
     c.stats.apps += 1;
-    c.stats.goals += match.goals;
-    c.stats.assists += match.assists;
-    c.stats.ratingSum += f.rating;
-    // A strong performance nudges your overall rating up.
-    if (f.rating >= 7.5) c.ovr = Math.min(99, c.ovr + 1);
+    c.stats.goals += match.myGoals;
 
+    if (f.stage === "cup") resolveCup(c, f);
+    refreshSchedule(c);
     saveCareer(c);
-    const result = resultOf(f);
-    toast("Full time: " + f.scoreFor + "–" + f.scoreAgainst + " (" + result + ") · Rating " + f.rating.toFixed(1));
+
+    const res = resultOf(f);
+    let verdict = res === "W" ? "Win" : res === "L" ? "Loss" : "Draw";
+    if (f.stage === "cup") {
+      verdict = f.won ? (f.round === "Final" ? "Champions" : "Through") : "Eliminated";
+    }
+    toast(
+      "Full time: " + f.scoreFor + "–" + f.scoreAgainst +
+      (f.pens ? " (" + f.pens + " pens)" : "") + " · " + verdict
+    );
+
     resetMatchState();
     go("dashboard");
+
+    if (cupNews) {
+      const news = cupNews;
+      cupNews = null;
+      openModal(news.title, news.body);
+    }
   }
 
   function leaveMatch() {
@@ -662,32 +818,12 @@
     $("finishBtn").addEventListener("click", finishMatch);
     $("backToCareer").addEventListener("click", () => (match ? leaveMatch() : go("dashboard")));
     $("playNextBtn").addEventListener("click", () => {
-      const user = currentUser();
+      const user = loadUser();
       if (!user || !user.career) { go("login"); return; }
       const c = user.career;
+      refreshSchedule(c);
       const next = nextFixtureIndex(c);
-      if (next < 0) {
-        const played = c.fixtures.filter((f) => f.done);
-        const wins = played.filter((f) => resultOf(f) === "W").length;
-        const draws = played.filter((f) => resultOf(f) === "D").length;
-        const losses = played.filter((f) => resultOf(f) === "L").length;
-        openModal(
-          "Season summary",
-          `<p><b>${escapeHtml(c.player)}</b> · ${escapeHtml(c.team)}</p>
-           <p>Appearances: <b>${c.stats.apps}</b> · Goals: <b>${c.stats.goals}</b> · Assists: <b>${c.stats.assists}</b><br>
-           Record: <b>${wins}W ${draws}D ${losses}L</b> · Average rating: <b>${avgRating(c).toFixed(1)}</b> · OVR: <b>${c.ovr}</b></p>
-           <p>${D.notes.seasonEnd}</p>`,
-          "START NEW CAREER",
-          () => {
-            const users = readUsers();
-            const key = getSession();
-            users[key].career = null;
-            writeUsers(users);
-            go("setup");
-          }
-        );
-        return;
-      }
+      if (next < 0) { saveCareer(c); renderDashboard(); return; }
       startMatch(next);
     });
   }
@@ -755,3 +891,6 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
+
+
+
