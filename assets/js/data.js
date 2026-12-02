@@ -1,14 +1,20 @@
 /* Static game data for ProKick Career */
 window.PK_DATA = {
+  /* All twelve clubs from the original ProKick. Every club is playable and can appear as an opponent. */
   teams: [
-    { name: "FC Chicken Wings", abbr: "FCW", crest: "W", color: "#ff9d42" },
-    { name: "Dragonwolves FC", abbr: "DWF", crest: "D", color: "#4c9eff" },
-    { name: "Bears FC", abbr: "BFC", crest: "B", color: "#c2a77b" },
-    { name: "Apex United", abbr: "APX", crest: "A", color: "#a78bfa" },
-    { name: "Velocity Rovers", abbr: "VLR", crest: "V", color: "#62d6b1" },
-    { name: "Ironclad FC", abbr: "IFC", crest: "I", color: "#a8b8ca" }
+    { name: "FC Chicken Wings", abbr: "FCW", crest: "W", color: "#ff9d42", logo: "assets/img/teams/fc-chicken-wings.svg" },
+    { name: "Dragonwolves FC", abbr: "DWF", crest: "D", color: "#4c9eff", logo: "assets/img/teams/dragonwolves-fc.svg" },
+    { name: "Bears FC", abbr: "BFC", crest: "B", color: "#c2a77b", logo: "assets/img/teams/bears-fc.svg" },
+    { name: "Apex United", abbr: "APX", crest: "A", color: "#a78bfa", logo: "assets/img/teams/apex-united.svg" },
+    { name: "Velocity Rovers", abbr: "VLR", crest: "V", color: "#62d6b1", logo: "assets/img/teams/velocity-rovers.svg" },
+    { name: "Ironclad FC", abbr: "IFC", crest: "I", color: "#a8b8ca", logo: "assets/img/teams/ironclad-fc.svg" },
+    { name: "Harbor City", abbr: "HBR", crest: "H", color: "#2f9fc4", logo: "assets/img/teams/harbor-city.svg" },
+    { name: "Royal Athletic", abbr: "ROY", crest: "R", color: "#d4af37", logo: "assets/img/teams/royal-athletic.svg" },
+    { name: "Metro United", abbr: "MET", crest: "M", color: "#e05a5a", logo: "assets/img/teams/metro-united.svg" },
+    { name: "Northbridge FC", abbr: "NBR", crest: "N", color: "#7c9cff", logo: "assets/img/teams/northbridge-fc.svg" },
+    { name: "Kingsport Town", abbr: "KPT", crest: "K", color: "#63c98f", logo: "assets/img/teams/kingsport-town.svg" },
+    { name: "Summit Rovers", abbr: "SMT", crest: "S", color: "#c98bff", logo: "assets/img/teams/summit-rovers.svg" }
   ],
-  opponents: ["Harbor City", "Royal Athletic", "Metro United", "Northbridge FC", "Kingsport Town", "Summit Rovers"],
   leagueGames: 4,
   cupRounds: ["Quarter-final", "Semi-final", "Final"],
   tournaments: ["Apex Cup", "Continental Shield", "Champions Trophy", "World Masters Cup", "Legends Invitational"],

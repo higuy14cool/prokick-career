@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Harbor City club badge">
+  <defs>
+    <linearGradient id="g-harbor-city" x1="14" y1="6" x2="82" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#55badb"/>
+      <stop offset=".5" stop-color="#2f9fc4"/>
+      <stop offset="1" stop-color="#194b5b"/>
+    </linearGradient>
+    <clipPath id="c-harbor-city"><path d="M48 4 88 18v32c0 22-18 36-40 42C26 86 8 72 8 50V18Z"/></clipPath>
+  </defs>
+  <path d="M48 4 88 18v32c0 22-18 36-40 42C26 86 8 72 8 50V18Z" transform="translate(0 3)" fill="#061321" opacity=".45"/>
+  <path d="M48 4 88 18v32c0 22-18 36-40 42C26 86 8 72 8 50V18Z" fill="url(#g-harbor-city)" stroke="#eaf6ff" stroke-opacity=".8" stroke-width="2"/>
+  <g clip-path="url(#c-harbor-city)">
+    <path d="M-16 74 62 -8" stroke="#ffffff" stroke-opacity=".13" stroke-width="13"/>
+    <path d="M-2 96 84 2" stroke="#061321" stroke-opacity=".13" stroke-width="7"/>
+  </g>
+  <path d="M48 9 83 21v28c0 19-15 31-35 37-20-6-35-18-35-37V21Z" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="1.4"/>
+  <path d="M48 13.2l2.1 6.5h6.8l-5.5 4 2.1 6.5-5.5-4-5.5 4 2.1-6.5-5.5-4h6.8z" fill="#ffffff" opacity=".92"/>
+  <circle cx="48" cy="55" r="25" fill="#071321" opacity=".84"/>
+  <circle cx="48" cy="55" r="25" fill="none" stroke="#ffffff" stroke-opacity=".38" stroke-width="1.4"/>
+  <text x="48" y="64" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-size="23" font-weight="900" letter-spacing=".5" fill="#ffffff">HBR</text>
+</svg>

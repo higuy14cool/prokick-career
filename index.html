@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ProKick">
-<link rel="stylesheet" href="assets/css/styles.css?v=2">
+<link rel="stylesheet" href="assets/css/styles.css?v=3">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -38,31 +38,50 @@
 
 <main id="main" class="wrap">
 
-  <!-- ============ LANDING ============ -->
+  <!-- ============ HOME ============ -->
   <section id="view-home" class="view">
     <div class="hero">
-      <div class="hero-glow" aria-hidden="true"></div>
       <div class="hero-content">
         <p class="eyebrow">A new football journey begins</p>
         <h1>MAKE YOUR<br><span>LEGACY.</span></h1>
-        <p class="lede">Create your player, earn your place in the squad and take your club through league runs and knockout tournaments. Every match is another chapter in your career.</p>
+        <p class="lede">Create your player, sign for one of twelve original ProKick clubs and lead them through league runs and knockout tournaments. Every match is another chapter in your career.</p>
         <div class="actions">
           <button class="btn btn-primary" data-go="signup" type="button">CREATE ACCOUNT →</button>
           <button class="btn btn-secondary" data-go="login" type="button">LOG IN</button>
         </div>
-        <p class="hero-note">No download needed · Works offline · Installable on phone &amp; desktop</p>
+        <p class="hero-note">12 clubs · 4 league games then a knockout cup · Works offline · Installable</p>
       </div>
-      <div class="hero-badge" aria-hidden="true">
-        <div class="ball-art"><span></span></div>
-        <b>90 MINUTES</b><small>ONE CAREER</small>
+    </div>
+
+    <section class="home-section" aria-labelledby="clubsTitle">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">The clubs</p>
+          <h2 id="clubsTitle">Twelve badges. One legacy.</h2>
+        </div>
+        <p class="section-copy">Every club from the original ProKick is here — and every one is playable. Pick your badge, then face the other eleven.</p>
       </div>
+      <div class="club-grid" id="homeTeams" aria-label="ProKick clubs"></div>
+    </section>
+
+    <div class="cycle-band" aria-label="Competition cycle">
+      <div><span>01</span><b>4 LEAGUE GAMES</b><small>Build form and climb the table.</small></div>
+      <div class="cycle-arrow" aria-hidden="true">→</div>
+      <div><span>02</span><b>THE APEX CUP</b><small>Quarter-final, semi-final, final.</small></div>
+      <div class="cycle-arrow" aria-hidden="true">→</div>
+      <div><span>03</span><b>NEXT TOURNAMENT</b><small>Lift the trophy or go again.</small></div>
     </div>
 
     <div class="features">
       <article class="feature"><div class="feature-icon" aria-hidden="true">👤</div><b>Build your player</b><p>Choose your position, shirt number and football identity.</p></article>
-      <article class="feature"><div class="feature-icon" aria-hidden="true">🏟️</div><b>Represent your club</b><p>Sign for a team, play league runs and chase knockout glory.</p></article>
-      <article class="feature"><div class="feature-icon" aria-hidden="true">🏆</div><b>Own your career</b><p>Track appearances, goals, assists, results and trophies.</p></article>
+      <article class="feature"><div class="feature-icon" aria-hidden="true">🏟️</div><b>Represent your club</b><p>Sign for any of the twelve clubs and wear its badge with pride.</p></article>
+      <article class="feature"><div class="feature-icon" aria-hidden="true">🏆</div><b>Own your career</b><p>Track appearances, goals, assists, results and tournament trophies.</p></article>
     </div>
+
+    <section class="cta-panel">
+      <div><p class="eyebrow">Your story starts here</p><h2>Ready to make your mark?</h2><p class="sub">Free to play. No download needed. Your career is saved on this device.</p></div>
+      <button class="btn btn-primary" data-go="signup" type="button">START YOUR CAREER →</button>
+    </section>
   </section>
 
   <!-- ============ SIGN UP ============ -->
@@ -172,6 +191,7 @@
         </div>
         <div class="next-match">
           <p class="eyebrow">Next fixture</p>
+          <div class="next-clubs" id="nextClubs" aria-hidden="true"></div>
           <b id="nextMatchText">No fixture scheduled</b>
           <p id="nextMatchMeta" class="muted-text"></p>
           <button class="btn btn-primary full" id="playNextBtn" type="button">PLAY NEXT MATCH →</button>
@@ -206,6 +226,11 @@
   <section id="view-game" class="view hidden">
     <div class="apphead">
       <div><p class="eyebrow">Match day</p><h2 id="gameTitle">Match in progress</h2><p class="sub" id="gameSub"></p></div>
+      <div class="game-clubs" aria-label="Match clubs">
+        <img id="gameHomeLogo" src="icons/favicon.svg" alt="">
+        <span>VS</span>
+        <img id="gameAwayLogo" src="icons/favicon.svg" alt="">
+      </div>
       <button class="btn btn-secondary" id="backToCareer" type="button">← CAREER HUB</button>
     </div>
 
@@ -258,7 +283,7 @@
   </div>
 </div>
 
-<script src="assets/js/data.js?v=2"></script>
-<script src="assets/js/app.js?v=2"></script>
+<script src="assets/js/data.js?v=3"></script>
+<script src="assets/js/app.js?v=3"></script>
 </body>
 </html>

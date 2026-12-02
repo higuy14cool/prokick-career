@@ -163,6 +163,21 @@
     return copy;
   }
 
+  function teamByName(name) {
+    return D.teams.find((t) => t.name === name) || {
+      name,
+      abbr: name.replace(/[^A-Z]/gi, "").slice(0, 3).toUpperCase() || "CLB",
+      crest: (name[0] || "?").toUpperCase(),
+      color: "#4db7ff",
+      logo: "icons/favicon.svg"
+    };
+  }
+
+  // Every club in the game can be an opponent, except the club you manage.
+  function opponentPool(c) {
+    return D.teams.filter((t) => t.name !== c.team).map((t) => t.name);
+  }
+
   /* ---------------- career & competition cycle ---------------- */
 
   function newCareer(teamIndex, player, position, shirt, style) {
@@ -208,13 +223,13 @@
   function appendBlock(c) {
     const index = c.blockIndex;
     if (index % 2 === 0) {
-      const pool = shuffle(D.opponents).slice(0, D.leagueGames);
+      const pool = shuffle(opponentPool(c)).slice(0, D.leagueGames);
       pool.forEach((opponent, i) =>
         pushFixture(c, { comp: "League", stage: "league", opponent, home: i % 2 === 0 })
       );
     } else {
       const name = D.tournaments[Math.floor(index / 2) % D.tournaments.length];
-      const pool = shuffle(D.opponents);
+      const pool = shuffle(opponentPool(c));
       D.cupRounds.forEach((round, i) =>
         pushFixture(c, { comp: name, stage: "cup", round, opponent: pool[i], home: i !== 1 })
       );
@@ -449,8 +464,22 @@
     $("teams").innerHTML = D.teams
       .map(
         (t, i) =>
-          `<button type="button" class="team${selectedTeam === i ? " selected" : ""}" role="radio" aria-checked="${selectedTeam === i}" data-team="${i}" style="--crest:${t.color}">` +
-          `<span class="crest">${t.crest}</span><b>${t.name}</b><small>${t.abbr}</small></button>`
+          `<button type="button" class="team${selectedTeam === i ? " selected" : ""}" role="radio" aria-checked="${selectedTeam === i}" data-team="${i}">` +
+          `<img class="team-logo" src="${t.logo}" alt="${escapeHtml(t.name)} badge" loading="lazy">` +
+          `<b>${t.name}</b><small>${t.abbr}</small></button>`
+      )
+      .join("");
+  }
+
+  function renderHomeTeams() {
+    const grid = $("homeTeams");
+    if (!grid) return;
+    grid.innerHTML = D.teams
+      .map(
+        (t) =>
+          `<article class="club-card" style="--club:${t.color}">` +
+          `<img class="club-logo" src="${t.logo}" alt="${escapeHtml(t.name)} badge" loading="lazy">` +
+          `<b>${t.name}</b><span>${t.abbr} · PLAYABLE CLUB</span></article>`
       )
       .join("");
   }
@@ -523,9 +552,15 @@
     if (next) {
       const isCup = next.stage === "cup";
       const matchday = list.filter((f) => f.stage === "league").indexOf(next) + 1;
+      const nextHome = teamByName(next.home ? c.team : next.opponent);
+      const nextAway = teamByName(next.home ? next.opponent : c.team);
       $("dashSub").textContent = isCup
         ? next.comp + " · " + next.round + ". Win or you are out."
         : "League run — " + playedInBlock + " of " + list.length + " played.";
+      $("nextClubs").innerHTML =
+        `<img src="${nextHome.logo}" alt="${escapeHtml(nextHome.name)} badge" loading="lazy">` +
+        `<span>VS</span>` +
+        `<img src="${nextAway.logo}" alt="${escapeHtml(nextAway.name)} badge" loading="lazy">`;
       $("nextMatchText").textContent = next.home ? c.team + " vs " + next.opponent : next.opponent + " vs " + c.team;
       $("nextMatchMeta").textContent =
         next.date + " · " +
@@ -535,6 +570,7 @@
       $("playNextBtn").disabled = false;
     } else {
       $("dashSub").textContent = "Your next fixtures are being scheduled.";
+      $("nextClubs").innerHTML = "";
       $("nextMatchText").textContent = "No fixture scheduled";
       $("nextMatchMeta").textContent = "Check back in a moment.";
       $("playNextBtn").textContent = "PLAY NEXT MATCH →";
@@ -585,10 +621,12 @@
         }
         const comp = f.stage === "cup" ? f.comp + " · " + f.round : "League";
         const mark = f.done ? f.scoreFor + "–" + f.scoreAgainst : isNext ? "▶" : "—";
+        const rowHome = teamByName(f.home ? c.team : f.opponent);
+        const rowAway = teamByName(f.home ? f.opponent : c.team);
         return (
           `<div class="match ${f.done ? "done" : isNext ? "next" : f.skipped ? "skipped" : ""}">` +
           `<div class="date">${f.date}<br><span>${f.home ? "HOME" : "AWAY"}</span></div>` +
-          `<div><b>${f.home ? c.team + " vs " + f.opponent : f.opponent + " vs " + c.team}</b>` +
+          `<div><b><img class="row-logo" src="${rowHome.logo}" alt="" loading="lazy">${escapeHtml(rowHome.name)} <em class="vs">vs</em> <img class="row-logo" src="${rowAway.logo}" alt="" loading="lazy">${escapeHtml(rowAway.name)}</b>` +
           `<div class="status">${comp} · ${status}</div></div>` +
           `<div class="mark">${mark}</div></div>`
         );
@@ -673,8 +711,14 @@
 
     const block = c.fixtures.filter((x) => x.block === f.block);
     const matchday = block.filter((x) => x.stage === "league").indexOf(f) + 1;
-    $("homeTeam").textContent = f.home ? c.team : f.opponent;
-    $("awayTeam").textContent = f.home ? f.opponent : c.team;
+    const homeClub = teamByName(f.home ? c.team : f.opponent);
+    const awayClub = teamByName(f.home ? f.opponent : c.team);
+    $("homeTeam").textContent = homeClub.name;
+    $("awayTeam").textContent = awayClub.name;
+    $("gameHomeLogo").src = homeClub.logo;
+    $("gameHomeLogo").alt = homeClub.name + " badge";
+    $("gameAwayLogo").src = awayClub.logo;
+    $("gameAwayLogo").alt = awayClub.name + " badge";
     $("gameTitle").textContent = f.stage === "cup" ? f.comp + " · " + f.round : "Matchday " + matchday;
     $("gameSub").textContent =
       f.date + " · " + (f.stage === "cup" ? f.comp.toUpperCase() : "LEAGUE") + " · " + (f.home ? "HOME" : "AWAY");
@@ -880,6 +924,7 @@
     wireDashboard();
     wireMatch();
     wirePWA();
+    renderHomeTeams();
 
     const user = currentUser();
     const fromHash = location.hash.replace(/^#\/?/, "");
