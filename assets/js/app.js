@@ -5,7 +5,7 @@
   const D = window.PK_DATA;
   const $ = (id) => document.getElementById(id);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const VIEWS = ["home", "signup", "login", "setup", "dashboard", "manager", "shop", "game", "ref"];
+  const VIEWS = ["home", "signup", "login", "setup", "dashboard", "manager", "shop", "locker", "game", "ref"];
   const USERS_KEY = "prokick.users.v1";
   const SESSION_KEY = "prokick.session.v1";
   const FORMAT = 3;
@@ -187,6 +187,110 @@
     return D.teams.filter((t) => t.name !== c.team).map((t) => t.name);
   }
 
+  const BASEL_CLUBS = ["FC Chicken Wings", "Dragonwolves FC", "Bears FC"];
+
+  // The Basel competitions are built around the three founder clubs. A career
+  // at one of those clubs gives the exact three-team field; any other club is
+  // the fourth invite so the player always has a team in the table.
+  function baselTeams(c) {
+    const teams = BASEL_CLUBS.slice();
+    if (c && c.team && !teams.includes(c.team)) teams.push(c.team);
+    return teams;
+  }
+
+  function isTableStage(f) {
+    return Boolean(f && (f.stage === "league" || f.stage === "basel"));
+  }
+
+  function hashText(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function seededRandom(seed) {
+    let t = seed >>> 0;
+    return () => {
+      t += 0x6d2b79f5;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function baselStrength(name) {
+    const ratings = { "FC Chicken Wings": 79, "Dragonwolves FC": 77, "Bears FC": 74 };
+    return ratings[name] || 70;
+  }
+
+  // Deterministic AI-vs-AI results: the same block always produces the same
+  // table, even after a reload.
+  function simulatedBaselScore(home, away, seed) {
+    const rnd = seededRandom(seed);
+    const edge = (baselStrength(home) - baselStrength(away)) / 18;
+    const homeGoals = Math.max(0, Math.round(1.15 + edge + (rnd() - 0.5) * 2.6));
+    const awayGoals = Math.max(0, Math.round(1.05 - edge + (rnd() - 0.5) * 2.6));
+    return [homeGoals, awayGoals];
+  }
+
+  function baselTable(c, block) {
+    const fixtures = c.fixtures.filter((f) => f.block === block);
+    const groupFixtures = fixtures.filter((f) => f.stage === "basel" || f.stage === "league");
+    const comp = groupFixtures.length ? groupFixtures[0].comp : (fixtures[0] ? fixtures[0].comp : "Basel");
+    const teams = baselTeams(c);
+    const rows = new Map(teams.map((name) => [name, {
+      team: name, played: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, points: 0, isPlayer: name === c.team
+    }]));
+    const playerFixtures = groupFixtures.filter((f) => f.opponent && f.opponent !== "To be decided");
+    const used = new Set();
+    const double = comp === "Basel League";
+
+    const play = (home, away, homeGoals, awayGoals) => {
+      const h = rows.get(home);
+      const a = rows.get(away);
+      if (!h || !a) return;
+      h.played += 1; a.played += 1;
+      h.goalsFor += homeGoals; h.goalsAgainst += awayGoals;
+      a.goalsFor += awayGoals; a.goalsAgainst += homeGoals;
+      if (homeGoals > awayGoals) { h.wins += 1; a.losses += 1; h.points += 3; }
+      else if (homeGoals < awayGoals) { a.wins += 1; h.losses += 1; a.points += 3; }
+      else { h.draws += 1; a.draws += 1; h.points += 1; a.points += 1; }
+    };
+
+    for (let i = 0; i < teams.length; i++) {
+      for (let j = i + 1; j < teams.length; j++) {
+        const legs = double ? [[teams[i], teams[j]], [teams[j], teams[i]]] : [[teams[i], teams[j]]];
+        legs.forEach(([home, away]) => {
+          let fixture = null;
+          if (home === c.team || away === c.team) {
+            const opponent = home === c.team ? away : home;
+            fixture = playerFixtures.find((f) => !used.has(f) && f.opponent === opponent && Boolean(f.home) === (home === c.team)) ||
+              playerFixtures.find((f) => !used.has(f) && f.opponent === opponent);
+            if (fixture) used.add(fixture);
+          }
+          if (fixture) {
+            if (!fixture.done || fixture.skipped) return;
+            play(home, away, Number(fixture.scoreFor) || 0, Number(fixture.scoreAgainst) || 0);
+          } else {
+            const [homeGoals, awayGoals] = simulatedBaselScore(home, away, hashText(block + ":" + home + ":" + away));
+            play(home, away, homeGoals, awayGoals);
+          }
+        });
+      }
+    }
+
+    groupFixtures.forEach((f) => used.add(f));
+    const table = Array.from(rows.values())
+      .map((r) => Object.assign(r, { goalDiff: r.goalsFor - r.goalsAgainst }))
+      .sort((a, b) => b.points - a.points || b.goalDiff - a.goalDiff || b.goalsFor - a.goalsFor || a.team.localeCompare(b.team));
+    table.forEach((row, i) => { row.place = i + 1; });
+    const complete = playerFixtures.length > 0 && playerFixtures.every((f) => f.done || f.skipped);
+    return { comp, table, player: table.find((r) => r.team === c.team) || null, complete };
+  }
+
   /* ---------------- career & competition cycle ---------------- */
 
   function defaultKit(c) {
@@ -284,6 +388,17 @@
   }
 
   function ensureCareerDefaults(c) {
+    if (!Array.isArray(c.trophies)) c.trophies = [];
+    c.trophies = c.trophies.map((t) => {
+      if (typeof t === "string") return { name: t, comp: t, place: 1, year: new Date().getFullYear() };
+      const item = Object.assign({}, t || {});
+      item.name = item.name || item.comp || "Honour";
+      item.comp = item.comp || item.name;
+      item.place = Number(item.place) || 1;
+      item.year = Number(item.year) || new Date().getFullYear();
+      return item;
+    });
+
     if (!c.kit || typeof c.kit !== "object") c.kit = defaultKit(c);
     c.kit = Object.assign(defaultKit(c), c.kit);
     c.kit.primary = c.kit.primary || "#4aa8e0";
@@ -410,6 +525,19 @@
       for (let i = 0; i < spec.count; i++) {
         add({ comp: "Friendly", stage: "friendly", round: "Friendly", opponent: pool[i], home: i % 2 === 0 });
       }
+    } else if (spec.type === "league" && spec.basel) {
+      const rivals = baselTeams(c).filter((name) => name !== c.team);
+      let matchday = 1;
+      rivals.forEach((opponent) => {
+        add({ comp: spec.name, stage: "basel", round: "Matchday " + matchday++, opponent, home: true });
+        add({ comp: spec.name, stage: "basel", round: "Matchday " + matchday++, opponent, home: false });
+      });
+    } else if (spec.type === "tournament" && spec.basel) {
+      const rivals = baselTeams(c).filter((name) => name !== c.team);
+      rivals.forEach((opponent, i) => {
+        add({ comp: spec.name, stage: "basel", round: "Table match " + (i + 1), opponent, home: i % 2 === 0 });
+      });
+      add({ comp: spec.name, stage: "cup", round: "Final", opponent: "To be decided", home: true });
     } else if (spec.type === "league") {
       for (let i = 0; i < spec.count; i++) {
         add({ comp: spec.name, stage: "league", round: "Matchday " + (i + 1), opponent: pool[i], home: i % 2 === 0 });
@@ -516,7 +644,7 @@
 
   function stageLabel(f) {
     if (f.stage === "friendly") return "Friendly";
-    if (f.stage === "league") return f.comp + " · " + f.round;
+    if (f.stage === "league" || f.stage === "basel") return f.comp + " · " + f.round;
     if (f.stage === "group") return f.comp + " · " + f.round;
     if (f.stage === "cup") return f.comp + " · " + f.round;
     return f.comp || "Match";
@@ -555,6 +683,45 @@
     return payout;
   }
 
+  function placeLabel(place) {
+    const p = Number(place);
+    return p === 1 ? "1st place" : p === 2 ? "2nd place" : p === 3 ? "3rd place" : "";
+  }
+
+  function honourIcon(place) {
+    const p = Number(place);
+    return p === 1 ? "🏆" : p === 2 ? "🥈" : "🥉";
+  }
+
+  // One honour per competition, per block: a first place is a trophy, second
+  // and third are medals. The key keeps a reload or a repeated final from
+  // awarding the same placement twice.
+  function awardHonour(c, comp, place, meta) {
+    const p = Number(place);
+    const info = meta || {};
+    if (!comp || (p !== 1 && p !== 2 && p !== 3)) return false;
+    if (!Array.isArray(c.trophies)) c.trophies = [];
+    const year = info.year || new Date().getFullYear();
+    const key = info.key || comp + ":" + year + ":" + (info.block === undefined ? "" : info.block) + ":" + p;
+    if (c.trophies.some((t) => t && t.key === key)) return false;
+    c.trophies.push({
+      key, name: comp, comp, place: p, year,
+      date: toISO(new Date()),
+      block: info.block === undefined ? null : info.block
+    });
+    if (p === 1 && c.mode === "manager" && c.managerStats) c.managerStats.trophies += 1;
+    return true;
+  }
+
+  function honourMarkup(t, compact) {
+    const place = Number(t && t.place) || 1;
+    const name = (t && (t.name || t.comp)) || "Honour";
+    const year = t && t.year ? " · " + t.year : "";
+    return `<div class="honour-card place-${place}${compact ? " compact" : ""}">` +
+      `<span class="honour-icon" aria-hidden="true">${honourIcon(place)}</span>` +
+      `<span class="honour-text"><b>${escapeHtml(placeLabel(place))}</b><small>${escapeHtml(name)}${escapeHtml(year)}</small></span></div>`;
+  }
+
   function nextFixtureIndex(c) {
     return c.fixtures.findIndex((f) => !f.done && !f.skipped);
   }
@@ -574,13 +741,14 @@
     if (!VIEWS.includes(view)) view = "home";
     const user = loadUser();
     const career = user && user.career;
-    if (["dashboard", "game", "shop", "manager", "ref"].includes(view) && !user) view = "login";
+    if (["dashboard", "game", "shop", "locker", "manager", "ref"].includes(view) && !user) view = "login";
     if (view === "dashboard" && user && !career) view = "setup";
     if (view === "dashboard" && career && career.mode === "retired") view = "manager";
     if (view === "manager" && (!career || career.mode !== "retired")) view = career ? "dashboard" : "login";
     if (view === "game" && (!career || !match)) view = "dashboard";
     if (view === "setup" && (!user || career)) view = career ? "dashboard" : "home";
     if (view === "shop" && (!user || !career)) view = user ? "setup" : "login";
+    if (view === "locker" && (!user || !career)) view = user ? "setup" : "login";
 
     currentView = view;
     VIEWS.forEach((v) => $("view-" + v).classList.toggle("hidden", v !== view));
@@ -598,6 +766,7 @@
     if (view === "dashboard") renderDashboard();
     if (view === "manager") renderManager();
     if (view === "shop") renderShop();
+    if (view === "locker") renderLocker();
     if (view === "setup") { selectedTeam = null; renderTeams(); }
     if (view === "ref") renderRefHome();
     if (location.hash !== "#/" + view) {
@@ -842,6 +1011,9 @@
       const isCup = isCupStage(next);
       const isGroup = next.stage === "group";
       const isFriendly = next.stage === "friendly";
+      const isBaselTable = next.stage === "basel";
+      const baselList = list.filter((f) => f.stage === "basel");
+      const baselIndex = baselList.indexOf(next) + 1;
       const matchday = list.filter((f) => f.stage === "league").indexOf(next) + 1;
       const groupMatch = list.filter((f) => f.stage === "group").indexOf(next) + 1;
       const nextHome = teamByName(next.home ? c.team : next.opponent);
@@ -850,9 +1022,11 @@
         ? "Pre-season friendlies — " + playedInBlock + " of " + list.length + " played."
         : isGroup
           ? next.comp + " group stage — " + groupMatch + " of 3. Top two go through."
-          : isCup
-            ? next.comp + " · " + next.round + ". Win or you are out."
-            : next.comp + " — matchday " + matchday + " of " + list.filter((f) => f.stage === "league").length + ".");
+          : isBaselTable
+            ? next.comp + " — " + baselIndex + " of " + baselList.length + ". " + (next.comp === "Basel Tournament" ? "Top two reach the final." : "Top team wins the season.")
+            : isCup
+              ? next.comp + " · " + next.round + ". Win or you are out."
+              : next.comp + " — matchday " + matchday + " of " + list.filter((f) => f.stage === "league").length + ".");
       $("nextClubs").innerHTML =
         `<img src="${nextHome.logo}" alt="${escapeHtml(nextHome.name)} badge" loading="lazy">` +
         `<span>VS</span>` +
@@ -868,7 +1042,7 @@
         (eventKit ? " · " + (needsJersey ? "KIT NEEDED: " + eventKit.name.toUpperCase() : "WEARING " + eventKit.name.toUpperCase()) : "");
       $("playNextBtn").textContent = needsJersey
         ? "GET " + eventKit.name.toUpperCase() + " · " + fmtMoney(eventKit.price)
-        : isGroup ? "PLAY GROUP MATCH " + groupMatch + " →" : "PLAY " + (isCup ? next.round.toUpperCase() : "NEXT MATCH") + " →";
+        : isGroup ? "PLAY GROUP MATCH " + groupMatch + " →" : isBaselTable ? "PLAY " + next.round.toUpperCase() + " →" : "PLAY " + (isCup ? next.round.toUpperCase() : "NEXT MATCH") + " →";
       $("playNextBtn").disabled = false;
     } else {
       $("dashSub").textContent = (isManager ? "Manager · " : "") + "Your next fixtures are being scheduled.";
@@ -907,8 +1081,8 @@
       : '<i style="width:auto;padding:0 10px">No matches played yet</i>';
 
     $("trophyList").innerHTML = c.trophies.length
-      ? c.trophies.map((t) => `<span class="trophy">🏆 ${escapeHtml(t.name)}</span>`).join("")
-      : '<span class="trophy empty">No trophies yet — win a tournament to fill the cabinet.</span>';
+      ? c.trophies.slice(-6).map((t) => honourMarkup(t, true)).join("")
+      : '<span class="trophy empty">No trophies or medals yet — finish in the top three to fill the cabinet.</span>';
 
     $("fixtureTag").textContent = next ? stageLabel(next) : "Season complete";
 
@@ -1063,6 +1237,9 @@
     $("resetCareerBtn").addEventListener("click", retirePlayerCareer);
     $("shopBtn").addEventListener("click", () => go("shop"));
     $("shopBtn2").addEventListener("click", () => go("shop"));
+    $("lockerBtn").addEventListener("click", () => go("locker"));
+    $("lockerBtn2").addEventListener("click", () => go("locker"));
+    $("lockerBackBtn").addEventListener("click", () => go("dashboard"));
     $("squadList").addEventListener("click", (e) => {
       const train = e.target.closest("[data-train]");
       if (train) { trainSquadPlayer(train.dataset.train); return; }
@@ -1250,6 +1427,61 @@
       `<button class="btn ${cls} btn-small" type="button" data-jersey-release="${event.release}"${!isCurrent || owned ? " disabled" : ""}>${action}</button>` +
       `</article>`
     );
+  }
+
+  function renderLocker() {
+    const user = loadUser();
+    if (!user || !user.career) { go("setup"); return; }
+    const c = user.career;
+
+    const honours = c.trophies.slice().sort((a, b) => (a.place - b.place) || (b.year - a.year));
+    const trophies = honours.filter((t) => Number(t.place) === 1).length;
+    const medals = honours.length - trophies;
+    const outfits = c.ownedOutfits.map(getOutfit).filter(Boolean);
+    const eventKits = c.ownedEventKits.map((release) => eventKitForRelease(release)).filter(Boolean);
+    const stadiums = c.ownedStadiums.map(getStadium).filter(Boolean);
+    const itemCount = outfits.length + eventKits.length + stadiums.length + (c.kit.designed ? 1 : 0);
+
+    $("lockerBalance").textContent = fmtMoney(c.money);
+    $("lockerMeta").textContent = c.team + " · " + (c.mode === "manager" ? "Manager" : "Player") + " · " + fmtMoney(c.moneyEarned) + " earned";
+    $("lockerTrophyCount").textContent = trophies;
+    $("lockerMedalCount").textContent = medals;
+    $("lockerItemCount").textContent = itemCount;
+    $("lockerHonoursTag").textContent = honours.length + (honours.length === 1 ? " honour" : " honours");
+    $("lockerHonours").innerHTML = honours.length
+      ? honours.map((t) => honourMarkup(t)).join("")
+      : '<p class="muted-text">Nothing in the cabinet yet. Win a tournament or finish in the top three of a Basel competition.</p>';
+
+    $("lockerWardrobeTag").textContent = outfits.length + (outfits.length === 1 ? " item" : " items");
+    $("lockerWardrobe").innerHTML = outfits.length
+      ? outfits.map((o) => {
+          const wearing = c.outfitId === o.id;
+          return `<div class="locker-item">` +
+            `<div class="outfit-swatch" style="--jacket:${o.jacket};--shirt:${o.shirt};--trousers:${o.trousers}"><i></i><b></b><span></span></div>` +
+            `<div><b>${escapeHtml(o.name)}</b><small>${o.price ? fmtMoney(o.price) + " · bought" : "Included with your contract"}</small></div>` +
+            `<span class="tag">${wearing ? "WEARING" : "OWNED"}</span></div>`;
+        }).join("")
+      : '<p class="muted-text">No outfits saved yet.</p>';
+
+    $("lockerKitsTag").textContent = (eventKits.length + stadiums.length + 1) + " items";
+    const kitRows = [];
+    kitRows.push(`<div class="locker-item">` +
+      `<span class="jersey-mini" style="--jersey:${c.kit.primary};--jersey-trim:${c.kit.secondary}"><i></i></span>` +
+      `<div><b>${escapeHtml(c.team)} team kit</b><small>${c.kit.designed ? "Custom design" : "Club colours"}</small></div>` +
+      `<span class="tag">${c.kit.designed ? "DESIGNED" : "DEFAULT"}</span></div>`);
+    eventKits.forEach((kit) => {
+      kitRows.push(`<div class="locker-item">` +
+        `<span class="jersey-mini" style="--jersey:${kit.primary};--jersey-trim:${kit.secondary}"><i></i></span>` +
+        `<div><b>${escapeHtml(kit.name)}</b><small>${fmtMoney(kit.price)} · tournament jersey</small></div>` +
+        `<span class="tag">OWNED</span></div>`);
+    });
+    stadiums.forEach((s) => {
+      kitRows.push(`<div class="locker-item">` +
+        `<img class="locker-thumb" src="assets/img/stadiums/${s.id}.svg" alt="" loading="lazy">` +
+        `<div><b>${escapeHtml(s.name)}</b><small>${s.time} · ${s.capacity}${c.stadiumId === s.id ? " · current home" : ""}</small></div>` +
+        `<span class="tag">${c.stadiumId === s.id ? "HOME" : "OWNED"}</span></div>`);
+    });
+    $("lockerKits").innerHTML = kitRows.join("");
   }
 
   function renderShop() {
@@ -2630,6 +2862,7 @@
     }
 
     if (f.stage === "group") resolveGroup(c, f);
+    if (f.stage === "basel") resolveBaselTable(c, f);
     if (f.stage === "cup") resolveCup(c, f);
     const payout = awardMatchMoney(c, f);
     refreshSchedule(c);
@@ -2952,22 +3185,71 @@
       c.fixtures.forEach((x) => {
         if (x.block === f.block && !x.done) x.skipped = true;
       });
+      const isFinal = f.round === "Final";
+      if (isFinal) awardHonour(c, f.comp, 2, { block: f.block });
       cupNews = {
         won: false,
-        title: "Knocked out",
-        body: `<p>Eliminated in the ${escapeHtml(f.comp)} ${f.round.toLowerCase()} by <b>${escapeHtml(f.opponent)}</b>.</p>
-               <p>Your calendar moves on now — check the dashboard for the next fixture.</p>`
+        title: isFinal ? f.comp + " runners-up" : "Knocked out",
+        body: isFinal
+          ? `<p>You lose the <b>${escapeHtml(f.comp)}</b> final to <b>${escapeHtml(f.opponent)}</b>. Your runners-up medal is saved in the locker room.</p>`
+          : `<p>Eliminated in the ${escapeHtml(f.comp)} ${f.round.toLowerCase()} by <b>${escapeHtml(f.opponent)}</b>.</p><p>Your calendar moves on now — check the dashboard for the next fixture.</p>`
       };
     } else if (f.round === "Final") {
-      c.trophies.push({ name: f.comp, year: new Date().getFullYear() });
-      if (c.mode === "manager" && c.managerStats) c.managerStats.trophies += 1;
+      awardHonour(c, f.comp, 1, { block: f.block });
       cupNews = {
         won: true,
         title: f.comp + " champions!",
-        body: `<p>You lift the <b>${escapeHtml(f.comp)}</b>! That is trophy number ${c.trophies.length} in your cabinet.</p>
+        body: `<p>You lift the <b>${escapeHtml(f.comp)}</b>! That is honour number ${c.trophies.length} in your cabinet.</p>
                <p>The calendar moves on — check the dashboard for what comes next.</p>`
       };
     }
+  }
+
+  function resolveBaselTable(c, f) {
+    const status = baselTable(c, f.block);
+    if (!status.complete || !status.player) return;
+
+    if (f.comp === "Basel League") {
+      const place = status.player.place;
+      awardHonour(c, f.comp, place, { block: f.block });
+      cupNews = {
+        won: place === 1,
+        title: place === 1 ? f.comp + " champions!" : "Basel League finished",
+        body: `<p>You finish <b>${escapeHtml(placeLabel(place))}</b> in the ${escapeHtml(f.comp)} with ${status.player.points} points.</p>` +
+          `<p>${place === 1 ? "The top team wins the season — that trophy is yours." : "The top team wins the season. Your finish is saved in the locker room."}</p>`
+      };
+      return;
+    }
+
+    const topTwo = status.table.slice(0, 2);
+    const qualified = topTwo.some((row) => row.team === c.team);
+    const final = c.fixtures.find((x) => x.block === f.block && x.stage === "cup" && x.round === "Final");
+
+    if (qualified) {
+      const opponent = topTwo.find((row) => row.team !== c.team);
+      if (final) {
+        final.opponent = opponent ? opponent.team : "To be decided";
+        final.home = status.player.place === 1;
+      }
+      cupNews = {
+        won: true,
+        title: "Basel final booked",
+        body: `<p>You finish <b>${escapeHtml(placeLabel(status.player.place))}</b> in the Basel table with ${status.player.points} points.</p>` +
+          `<p>The top two go through. The winner of the final wins the tournament.</p>`
+      };
+      return;
+    }
+
+    if (final) final.skipped = true;
+    const place = status.player.place;
+    awardHonour(c, f.comp, place, { block: f.block });
+    cupNews = {
+      won: false,
+      title: "Basel final missed",
+      body: `<p>You finish <b>${escapeHtml(placeLabel(place))}</b> in the Basel table with ${status.player.points} points.</p>` +
+        `<p>Only the top two reach the final${place === 3 ? ". Your third-place medal is saved in the locker room." : "."}</p>` +
+        `<p>The calendar moves on — check the dashboard for the next fixture.</p>`
+    };
   }
 
   function renderTournamentPanel(c, list, next) {
@@ -2977,12 +3259,17 @@
     const eventName = list.length ? list[0].comp : "Season";
     const table = groupStatus(c, list.length ? list[0].block : 0);
     const knockout = list.filter((f) => f.stage === "cup");
+    const isBasel = list.some((f) => f.stage === "basel");
+    const basel = isBasel ? baselTable(c, list[0].block) : null;
 
     $("tournamentTitle").textContent = eventName;
     if (!next) {
       $("tournamentTag").textContent = "Complete";
     } else if (next.stage === "group") {
       $("tournamentTag").textContent = "Group stage · " + table.points + " pts";
+    } else if (next.stage === "basel") {
+      const place = basel && basel.player ? basel.player.place + " of " + basel.table.length : "";
+      $("tournamentTag").textContent = basel && basel.comp === "Basel Tournament" ? "Table · " + place : "Season · " + place;
     } else if (next.stage === "friendly") {
       $("tournamentTag").textContent = "Friendlies";
     } else if (next.stage === "league") {
@@ -2993,6 +3280,12 @@
 
     if (next && next.stage === "friendly") {
       $("tournamentBlurb").textContent = "Four warm-up matches. No jersey needed, but every result still pays. The Apex Cup follows, and its group stage decides whether you reach the knockout rounds.";
+    } else if (basel) {
+      const field = baselTeams(c);
+      const fieldText = field.slice(0, -1).join(", ") + " and " + field[field.length - 1];
+      $("tournamentBlurb").textContent = basel.comp === "Basel Tournament"
+        ? "The Basel Tournament is a single table between " + fieldText + ". The top two meet in the final, and the winner of that final wins the tournament."
+        : "The Basel League is a season between " + fieldText + ". There is no final: the team on top of the table at the end of the season wins the title.";
     } else if (next && next.stage === "league") {
       $("tournamentBlurb").textContent = "A five-match Basel League season. Every matchday pays and the table is settled on points. A new Basel kit is released for this season.";
     } else if (table.games.length) {
@@ -3004,7 +3297,39 @@
     }
 
     const cards = [];
-    if (table.games.length) {
+    if (basel) {
+      const rows = basel.table.map((row) => {
+        const gd = row.goalDiff > 0 ? "+" + row.goalDiff : String(row.goalDiff);
+        return `<div class="basel-row${row.isPlayer ? " you" : ""}${row.place <= 2 ? " top" : ""}">` +
+          `<span class="basel-place">${row.place}</span>` +
+          `<span class="basel-name">${escapeHtml(row.team)}</span>` +
+          `<span>${row.played}</span><span>${row.wins}</span><span>${row.draws}</span><span>${row.losses}</span>` +
+          `<span>${row.goalsFor}</span><span>${row.goalsAgainst}</span><span>${gd}</span><span class="basel-pts">${row.points}</span></div>`;
+      }).join("");
+      cards.push(`<div class="basel-standings"><div class="basel-row head">` +
+        `<span>#</span><span>TEAM</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GF</span><span>GA</span><span>GD</span><span>PTS</span></div>` +
+        rows + `</div>`);
+
+      if (basel.comp === "Basel Tournament") {
+        const final = knockout[0];
+        let state = "pending";
+        let line = "Top two from the table";
+        if (final && final.done) {
+          state = final.won ? "won" : "lost";
+          line = final.scoreFor + "–" + final.scoreAgainst + (final.pens ? " (" + final.pens + " pens)" : "") + (final.won ? " — champions" : " — runners-up");
+        } else if (final && final.skipped) {
+          state = "lost";
+          line = "Missed the final";
+        } else if (final && next === final) {
+          state = "current";
+          line = "Next match";
+        }
+        cards.push(`<div class="bracket-round ${state}"><span>Final</span><b>${escapeHtml(final && final.opponent !== "To be decided" ? final.opponent : "Top two")}</b><small>${escapeHtml(line)}</small></div>`);
+      } else if (basel.complete) {
+        const champion = basel.table[0];
+        cards.push(`<div class="bracket-round ${champion.isPlayer ? "won" : "lost"}"><span>Champions</span><b>${escapeHtml(champion.team)}</b><small>${escapeHtml(placeLabel(champion.place))} · ${escapeHtml(basel.comp)}</small></div>`);
+      }
+    } else if (table.games.length) {
       table.games.forEach((f, i) => {
         let state = "pending";
         let line = "Not played";
@@ -3018,23 +3343,25 @@
         cards.push(`<div class="bracket-round ${state}"><span>Group ${i + 1}</span><b>${escapeHtml(f.opponent)}</b><small>${escapeHtml(line)}</small></div>`);
       });
     }
-    knockout.forEach((round) => {
-      const f = knockout.find((x) => x.round === round.round);
-      let state = "pending";
-      let line = "Not played";
-      if (f && f.done) {
-        state = f.won ? "won" : "lost";
-        line = f.scoreFor + "–" + f.scoreAgainst + (f.pens ? " (" + f.pens + " pens)" : "");
-      } else if (f && f.skipped) {
-        state = "lost";
-        line = "Eliminated";
-      } else if (f && next === f) {
-        state = "current";
-        line = "Next match";
-      }
-      cards.push(`<div class="bracket-round ${state}"><span>${escapeHtml(f ? f.round : round.round)}</span><b>${escapeHtml(f ? f.opponent : "To be decided")}</b><small>${escapeHtml(line)}</small></div>`);
-    });
-    if (!table.games.length && !knockout.length) {
+    if (!basel) {
+      knockout.forEach((round) => {
+        const f = knockout.find((x) => x.round === round.round);
+        let state = "pending";
+        let line = "Not played";
+        if (f && f.done) {
+          state = f.won ? "won" : "lost";
+          line = f.scoreFor + "–" + f.scoreAgainst + (f.pens ? " (" + f.pens + " pens)" : "");
+        } else if (f && f.skipped) {
+          state = "lost";
+          line = "Eliminated";
+        } else if (f && next === f) {
+          state = "current";
+          line = "Next match";
+        }
+        cards.push(`<div class="bracket-round ${state}"><span>${escapeHtml(f ? f.round : round.round)}</span><b>${escapeHtml(f ? f.opponent : "To be decided")}</b><small>${escapeHtml(line)}</small></div>`);
+      });
+    }
+    if (!basel && !table.games.length && !knockout.length) {
       list.slice(0, 5).forEach((f) => {
         let state = "pending";
         let line = "Scheduled";
@@ -3054,7 +3381,7 @@
       $("tournamentJersey").innerHTML = "";
       return;
     }
-    const label = gated.stage === "league" ? "season" : "tournament";
+    const label = gated.stage === "league" || (gated.stage === "basel" && gated.comp === "Basel League") ? "season" : "tournament";
     $("tournamentJersey").innerHTML =
       `<span class="jersey-mini" style="--jersey:${kit.primary};--jersey-trim:${kit.secondary}"><i></i></span>` +
       `<div><b>${escapeHtml(kit.name)}</b><small>${owned ? "Owned — your squad wears it for every " + escapeHtml(eventName) + " match." : "Required for this " + label + " · " + fmtMoney(kit.price)}</small></div>` +

@@ -29,12 +29,12 @@ window.PK_DATA = {
   competitionCycle: [
     { type: "friendlies", count: 4 },
     { type: "apex", name: "Apex Cup", group: 3, rounds: ["Quarter-final", "Semi-final", "Final"] },
-    { type: "league", name: "Basel League", count: 5 },
+    { type: "league", name: "Basel League", count: 6, basel: true, clubs: ["FC Chicken Wings", "Dragonwolves FC", "Bears FC"] },
     { type: "apex", name: "Apex Cup", group: 3, rounds: ["Quarter-final", "Semi-final", "Final"] },
     { type: "friendlies", count: 4 },
-    { type: "tournament", name: "Basel Tournament", rounds: ["Quarter-final", "Semi-final", "Final"] },
+    { type: "tournament", name: "Basel Tournament", rounds: ["Final"], basel: true, clubs: ["FC Chicken Wings", "Dragonwolves FC", "Bears FC"] },
     { type: "friendlies", count: 4 },
-    { type: "league", name: "Basel League", count: 5 },
+    { type: "league", name: "Basel League", count: 6, basel: true, clubs: ["FC Chicken Wings", "Dragonwolves FC", "Bears FC"] },
     { type: "friendlies", count: 4 },
     { type: "apex", name: "Apex Cup", group: 3, rounds: ["Quarter-final", "Semi-final", "Final"] }
   ],

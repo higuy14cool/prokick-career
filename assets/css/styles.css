@@ -221,6 +221,44 @@ footer{text-align:center;color:#6d8f79;font-size:11px;padding:25px 10px 44px;lin
 .trophy-list{display:flex;flex-wrap:wrap;gap:6px}
 .trophy{font-size:11px;letter-spacing:.5px;color:var(--gold);border:1px solid #facc1540;background:#facc1510;padding:6px 10px;border-radius:20px}
 .trophy.empty{color:var(--muted);border-color:var(--line);background:#091a11;letter-spacing:0}
+.honour-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.honour-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#0b2016;min-width:0}
+.honour-card .honour-icon{font-size:23px;line-height:1;flex:none}
+.honour-card .honour-text{display:flex;flex-direction:column;min-width:0}
+.honour-card b{font-size:12px;letter-spacing:.6px;text-transform:uppercase}
+.honour-card small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.honour-card.place-1{border-color:#facc1566;background:#facc1510}
+.honour-card.place-1 b{color:var(--gold)}
+.honour-card.place-2{border-color:#cbd5e155;background:#cbd5e10c}
+.honour-card.place-2 b{color:#cbd5e1}
+.honour-card.place-3{border-color:#c2865455;background:#c286540c}
+.honour-card.place-3 b{color:#d9a06a}
+.honour-card.compact{padding:7px 9px;gap:7px;border-radius:20px;max-width:100%}
+.honour-card.compact .honour-icon{font-size:15px}
+.honour-card.compact b,.honour-card.compact small{white-space:nowrap}
+.honour-card.compact b{font-size:10px}
+.honour-card.compact small{font-size:9.5px}
+.locker-top{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:16px}
+.locker-counts{display:flex;gap:22px;flex-wrap:wrap}
+.locker-counts div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.locker-counts strong{font-size:22px;color:var(--gold)}
+.locker-counts span{font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted)}
+.locker-items{display:grid;gap:8px;margin-top:14px}
+.locker-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#0d2017;min-width:0}
+.locker-item .jersey-mini{flex:none}
+.locker-item div{min-width:0;display:flex;flex-direction:column}
+.locker-item b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.locker-item small{font-size:10.5px;color:var(--muted)}
+.locker-item .tag{margin-left:auto;flex:none}
+.locker-thumb{width:52px;height:34px;object-fit:cover;border-radius:6px;flex:none;border:1px solid var(--line)}
+.basel-standings{grid-column:1/-1;width:100%;border:1px solid var(--line);border-radius:12px;background:#0b2016;padding:8px 10px;overflow-x:auto}
+.basel-row{display:grid;grid-template-columns:26px minmax(0,1fr) repeat(8,26px);gap:4px;align-items:center;padding:5px 2px;font-size:11px;border-bottom:1px solid #0d2b1d;min-width:330px}
+.basel-row:last-child{border-bottom:0}
+.basel-row.head{color:var(--muted);font-size:9px;letter-spacing:1.2px;text-transform:uppercase}
+.basel-row .basel-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.basel-row.you{background:#facc150d;border-radius:7px;color:var(--gold)}
+.basel-row.top .basel-place{color:#8de2a8}
+.basel-row .basel-pts{font-weight:800;color:var(--gold)}
 .link-btn{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px}
 .link-btn:hover{color:var(--red)}
 .account-delete-line{text-align:center;margin:14px 0 0}

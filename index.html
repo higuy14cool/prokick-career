@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ProKick">
-<link rel="stylesheet" href="assets/css/styles.css?v=12">
+<link rel="stylesheet" href="assets/css/styles.css?v=13">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -184,11 +184,12 @@
           <div class="stat"><strong id="apps">0</strong><span id="statAppsLabel">Appearances</span></div>
           <div class="stat"><strong id="goals">0</strong><span id="statGoalsLabel">Goals</span></div>
           <div class="stat"><strong id="assists">0</strong><span id="statAssistsLabel">Assists</span></div>
-          <div class="stat"><strong id="trophies">0</strong><span id="statTrophiesLabel">Trophies</span></div>
+          <div class="stat"><strong id="trophies">0</strong><span id="statTrophiesLabel">Honours</span></div>
         </div>
         <div class="wallet-strip">
           <div><span>Club funds</span><strong id="walletBalance">£0</strong><small id="lastEarnings">No match earnings yet</small></div>
           <div><span>Home ground</span><b id="currentStadium">Community Ground</b><small id="currentStadiumMeta">Day · 4,000</small></div>
+          <button class="btn btn-secondary" type="button" id="lockerBtn">LOCKER ROOM →</button>
           <button class="btn btn-secondary" type="button" id="shopBtn">SHOP &amp; DESIGNS →</button>
         </div>
         <div class="trophy-cabinet">
@@ -216,6 +217,7 @@
         <p class="manager-note" id="managerNote">Sign your contract and the gaffer will have a word.</p>
         <div class="card-actions">
           <button class="btn btn-secondary" type="button" id="howToBtn">How to play</button>
+          <button class="btn btn-secondary" type="button" id="lockerBtn2">Locker room</button>
           <button class="btn btn-secondary" type="button" id="shopBtn2">Club shop</button>
           <button class="btn btn-danger-ghost" type="button" id="resetCareerBtn">RETIRE</button>
           <button class="btn btn-danger-ghost" type="button" id="deleteAccountBtn">Delete account</button>
@@ -238,6 +240,47 @@
       <div class="panel card span-2">
         <div class="card-head"><h3>Fixtures &amp; results</h3><span class="tag" id="fixtureTag">League · 0/4</span></div>
         <div class="schedule" id="schedule"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LOCKER ROOM ============ -->
+  <section id="view-locker" class="view hidden">
+    <div class="apphead">
+      <div>
+        <p class="eyebrow">Your saved club</p>
+        <h2>Locker room</h2>
+        <p class="sub" id="lockerSub">Everything you have bought and every honour you have won, in one place.</p>
+      </div>
+      <button class="btn btn-secondary" id="lockerBackBtn" type="button">← CAREER HUB</button>
+    </div>
+
+    <div class="locker-top panel card">
+      <div><p class="eyebrow">Available funds</p><strong class="shop-balance" id="lockerBalance">£0</strong><p class="muted-text" id="lockerMeta">Career savings</p></div>
+      <div class="locker-counts">
+        <div><strong id="lockerTrophyCount">0</strong><span>Trophies</span></div>
+        <div><strong id="lockerMedalCount">0</strong><span>Medals</span></div>
+        <div><strong id="lockerItemCount">0</strong><span>Items owned</span></div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="panel card span-2">
+        <div class="card-head"><h3>Honours cabinet</h3><span class="tag" id="lockerHonoursTag">0 honours</span></div>
+        <p class="muted-text">First place is a trophy. Second and third place are medals. The competition you won it in is written underneath.</p>
+        <div class="honour-list" id="lockerHonours"></div>
+      </div>
+
+      <div class="panel card">
+        <div class="card-head"><h3>Wardrobe</h3><span class="tag" id="lockerWardrobeTag">0 items</span></div>
+        <p class="muted-text">Touchline outfits you have unlocked or bought.</p>
+        <div class="locker-items" id="lockerWardrobe"></div>
+      </div>
+
+      <div class="panel card">
+        <div class="card-head"><h3>Kits &amp; stadiums</h3><span class="tag" id="lockerKitsTag">0 items</span></div>
+        <p class="muted-text">Your team kit, every tournament jersey you have bought, and your home grounds.</p>
+        <div class="locker-items" id="lockerKits"></div>
       </div>
     </div>
   </section>
@@ -506,7 +549,7 @@
 </div>
 
 <script src="assets/vendor/three.min.js"></script>
-<script src="assets/js/data.js?v=12"></script>
-<script src="assets/js/app.js?v=12"></script>
+<script src="assets/js/data.js?v=13"></script>
+<script src="assets/js/app.js?v=13"></script>
 </body>
 </html>
