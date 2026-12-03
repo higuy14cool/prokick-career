@@ -93,11 +93,11 @@ window.PK_DATA = {
     ]
   },
   stadiums: [
-    { id: "community", name: "Community Ground", tier: "Sunday league", time: "Day", crowd: "Small crowd", capacity: "4,000", price: 0, blurb: "A tight local ground with a few hundred die-hards on the rail." },
-    { id: "riverside", name: "Riverside Park", tier: "Golden-hour derby", time: "Day", crowd: "Lively", capacity: "18,000", price: 1500, blurb: "Open stands, a low sun and a noisy home end by the water." },
-    { id: "apex", name: "Apex Arena", tier: "Floodlit fortress", time: "Night", crowd: "Packed", capacity: "62,000", price: 4000, blurb: "A towering wall of noise under the brightest floodlights in the league." },
-    { id: "harbor", name: "Harbor Dome", tier: "Indoor cauldron", time: "Night", crowd: "Roaring", capacity: "38,000", price: 8000, blurb: "A closed roof traps every chant. Teal lights, slick pitch, no escape." },
-    { id: "sunset", name: "Sunset Bowl", tier: "Desert classic", time: "Day", crowd: "Sell-out", capacity: "80,000", price: 14000, blurb: "A vast golden bowl baked by the sun and filled to the rafters." }
+    { id: "community", name: "Community Ground", tier: "Sunday league", time: "Day", crowd: "Small crowd", capacity: "4,000", price: 0, shape: "Straight open ground", blurb: "A tight local ground with a few hundred die-hards on the rail." },
+    { id: "riverside", name: "Riverside Park", tier: "Golden-hour derby", time: "Day", crowd: "Lively", capacity: "18,000", price: 1500, shape: "Open main stand", blurb: "Open stands, a low sun and a noisy home end by the water." },
+    { id: "apex", name: "Apex Arena", tier: "Floodlit fortress", time: "Night", crowd: "Packed", capacity: "62,000", price: 4000, shape: "Towering straight bowl", blurb: "A towering wall of noise under the brightest floodlights in the league." },
+    { id: "harbor", name: "Harbor Dome", tier: "Indoor cauldron", time: "Night", crowd: "Roaring", capacity: "38,000", price: 8000, shape: "Diagonal corner bowl", blurb: "A closed roof traps every chant. Teal lights, slick pitch, no escape." },
+    { id: "sunset", name: "Sunset Bowl", tier: "Desert classic", time: "Day", crowd: "Sell-out", capacity: "80,000", price: 14000, shape: "Double-decker oval", blurb: "A vast golden bowl baked by the sun and filled to the rafters." }
   ],
   outfits: [
     { id: "club-suit", name: "Club Suit", price: 0, style: "suit", jacket: "#1f3552", shirt: "#f4f8ff", trousers: "#0d1726" },

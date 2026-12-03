@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ProKick">
-<link rel="stylesheet" href="assets/css/styles.css?v=10">
+<link rel="stylesheet" href="assets/css/styles.css?v=11">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -344,33 +344,82 @@
   <!-- ============ MATCH ============ -->
   <section id="view-game" class="view hidden game-view">
     <div class="match-shell" id="matchShell">
-      <div class="match-hud">
-        <div class="hud-team home">
-          <img id="gameHomeLogo" src="icons/favicon.svg" alt="">
-          <div><small id="homeTag">HOME</small><b id="homeTeam">Your Club</b><span><i id="homePossessionBar"></i></span></div>
+      <div class="match-broadcast">
+        <aside class="match-date-card">
+          <div class="date-kicker"><i></i><span id="matchStatusKicker">MATCH · LOOSE BALL</span></div>
+          <span class="date-comp" id="matchComp">PROKICK · 11-A-SIDE</span>
+          <strong>Kick off.<br>Make history.</strong>
+          <div class="date-line"><b id="matchDate">03 DEC</b><span id="matchKickoff">20:00</span></div>
+        </aside>
+
+        <div class="match-scoreboard">
+          <span class="live-ribbon">PROKICK · LIVE</span>
+          <div class="scoreboard-row">
+            <div class="score-team home">
+              <img id="gameHomeLogo" src="icons/favicon.svg" alt="">
+              <div><small id="homeTag">HOME</small><b id="homeTeam">Your Club</b></div>
+            </div>
+            <div class="score-digits">
+              <b id="homeScore">0</b><i>:</i><b id="awayScore">0</b>
+            </div>
+            <div class="score-team away">
+              <div><small id="awayTag">AWAY</small><b id="awayTeam">Opponents</b></div>
+              <img id="gameAwayLogo" src="icons/favicon.svg" alt="">
+            </div>
+          </div>
+          <div class="scoreboard-foot">
+            <span id="matchClock">00:00</span>
+            <span id="matchStageLabel">FRIENDLY</span>
+            <span id="matchMinute">1'</span>
+          </div>
+          <div class="possession-strip"><i id="homePossessionBar"></i><i id="awayPossessionBar"></i></div>
         </div>
-        <div class="hud-score">
-          <small id="matchComp">PROKICK · 11-A-SIDE</small>
-          <strong><em id="homeScore">0</em><span>–</span><em id="awayScore">0</em></strong>
-          <span id="matchClock">00:00</span>
-          <small id="matchStageLabel">FRIENDLY</small>
+
+        <div class="broadcast-actions">
+          <button class="hud-btn" id="pauseBtn" type="button">❚❚ PAUSE</button>
+          <button class="hud-btn hud-btn-danger" id="endMatchBtn" type="button">■ END GAME</button>
+          <button class="hud-btn" id="fullScreenBtn" type="button">⛶ FULL SCREEN</button>
         </div>
-        <div class="hud-team away">
-          <div><small id="awayTag">AWAY</small><b id="awayTeam">Opponents</b><span><i id="awayPossessionBar"></i></span></div>
-          <img id="gameAwayLogo" src="icons/favicon.svg" alt="">
-        </div>
-      </div>
-      <div class="match-status-row">
-        <button class="hud-btn" id="pauseBtn" type="button">⏸ PAUSE</button>
-        <span id="matchMinute">1'</span>
-        <button class="hud-btn" id="endMatchBtn" type="button">END GAME</button>
-        <button class="hud-btn" id="fullScreenBtn" type="button">⛶ FULL SCREEN</button>
       </div>
 
       <div class="stage-wrap" id="stageWrap">
         <canvas id="matchCanvas" aria-label="Live 3D football match"></canvas>
         <div class="stage-vignette" aria-hidden="true"></div>
         <div class="goal-banner" id="goalBanner" aria-live="assertive"><small>GOAL!</small><b id="goalScorer">Your striker</b></div>
+        <div class="goal-celebration hidden" id="goalCelebration" aria-live="assertive">
+          <div class="celebration-confetti" aria-hidden="true"></div>
+          <div class="celebration-panel">
+            <span class="celebration-kicker" id="celebrationKicker">PROKICK · GOAL OF THE MATCH</span>
+            <b class="celebration-goal">GOAL!</b>
+            <div class="celebration-score" id="celebrationScore">1 – 0</div>
+            <h3 id="celebrationScorer">Your striker</h3>
+            <p id="celebrationText">The net ripples and the home end erupts.</p>
+            <button class="celebration-skip" id="skipCelebration" type="button">SKIP CELEBRATION →</button>
+          </div>
+        </div>
+        <div class="penalty-overlay hidden" id="penaltyOverlay">
+          <div class="penalty-board">
+            <div class="penalty-head">
+              <span>PENALTY SHOOTOUT</span>
+              <b id="penaltyRound">ROUND 1 · 0 – 0</b>
+            </div>
+            <div class="penalty-scoreline">
+              <span id="penHomeTag">HOME</span>
+              <b id="penHomePens">0</b><i>–</i><b id="penAwayPens">0</b>
+              <span id="penAwayTag">AWAY</span>
+            </div>
+            <div class="penalty-goal" id="penaltyGoal" role="group" aria-label="Penalty shootout goal">
+              <button type="button" class="pen-zone pen-left" data-penalty-zone="left"><span>↖</span>LEFT</button>
+              <button type="button" class="pen-zone pen-center" data-penalty-zone="center"><span>↑</span>CENTER</button>
+              <button type="button" class="pen-zone pen-right" data-penalty-zone="right"><span>↗</span>RIGHT</button>
+              <div class="pen-goal-line" aria-hidden="true"></div>
+              <div class="pen-keeper" id="penaltyKeeper" aria-hidden="true">🧤</div>
+              <div class="pen-ball" id="penaltyBall" aria-hidden="true">⚽</div>
+            </div>
+            <p class="penalty-hint" id="penaltyHint">CLICK / TAP THE GOAL TO AIM</p>
+            <div class="penalty-dots" id="penaltyDots" aria-hidden="true"></div>
+          </div>
+        </div>
         <div class="paused-card hidden" id="pauseOverlay">
           <h3>PAUSED</h3>
           <p>Pause the match to get your breath back.</p>
@@ -390,6 +439,10 @@
               <div class="joy-knob" id="stickKnob"></div>
             </div>
             <div class="joystick-caption">DRAG TO MOVE</div>
+            <div class="gamepad-extras">
+              <button type="button" class="extra-btn switch" data-touch="switch" aria-label="Switch player">⇄ SWITCH PLAYER</button>
+              <button type="button" class="extra-btn chip" data-touch="chip" aria-label="Chip shot">⬆ CHIP</button>
+            </div>
           </div>
           <div class="action-pad">
             <button type="button" class="action-btn action-tackle" data-touch="tackle" aria-label="Tackle"><span class="action-icon">⚡</span><span>TACKLE</span></button>
@@ -453,7 +506,7 @@
 </div>
 
 <script src="assets/vendor/three.min.js"></script>
-<script src="assets/js/data.js?v=10"></script>
-<script src="assets/js/app.js?v=10"></script>
+<script src="assets/js/data.js?v=11"></script>
+<script src="assets/js/app.js?v=11"></script>
 </body>
 </html>

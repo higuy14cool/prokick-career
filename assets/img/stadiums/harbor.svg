@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#062128"/><stop offset="1" stop-color="#0c3a42"/></linearGradient>
+<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c9d72"/><stop offset="1" stop-color="#083f33"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#67e8f9" stop-opacity=".9"/><stop offset="1" stop-color="#67e8f9" stop-opacity="0"/></radialGradient>
+<linearGradient id="stand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12333c"/><stop offset="1" stop-color="#050b08"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b222a"/><stop offset="1" stop-color="#050b08"/></linearGradient>
+<pattern id="harborCrowd" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#0b1d22"/><circle cx="4" cy="1" r="1.05" fill="#67e8f9" opacity="0.74"/><circle cx="7" cy="1" r="1.05" fill="#67e8f9" opacity="0.84"/><circle cx="10" cy="1" r="1.05" fill="#2dd4bf" opacity="0.81"/><circle cx="13" cy="1" r="1.05" fill="#facc15" opacity="0.80"/><circle cx="16" cy="1" r="1.05" fill="#2dd4bf" opacity="0.64"/><circle cx="1" cy="4" r="1.05" fill="#facc15" opacity="0.70"/><circle cx="4" cy="4" r="1.05" fill="#cffafe" opacity="0.76"/><circle cx="7" cy="4" r="1.05" fill="#facc15" opacity="0.75"/><circle cx="10" cy="4" r="1.05" fill="#2dd4bf" opacity="0.92"/><circle cx="13" cy="4" r="1.05" fill="#2dd4bf" opacity="0.68"/><circle cx="1" cy="7" r="1.05" fill="#f0fdfa" opacity="0.56"/><circle cx="4" cy="7" r="1.05" fill="#facc15" opacity="0.93"/><circle cx="7" cy="7" r="1.05" fill="#f0fdfa" opacity="0.67"/><circle cx="10" cy="7" r="1.05" fill="#facc15" opacity="0.90"/><circle cx="13" cy="7" r="1.05" fill="#67e8f9" opacity="0.65"/><circle cx="7" cy="10" r="1.05" fill="#67e8f9" opacity="0.73"/><circle cx="10" cy="10" r="1.05" fill="#cffafe" opacity="0.94"/><circle cx="13" cy="10" r="1.05" fill="#67e8f9" opacity="0.91"/><circle cx="16" cy="10" r="1.05" fill="#f0fdfa" opacity="0.62"/><circle cx="1" cy="13" r="1.05" fill="#facc15" opacity="0.58"/><circle cx="4" cy="13" r="1.05" fill="#2dd4bf" opacity="0.71"/><circle cx="7" cy="13" r="1.05" fill="#67e8f9" opacity="0.89"/><circle cx="10" cy="13" r="1.05" fill="#67e8f9" opacity="0.55"/><circle cx="13" cy="13" r="1.05" fill="#cffafe" opacity="0.86"/><circle cx="16" cy="13" r="1.05" fill="#facc15" opacity="0.56"/><circle cx="1" cy="16" r="1.05" fill="#facc15" opacity="0.82"/><circle cx="4" cy="16" r="1.05" fill="#f0fdfa" opacity="0.74"/><circle cx="10" cy="16" r="1.05" fill="#67e8f9" opacity="0.81"/><circle cx="13" cy="16" r="1.05" fill="#cffafe" opacity="0.65"/></pattern>
+</defs>
+<rect width="480" height="300" fill="url(#sky)"/>
+<ellipse cx="240" cy="168" rx="290" ry="150" fill="url(#glow)"/>
+<rect y="208" width="480" height="92" fill="url(#grass)"/>
+<path d="M-40 300 L50 208 H430 L520 300Z" fill="url(#grass)"/>
+<path d="M-40 300 L50 210 H430 L520 300Z" fill="#ffffff" opacity=".05"/>
+<g fill="none" stroke="#67e8f9" stroke-opacity=".25"><path d="M0 72 Q240 4 480 72"/><path d="M0 92 Q240 30 480 92"/><path d="M22 210 L62 24 M458 210 L418 24"/></g><g fill="#67e8f9" opacity=".32"><path d="M0 74 L480 74 L480 210 L0 210Z" opacity=".05"/></g><g stroke="#a5f3fc" stroke-opacity=".5" stroke-width="2"><path d="M12 42 H468"/><circle cx="70" cy="42" r="3" fill="#fefce8"/><circle cx="410" cy="42" r="3" fill="#fefce8"/></g>
+<g><!-- main stand -->
+<path d="M34 213 L76 96 H408 L448 213Z" fill="url(#stand)"/>
+<path d="M54 204 L90 107 H394 L430 204Z" fill="url(#harborCrowd)" opacity=".92"/>
+<path d="M54 204 L90 107 H394 L430 204Z" fill="none" stroke="#ffffff" stroke-opacity=".18"/>
+<path d="M98 167 H386 M90 185 H394 M78 204 H406" stroke="#06110b" stroke-width="4" opacity=".65"/>
+<path d="M60 105 H425 L435 90 H50Z" fill="url(#roof)"/>
+<path d="M50 90 H435" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+</g>
+<g><!-- pitch markings -->
+<path d="M88 212 H392 L480 300 H0Z" fill="url(#grass)" opacity=".42"/>
+<g fill="none" stroke="#eafff0" stroke-opacity=".75" stroke-width="2">
+<path d="M84 218 H396 L472 292 H8Z"/>
+<path d="M240 218 V292"/>
+<ellipse cx="240" cy="252" rx="48" ry="15"/>
+<path d="M164 218 H316 V236 H164Z"/>
+<path d="M168 292 H312 V276 H168Z"/>
+</g>
+</g>
+<circle cx="240" cy="252" r="3" fill="#fff"/>
+<g fill="#f8fafc" opacity=".92">
+<circle cx="200" cy="246" r="3.2"/><circle cx="292" cy="269" r="3.2"/><circle cx="252" cy="255" r="3.2"/><circle cx="331" cy="246" r="3.2"/><circle cx="149" cy="262" r="3.2"/>
+</g>
+<circle cx="247" cy="252" r="4.4" fill="#fff" stroke="#0b1b10" stroke-opacity=".35"/>
+</svg>

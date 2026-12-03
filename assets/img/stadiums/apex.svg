@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03111c"/><stop offset="1" stop-color="#0a2436"/></linearGradient>
+<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e9a57"/><stop offset="1" stop-color="#0a3d22"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#dbeafe" stop-opacity=".9"/><stop offset="1" stop-color="#dbeafe" stop-opacity="0"/></radialGradient>
+<linearGradient id="stand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17242e"/><stop offset="1" stop-color="#050b08"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111c25"/><stop offset="1" stop-color="#050b08"/></linearGradient>
+<pattern id="apexCrowd" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#0d1620"/><circle cx="1" cy="1" r="1.05" fill="#38bdf8" opacity="0.80"/><circle cx="4" cy="1" r="1.05" fill="#e5e7eb" opacity="0.76"/><circle cx="7" cy="1" r="1.05" fill="#facc15" opacity="0.57"/><circle cx="10" cy="1" r="1.05" fill="#e5e7eb" opacity="0.58"/><circle cx="13" cy="1" r="1.05" fill="#e5e7eb" opacity="0.88"/><circle cx="1" cy="4" r="1.05" fill="#e0f2fe" opacity="0.75"/><circle cx="4" cy="4" r="1.05" fill="#38bdf8" opacity="0.90"/><circle cx="7" cy="4" r="1.05" fill="#f87171" opacity="0.75"/><circle cx="10" cy="4" r="1.05" fill="#facc15" opacity="0.78"/><circle cx="13" cy="4" r="1.05" fill="#38bdf8" opacity="0.88"/><circle cx="1" cy="7" r="1.05" fill="#f87171" opacity="0.87"/><circle cx="4" cy="7" r="1.05" fill="#f87171" opacity="0.86"/><circle cx="10" cy="7" r="1.05" fill="#e0f2fe" opacity="0.59"/><circle cx="13" cy="7" r="1.05" fill="#e5e7eb" opacity="0.71"/><circle cx="1" cy="10" r="1.05" fill="#e5e7eb" opacity="0.91"/><circle cx="4" cy="10" r="1.05" fill="#38bdf8" opacity="0.77"/><circle cx="7" cy="10" r="1.05" fill="#f87171" opacity="0.91"/><circle cx="1" cy="13" r="1.05" fill="#e5e7eb" opacity="0.87"/><circle cx="4" cy="13" r="1.05" fill="#e5e7eb" opacity="0.88"/><circle cx="10" cy="13" r="1.05" fill="#e0f2fe" opacity="0.77"/></pattern>
+</defs>
+<rect width="480" height="300" fill="url(#sky)"/>
+<ellipse cx="240" cy="168" rx="290" ry="150" fill="url(#glow)"/>
+<rect y="208" width="480" height="92" fill="url(#grass)"/>
+<path d="M-40 300 L50 208 H430 L520 300Z" fill="url(#grass)"/>
+<path d="M-40 300 L50 210 H430 L520 300Z" fill="#ffffff" opacity=".05"/>
+<g opacity=".9"><path d="M16 208 L54 50 H132 L96 208Z" fill="#dbeafe" opacity=".09"/><path d="M464 208 L426 50 H348 L384 208Z" fill="#dbeafe" opacity=".09"/><g fill="#f8fafc"><rect x="45" y="34" width="6" height="34"/><rect x="428" y="34" width="6" height="34"/><rect x="36" y="30" width="24" height="9" rx="2"/><rect x="419" y="30" width="24" height="9" rx="2"/></g></g><g fill="#dbeafe"><circle cx="48" cy="22" r="2"/><circle cx="432" cy="22" r="2"/></g>
+<g><!-- main stand -->
+<path d="M34 213 L76 96 H408 L448 213Z" fill="url(#stand)"/>
+<path d="M54 204 L90 107 H394 L430 204Z" fill="url(#apexCrowd)" opacity=".92"/>
+<path d="M54 204 L90 107 H394 L430 204Z" fill="none" stroke="#ffffff" stroke-opacity=".18"/>
+<path d="M98 167 H386 M90 185 H394 M78 204 H406" stroke="#06110b" stroke-width="4" opacity=".65"/>
+<path d="M60 105 H425 L435 90 H50Z" fill="url(#roof)"/>
+<path d="M50 90 H435" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+</g>
+<g><!-- pitch markings -->
+<path d="M88 212 H392 L480 300 H0Z" fill="url(#grass)" opacity=".42"/>
+<g fill="none" stroke="#eafff0" stroke-opacity=".75" stroke-width="2">
+<path d="M84 218 H396 L472 292 H8Z"/>
+<path d="M240 218 V292"/>
+<ellipse cx="240" cy="252" rx="48" ry="15"/>
+<path d="M164 218 H316 V236 H164Z"/>
+<path d="M168 292 H312 V276 H168Z"/>
+</g>
+</g>
+<circle cx="240" cy="252" r="3" fill="#fff"/>
+<g fill="#f8fafc" opacity=".92">
+<circle cx="200" cy="246" r="3.2"/><circle cx="292" cy="269" r="3.2"/><circle cx="252" cy="255" r="3.2"/><circle cx="331" cy="246" r="3.2"/><circle cx="149" cy="262" r="3.2"/>
+</g>
+<circle cx="247" cy="252" r="4.4" fill="#fff" stroke="#0b1b10" stroke-opacity=".35"/>
+</svg>

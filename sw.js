@@ -1,11 +1,11 @@
 /* ProKick Career service worker — offline app shell */
-const CACHE = "prokick-v10";
+const CACHE = "prokick-v11";
 const ASSETS = [
   "./",
   "./index.html",
-  "./assets/css/styles.css?v=10",
-  "./assets/js/data.js?v=10",
-  "./assets/js/app.js?v=10",
+  "./assets/css/styles.css?v=11",
+  "./assets/js/data.js?v=11",
+  "./assets/js/app.js?v=11",
   "./assets/vendor/three.min.js",
   "./assets/img/hero-stadium.jpg",
   "./assets/img/teams/fc-chicken-wings.svg",
@@ -26,6 +26,11 @@ const ASSETS = [
   "./assets/img/teams/golden-bay.svg",
   "./assets/img/teams/coastline-united.svg",
   "./assets/img/teams/redstone-city.svg",
+  "./assets/img/stadiums/community.svg",
+  "./assets/img/stadiums/riverside.svg",
+  "./assets/img/stadiums/apex.svg",
+  "./assets/img/stadiums/harbor.svg",
+  "./assets/img/stadiums/sunset.svg",
   "./manifest.webmanifest",
   "./icons/favicon.svg",
   "./icons/icon-192.png",

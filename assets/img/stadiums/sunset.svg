@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e47b35"/><stop offset="1" stop-color="#f8d58b"/></linearGradient>
+<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c9e56"/><stop offset="1" stop-color="#1b5a2c"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fff1b8" stop-opacity=".9"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></radialGradient>
+<linearGradient id="stand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a341c"/><stop offset="1" stop-color="#050b08"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a4a26"/><stop offset="1" stop-color="#050b08"/></linearGradient>
+<pattern id="sunsetCrowd" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#2a1c0b"/><circle cx="1" cy="1" r="1.05" fill="#fef3c7" opacity="0.68"/><circle cx="7" cy="1" r="1.05" fill="#fef3c7" opacity="0.66"/><circle cx="10" cy="1" r="1.05" fill="#facc15" opacity="0.67"/><circle cx="13" cy="1" r="1.05" fill="#fb923c" opacity="0.85"/><circle cx="4" cy="4" r="1.05" fill="#fef3c7" opacity="0.63"/><circle cx="7" cy="4" r="1.05" fill="#fff7d6" opacity="0.61"/><circle cx="13" cy="4" r="1.05" fill="#facc15" opacity="0.78"/><circle cx="1" cy="7" r="1.05" fill="#fb923c" opacity="0.87"/><circle cx="7" cy="7" r="1.05" fill="#facc15" opacity="0.77"/><circle cx="10" cy="7" r="1.05" fill="#fff7d6" opacity="0.66"/><circle cx="13" cy="7" r="1.05" fill="#facc15" opacity="0.87"/><circle cx="4" cy="10" r="1.05" fill="#facc15" opacity="0.88"/><circle cx="7" cy="10" r="1.05" fill="#fb923c" opacity="0.73"/><circle cx="10" cy="10" r="1.05" fill="#facc15" opacity="0.71"/><circle cx="13" cy="10" r="1.05" fill="#fef3c7" opacity="0.80"/><circle cx="4" cy="13" r="1.05" fill="#facc15" opacity="0.94"/><circle cx="7" cy="13" r="1.05" fill="#fb923c" opacity="0.59"/><circle cx="13" cy="13" r="1.05" fill="#fff7d6" opacity="0.66"/></pattern>
+</defs>
+<rect width="480" height="300" fill="url(#sky)"/>
+<ellipse cx="240" cy="168" rx="290" ry="150" fill="url(#glow)"/>
+<rect y="208" width="480" height="92" fill="url(#grass)"/>
+<path d="M-40 300 L50 208 H430 L520 300Z" fill="url(#grass)"/>
+<path d="M-40 300 L50 210 H430 L520 300Z" fill="#ffffff" opacity=".05"/>
+<g><circle cx="240" cy="96" r="52" fill="#fff4bd" opacity=".7"/><circle cx="240" cy="96" r="82" fill="#fff4bd" opacity=".15"/><path d="M0 210 H480" stroke="#facc15" stroke-opacity=".5"/><g fill="none" stroke="#ffe9b0" stroke-opacity=".25"><path d="M0 68 Q240 0 480 68"/><path d="M0 84 Q240 24 480 84"/></g></g>
+<g><!-- main stand -->
+<path d="M34 213 L76 96 H408 L448 213Z" fill="url(#stand)"/>
+<path d="M54 204 L90 107 H394 L430 204Z" fill="url(#sunsetCrowd)" opacity=".92"/>
+<path d="M54 204 L90 107 H394 L430 204Z" fill="none" stroke="#ffffff" stroke-opacity=".18"/>
+<path d="M98 167 H386 M90 185 H394 M78 204 H406" stroke="#06110b" stroke-width="4" opacity=".65"/>
+<path d="M60 105 H425 L435 90 H50Z" fill="url(#roof)"/>
+<path d="M50 90 H435" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+</g>
+<g><!-- pitch markings -->
+<path d="M88 212 H392 L480 300 H0Z" fill="url(#grass)" opacity=".42"/>
+<g fill="none" stroke="#eafff0" stroke-opacity=".75" stroke-width="2">
+<path d="M84 218 H396 L472 292 H8Z"/>
+<path d="M240 218 V292"/>
+<ellipse cx="240" cy="252" rx="48" ry="15"/>
+<path d="M164 218 H316 V236 H164Z"/>
+<path d="M168 292 H312 V276 H168Z"/>
+</g>
+</g>
+<circle cx="240" cy="252" r="3" fill="#fff"/>
+<g fill="#f8fafc" opacity=".92">
+<circle cx="200" cy="246" r="3.2"/><circle cx="292" cy="269" r="3.2"/><circle cx="252" cy="255" r="3.2"/><circle cx="331" cy="246" r="3.2"/><circle cx="149" cy="262" r="3.2"/>
+</g>
+<circle cx="247" cy="252" r="4.4" fill="#fff" stroke="#0b1b10" stroke-opacity=".35"/>
+</svg>

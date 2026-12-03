@@ -1210,9 +1210,10 @@
 
   function stadiumThumb(s) {
     return (
-      `<div class="stadium-thumb st-${s.id}" aria-hidden="true">` +
-      `<span class="sky"></span><span class="stand stand-back"></span><span class="crowd"></span>` +
-      `<span class="stands side"></span><span class="flood f1"></span><span class="flood f2"></span>` +
+      `<div class="stadium-thumb" aria-hidden="true">` +
+      `<img class="stadium-preview" src="assets/img/stadiums/${s.id}.svg" alt="" loading="lazy" width="480" height="300">` +
+      `<span class="stadium-capacity-tag">${s.capacity}</span>` +
+      `<span class="stadium-preview-tag">${escapeHtml(s.shape)}</span>` +
       `</div>`
     );
   }
@@ -1460,6 +1461,10 @@
     if ($("pauseOverlay")) $("pauseOverlay").classList.add("hidden");
     if ($("subPanel")) $("subPanel").classList.add("hidden");
     if ($("goalBanner")) $("goalBanner").classList.remove("show");
+    if ($("goalCelebration")) $("goalCelebration").classList.add("hidden");
+    if ($("penaltyOverlay")) $("penaltyOverlay").classList.add("hidden");
+    clearPenaltyTimers();
+    penaltyState = null;
   }
 
   function keysBackup() {
@@ -1539,27 +1544,69 @@
     const crowd = crowdTexture();
     const standMat = new THREE.MeshStandardMaterial({ color: night ? "#12261a" : "#24402c", roughness: 0.9 });
     const crowdMat = new THREE.MeshStandardMaterial({ map: crowd, roughness: 0.85, emissive: night ? "#0b1d13" : "#000000", emissiveIntensity: 0.5 });
-    const tiers = [
-      { x: 0, z: 62, w: PITCH_W + 22, h: 15, d: 12, ry: Math.PI },
-      { x: -45, z: 0, w: PITCH_L + 18, h: 13, d: 12, ry: Math.PI / 2 },
-      { x: 45, z: 0, w: PITCH_L + 18, h: 13, d: 12, ry: -Math.PI / 2 }
-    ];
+    const roofMat = new THREE.MeshStandardMaterial({ color: "#0d1f16", roughness: 0.8 });
+    // Every ground gets its own silhouette: a small open ground, a two-stand
+    // park, a steep four-sided bowl, a diagonal arena and a two-tier oval.
+    const id = stadium.id;
+    let tiers;
+    if (id === "community") {
+      tiers = [
+        { x: 0, z: 62, w: PITCH_W + 20, h: 8, d: 10, ry: Math.PI },
+        { x: -47, z: 0, w: PITCH_L, h: 5, d: 8, ry: Math.PI / 2, noRoof: true }
+      ];
+    } else if (id === "riverside") {
+      tiers = [
+        { x: 0, z: 63, w: PITCH_W + 20, h: 11, d: 11, ry: Math.PI },
+        { x: -46, z: 0, w: PITCH_L + 8, h: 9, d: 10, ry: Math.PI / 2 },
+        { x: 46, z: 0, w: PITCH_L + 8, h: 9, d: 10, ry: -Math.PI / 2 }
+      ];
+    } else if (id === "harbor") {
+      tiers = [
+        { x: -34, z: -48, w: 34, h: 17, d: 13, ry: Math.PI / 4 },
+        { x: 34, z: -48, w: 34, h: 17, d: 13, ry: -Math.PI / 4 },
+        { x: -34, z: 48, w: 34, h: 17, d: 13, ry: Math.PI * 0.75 },
+        { x: 34, z: 48, w: 34, h: 17, d: 13, ry: -Math.PI * 0.75 },
+        { x: 0, z: 66, w: PITCH_W + 24, h: 21, d: 12, ry: Math.PI },
+        { x: 0, z: 66, w: PITCH_W + 18, h: 10, d: 9, ry: Math.PI, baseY: 21 }
+      ];
+    } else if (id === "sunset") {
+      tiers = [
+        { x: 0, z: 66, w: PITCH_W + 30, h: 20, d: 15, ry: Math.PI },
+        { x: 0, z: 66, w: PITCH_W + 22, h: 12, d: 12, ry: Math.PI, baseY: 20 },
+        { x: -52, z: 0, w: PITCH_L + 26, h: 18, d: 15, ry: Math.PI / 2 },
+        { x: -52, z: 0, w: PITCH_L + 18, h: 11, d: 12, ry: Math.PI / 2, baseY: 18 },
+        { x: 52, z: 0, w: PITCH_L + 26, h: 18, d: 15, ry: -Math.PI / 2 },
+        { x: 52, z: 0, w: PITCH_L + 18, h: 11, d: 12, ry: -Math.PI / 2, baseY: 18 }
+      ];
+    } else {
+      tiers = [
+        { x: 0, z: 62, w: PITCH_W + 24, h: 18, d: 13, ry: Math.PI },
+        { x: 0, z: 62, w: PITCH_W + 16, h: 9, d: 10, ry: Math.PI, baseY: 18 },
+        { x: -47, z: 0, w: PITCH_L + 18, h: 16, d: 13, ry: Math.PI / 2 },
+        { x: -47, z: 0, w: PITCH_L + 12, h: 8, d: 10, ry: Math.PI / 2, baseY: 16 },
+        { x: 47, z: 0, w: PITCH_L + 18, h: 16, d: 13, ry: -Math.PI / 2 },
+        { x: 47, z: 0, w: PITCH_L + 12, h: 8, d: 10, ry: -Math.PI / 2, baseY: 16 }
+      ];
+    }
     tiers.forEach((t) => {
+      const baseY = t.baseY || 0;
       const base = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), standMat);
-      base.position.set(t.x, t.h / 2, t.z);
+      base.position.set(t.x, baseY + t.h / 2, t.z);
       base.rotation.y = t.ry;
       base.receiveShadow = true;
       group.add(base);
       const face = new THREE.Mesh(new THREE.PlaneGeometry(t.w * 0.94, t.h * 0.62), crowdMat);
-      face.position.set(t.x, t.h * 0.66, t.z + (t.z < 0 ? t.d / 2 + 0.06 : t.z > 0 ? -t.d / 2 - 0.06 : 0));
+      face.position.set(t.x, baseY + t.h * 0.66, t.z + (t.z < 0 ? t.d / 2 + 0.06 : t.z > 0 ? -t.d / 2 - 0.06 : 0));
       face.rotation.y = t.ry === 0 ? 0 : t.ry === Math.PI ? Math.PI : t.ry > 0 ? Math.PI / 2 : -Math.PI / 2;
       if (t.x < 0) face.position.x = t.x + t.d / 2 + 0.06;
       if (t.x > 0) face.position.x = t.x - t.d / 2 - 0.06;
       group.add(face);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(t.w + 3, 0.8, t.d + 4), new THREE.MeshStandardMaterial({ color: "#0d1f16", roughness: 0.8 }));
-      roof.position.set(t.x, t.h + 0.4, t.z);
-      roof.rotation.y = t.ry;
-      group.add(roof);
+      if (!t.noRoof) {
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(t.w + 3, 0.8, t.d + 4), roofMat);
+        roof.position.set(t.x, baseY + t.h + 0.4, t.z);
+        roof.rotation.y = t.ry;
+        group.add(roof);
+      }
     });
 
     // The player's goal end stays open: low crowd instead of a tall stand wall.
@@ -1884,6 +1931,180 @@
     match.bannerTimer = setTimeout(() => el.classList.remove("show"), 1800);
   }
 
+  function hideCelebration() {
+    const overlay = $("goalCelebration");
+    if (overlay) overlay.classList.add("hidden");
+    if (!match) return;
+    clearTimeout(match.celebrationTimer);
+    if (match.celebration) {
+      match.celebration = false;
+      match.restart = Math.max(match.restart, 1.8);
+    }
+  }
+
+  function showCelebration() {
+    if (!match) return;
+    const overlay = $("goalCelebration");
+    if (!overlay) return;
+    const user = loadUser();
+    const scorer = user && user.career ? user.career.player.name : "Your striker";
+    const f = match.fixture;
+    const kicker = f.stage === "friendly" ? "PRE-SEASON · FRIENDLY" : (match.comp + " · " + (f.round || "")).toUpperCase();
+    $("celebrationKicker").textContent = "PROKICK · " + kicker;
+    $("celebrationScore").textContent = match.myGoals + " – " + match.oppGoals;
+    $("celebrationScorer").textContent = scorer;
+    $("celebrationText").textContent = match.home
+      ? "The home end erupts. " + match.homeTeam + " lead the celebration at " + match.stadium + "."
+      : "Silence in the away end. " + scorer + " silences the crowd at " + match.stadium + ".";
+    match.celebration = true;
+    overlay.classList.remove("hidden");
+    clearTimeout(match.celebrationTimer);
+    match.celebrationTimer = setTimeout(hideCelebration, 4200);
+  }
+
+  const PENALTY_DIRS = ["left", "center", "right"];
+  let penaltyState = null;
+  let penaltyTimers = [];
+
+  function penaltyDelay(fn, ms) {
+    penaltyTimers.push(setTimeout(fn, ms));
+  }
+
+  function clearPenaltyTimers() {
+    penaltyTimers.forEach(clearTimeout);
+    penaltyTimers = [];
+  }
+
+  function penaltyWinner() {
+    const ps = penaltyState;
+    if (!ps) return null;
+    const pShots = ps.playerShots.length;
+    const oShots = ps.opponentShots.length;
+    if (pShots >= 5 && oShots >= 5) {
+      // Sudden death: only decided once both teams have taken the same number.
+      return pShots === oShots && ps.player !== ps.opponent ? (ps.player > ps.opponent ? "player" : "opponent") : null;
+    }
+    if (ps.player > ps.opponent + (5 - oShots)) return "player";
+    if (ps.opponent > ps.player + (5 - pShots)) return "opponent";
+    return null;
+  }
+
+  function updatePenaltyHud() {
+    const ps = penaltyState;
+    if (!ps || !match) return;
+    $("penaltyRound").textContent = "ROUND " + ps.round + " · " + ps.player + " – " + ps.opponent;
+    $("penHomeTag").textContent = match.homeTeam;
+    $("penAwayTag").textContent = match.awayTeam;
+    $("penHomePens").textContent = ps.player;
+    $("penAwayPens").textContent = ps.opponent;
+    $("penaltyDots").innerHTML = ps.attempts
+      .map((a) => `<span class="pen-dot ${a.scored ? "scored" : "missed"}" title="${a.team === "player" ? match.homeTeam : match.awayTeam} ${a.scored ? "scored" : "missed"}">${a.scored ? "●" : "×"}</span>`)
+      .join("");
+    if (ps.phase === "finished") {
+      $("penaltyHint").textContent = "SHOOTOUT OVER";
+    } else if (ps.phase === "dive") {
+      $("penaltyHint").textContent = "CLICK / TAP THE GOAL TO DIVE";
+    } else {
+      $("penaltyHint").textContent = "CLICK / TAP ANYWHERE IN THE GOAL TO AIM";
+    }
+  }
+
+  function startPenaltyShootout() {
+    if (!match || match.penaltyStarted) return;
+    match.penaltyStarted = true;
+    match.paused = true;
+    gameActive = false;
+    keysBackup();
+    penaltyState = {
+      round: 1,
+      player: 0,
+      opponent: 0,
+      playerShots: [],
+      opponentShots: [],
+      attempts: [],
+      turn: "player",
+      phase: "aim",
+      busy: false
+    };
+    $("penaltyGoal").classList.remove("kicking", "goal-scored");
+    $("penaltyOverlay").classList.remove("hidden");
+    updatePenaltyHud();
+  }
+
+  function runPenaltyKick(shotDir, diveDir, taker) {
+    const ps = penaltyState;
+    if (!ps || ps.busy) return;
+    ps.busy = true;
+    const scored = shotDir !== diveDir;
+    const goal = $("penaltyGoal");
+    const x = shotDir === "left" ? "24%" : shotDir === "right" ? "76%" : "50%";
+    const keeperX = diveDir === "left" ? "-72px" : diveDir === "right" ? "72px" : "0px";
+    goal.style.setProperty("--pen-x", x);
+    goal.style.setProperty("--dive-x", keeperX);
+    goal.style.setProperty("--dive-r", diveDir === "left" ? "-20deg" : diveDir === "right" ? "20deg" : "0deg");
+    goal.classList.remove("goal-scored");
+    goal.classList.add("kicking");
+    if (scored) goal.classList.add("goal-scored");
+
+    penaltyDelay(() => {
+      if (!penaltyState) return;
+      const team = taker === "player" ? "player" : "opponent";
+      if (team === "player") { ps.playerShots.push(scored); if (scored) ps.player += 1; }
+      else { ps.opponentShots.push(scored); if (scored) ps.opponent += 1; }
+      ps.attempts.push({ team, scored });
+      ps.busy = true;
+      updatePenaltyHud();
+
+      const winner = penaltyWinner();
+      if (winner) {
+        ps.phase = "finished";
+        updatePenaltyHud();
+        penaltyDelay(() => finishPenaltyShootout(winner), 1300);
+        return;
+      }
+
+      penaltyDelay(() => {
+        if (!penaltyState) return;
+        goal.classList.remove("kicking", "goal-scored");
+        ps.busy = false;
+        if (ps.turn === "player") {
+          ps.turn = "opponent";
+          ps.phase = "dive";
+        } else {
+          ps.turn = "player";
+          ps.phase = "aim";
+          ps.round += 1;
+        }
+        updatePenaltyHud();
+      }, 650);
+    }, 850);
+  }
+
+  function takePenalty(zone) {
+    const ps = penaltyState;
+    if (!ps || ps.busy || ps.phase === "finished") return;
+    if (ps.phase === "aim" && ps.turn === "player") {
+      const keeper = PENALTY_DIRS[Math.floor(Math.random() * 3)];
+      runPenaltyKick(zone, keeper, "player");
+    } else if (ps.phase === "dive" && ps.turn === "opponent") {
+      const shot = PENALTY_DIRS[Math.floor(Math.random() * 3)];
+      runPenaltyKick(shot, zone, "opponent");
+    }
+  }
+
+  function finishPenaltyShootout(winner) {
+    if (!match || !penaltyState) return;
+    const result = { player: penaltyState.player, opponent: penaltyState.opponent, winner };
+    clearPenaltyTimers();
+    $("penaltyOverlay").classList.add("hidden");
+    $("penaltyGoal").classList.remove("kicking", "goal-scored");
+    penaltyState = null;
+    match.penaltyDone = true;
+    match.penaltyResult = result;
+    match.paused = false;
+    finishMatch();
+  }
+
   function controlledInput() {
     let x = 0, z = 0;
     if (keys.a || keys.arrowleft) x -= 1;
@@ -2186,6 +2407,7 @@
       match.myGoals += 1;
       match.scores.push({ minute: Math.floor(match.clock / 60) + 1, team: "home" });
       showGoalBanner(match.homeTeam);
+      showCelebration();
       say("GOAL! Your side score at the " + (match.home ? "home" : "away") + " end!");
     } else {
       match.oppGoals += 1;
@@ -2201,6 +2423,7 @@
 
   function stepMatch(dt) {
     if (!match || match.paused || match.finished) return;
+    if (match.celebration) return;
     if (match.restart > 0) {
       match.restart = Math.max(0, match.restart - dt);
       if (match.restart <= 0) {
@@ -2314,9 +2537,14 @@
     $("gameAwayLogo").src = opponent.logo;
     $("gameAwayLogo").alt = f.opponent + " crest";
     $("matchComp").textContent = "PROKICK · 11-A-SIDE";
+    $("matchStatusKicker").textContent = "MATCH · " + (f.stage === "friendly" ? "LOOSE BALL" : f.round.toUpperCase());
+    $("matchDate").textContent = f.date || "MATCH DAY";
+    $("matchKickoff").textContent = "20:00";
     $("matchStageLabel").textContent = stageLabel(f);
     $("subPanel").classList.add("hidden");
     $("goalBanner").classList.remove("show");
+    $("goalCelebration").classList.add("hidden");
+    $("penaltyOverlay").classList.add("hidden");
     $("pauseOverlay").classList.add("hidden");
     $("pauseBtn").textContent = "⏸ PAUSE";
     $("matchMessage").textContent = (f.stage === "friendly" ? "Friendly at " : "Match at ") + stadium.name + ". " + (f.stage === "group" ? "Three points get you out of this group." : "Go and win it.");
@@ -2337,7 +2565,7 @@
     const f = match.fixture;
     const res = f.scoreFor > f.scoreAgainst ? "W" : f.scoreFor < f.scoreAgainst ? "L" : "D";
     $("subPanel").classList.remove("hidden");
-    $("subPanelScore").textContent = match.homeTeam + " " + f.scoreFor + " – " + f.scoreAgainst + " " + match.awayTeam;
+    $("subPanelScore").textContent = match.homeTeam + " " + f.scoreFor + " – " + f.scoreAgainst + " " + match.awayTeam + (f.pens ? " (" + f.pens + " pens)" : "");
     $("matchStats").innerHTML =
       `<span><b>${f.scoreFor}</b><small>GOALS</small></span>` +
       `<span><b>${match.stats.shots}</b><small>SHOTS</small></span>` +
@@ -2349,6 +2577,10 @@
 
   function finishMatch() {
     if (!match || match.finished) return;
+    if (match.fixture.stage === "cup" && match.myGoals === match.oppGoals && !match.penaltyDone) {
+      startPenaltyShootout();
+      return;
+    }
     match.finished = true;
     match.paused = true;
     gameActive = false;
@@ -2365,6 +2597,10 @@
     f.scoreFor = match.myGoals;
     f.scoreAgainst = match.oppGoals;
     f.goals = match.myGoals;
+    if (match.penaltyResult) {
+      f.pens = match.penaltyResult.player + "–" + match.penaltyResult.opponent;
+      f.penWinner = match.penaltyResult.winner;
+    }
 
     if (c.mode === "manager") {
       const ms = c.managerStats;
@@ -2518,6 +2754,16 @@
       pad.addEventListener("lostpointercapture", stop);
     }
 
+    if ($("skipCelebration")) $("skipCelebration").addEventListener("click", hideCelebration);
+    if ($("penaltyGoal")) {
+      $("penaltyGoal").addEventListener("click", (e) => {
+        const zoneBtn = e.target.closest("[data-penalty-zone]");
+        if (zoneBtn) { takePenalty(zoneBtn.dataset.penaltyZone); return; }
+        const rect = $("penaltyGoal").getBoundingClientRect();
+        const rel = (e.clientX - rect.left) / Math.max(1, rect.width);
+        takePenalty(rel < 0.34 ? "left" : rel > 0.66 ? "right" : "center");
+      });
+    }
     $("pauseBtn").addEventListener("click", togglePause);
     $("resumeBtn").addEventListener("click", togglePause);
     $("endMatchBtn").addEventListener("click", endMatchEarly);
@@ -2682,8 +2928,8 @@
     let won = f.scoreFor > f.scoreAgainst;
     let lost = f.scoreFor < f.scoreAgainst;
     if (f.scoreFor === f.scoreAgainst) {
-      won = Math.random() < 0.5;
-      f.pens = won ? "4–3" : "3–4";
+      won = f.penWinner ? f.penWinner === "player" : Math.random() < 0.5;
+      if (!f.pens) f.pens = won ? "4–3" : "3–4";
       lost = !won;
     }
     f.won = won;
