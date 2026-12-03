@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ProKick">
-<link rel="stylesheet" href="assets/css/styles.css?v=13">
+<link rel="stylesheet" href="assets/css/styles.css?v=14">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -239,6 +239,7 @@
 
       <div class="panel card span-2">
         <div class="card-head"><h3>Fixtures &amp; results</h3><span class="tag" id="fixtureTag">League · 0/4</span></div>
+        <div class="fixture-filters" id="fixtureFilters" role="group" aria-label="Filter fixtures by match type"></div>
         <div class="schedule" id="schedule"></div>
       </div>
     </div>
@@ -391,7 +392,7 @@
         <aside class="match-date-card">
           <div class="date-kicker"><i></i><span id="matchStatusKicker">MATCH · LOOSE BALL</span></div>
           <span class="date-comp" id="matchComp">PROKICK · 11-A-SIDE</span>
-          <strong>Kick off.<br>Make history.</strong>
+          <strong id="matchTitle">Kick off.<br>Make history.</strong>
           <div class="date-line"><b id="matchDate">03 DEC</b><span id="matchKickoff">20:00</span></div>
         </aside>
 
@@ -549,7 +550,7 @@
 </div>
 
 <script src="assets/vendor/three.min.js"></script>
-<script src="assets/js/data.js?v=13"></script>
-<script src="assets/js/app.js?v=13"></script>
+<script src="assets/js/data.js?v=14"></script>
+<script src="assets/js/app.js?v=14"></script>
 </body>
 </html>

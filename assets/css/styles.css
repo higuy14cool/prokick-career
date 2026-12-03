@@ -263,6 +263,26 @@ footer{text-align:center;color:#6d8f79;font-size:11px;padding:25px 10px 44px;lin
 .link-btn:hover{color:var(--red)}
 .account-delete-line{text-align:center;margin:14px 0 0}
 
+.fixture-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.filter-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:#0b1b12;color:#8fb8a0;
+  font:800 9.5px/1 Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:1.2px;
+}
+.filter-chip b{font-size:9px;color:#d9fbe7;background:#173426;border-radius:20px;padding:2px 6px}
+.filter-chip:hover{border-color:#3f8a62;color:#eafff1}
+.filter-chip.active{border-color:#22c55e;background:#123723;color:#eafff1;box-shadow:0 0 0 1px #22c55e55 inset}
+.mode-tag{
+  display:inline-block;margin-right:6px;padding:2px 6px;border-radius:4px;
+  font-size:8.5px;letter-spacing:1px;font-weight:900;border:1px solid transparent;vertical-align:1px;
+}
+.mode-tag.friendly{color:#86efac;background:#4ade8014;border-color:#4ade8040}
+.mode-tag.season{color:#93c5fd;background:#60a5fa14;border-color:#60a5fa40}
+.mode-tag.tournament{color:#facc15;background:#facc1514;border-color:#facc1540}
+.match.mode-friendly{border-left:3px solid #4ade8066}
+.match.mode-season{border-left:3px solid #60a5fa66}
+.match.mode-tournament{border-left:3px solid #facc1566}
+.schedule-empty{margin:4px 0 0}
 .schedule{display:grid;gap:10px}
 .match{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 15px;border:1px solid var(--line);background:#0d2017;border-radius:11px;transition:.15s}
 .match:hover{border-color:#36597a}

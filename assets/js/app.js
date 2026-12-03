@@ -650,6 +650,41 @@
     return f.comp || "Match";
   }
 
+  // Every fixture belongs to one of the three ProKick match types.
+  function matchMode(f) {
+    if (!f || f.stage === "friendly") return "friendly";
+    if (f.stage === "league" || (f.stage === "basel" && f.comp === "Basel League")) return "season";
+    return "tournament";
+  }
+
+  function matchModeStage(f) {
+    return { friendly: "FRIENDLY", season: "SEASON", tournament: "TOURNAMENT" }[matchMode(f)];
+  }
+
+  function matchModeKicker(f) {
+    const mode = matchMode(f);
+    if (mode === "friendly") return "FRIENDLY MATCH";
+    if (mode === "season") return "SEASON · " + String(f.round || "MATCH").toUpperCase();
+    return "TOURNAMENT · " + String(f.round || "MATCH").toUpperCase();
+  }
+
+  function matchCompetitionLine(f) {
+    const mode = matchMode(f);
+    if (mode === "friendly") return "PROKICK · 11-A-SIDE";
+    if (mode === "season") return String(f.comp || "Basel League").toUpperCase() + " · SEASON";
+    if (f.stage === "group") return String(f.comp || "Apex Cup").toUpperCase() + " · GROUP STAGE";
+    if (f.stage === "basel") return String(f.comp || "Basel Tournament").toUpperCase() + " · TABLE";
+    return String(f.comp || "Apex Cup").toUpperCase() + " · KNOCKOUT";
+  }
+
+  function matchKickoffLine(f, stadium) {
+    const mode = matchMode(f);
+    if (mode === "friendly") return "Friendly at " + stadium.name + ". No points at stake — every goal still pays.";
+    if (mode === "season") return "Season football at " + stadium.name + ". Three points on the line.";
+    if (f.stage === "group") return "Group stage at " + stadium.name + ". Three points get you out of this group.";
+    return "Knockout football at " + stadium.name + ". Win or go home.";
+  }
+
   function isCupStage(f) {
     return Boolean(f && (f.stage === "group" || f.stage === "cup"));
   }
@@ -736,6 +771,7 @@
 
   let currentView = "home";
   let gameActive = false;
+  let scheduleFilter = "all";
 
   function go(view) {
     if (!VIEWS.includes(view)) view = "home";
@@ -1089,33 +1125,50 @@
     $("squadPanel").classList.toggle("hidden", !isManager);
     if (isManager) renderSquad(c);
 
-    $("schedule").innerHTML = list
-      .map((f) => {
-        const isNext = next && f === next;
-        const res = resultOf(f);
-        let status;
-        if (f.done) {
-          status = "FINAL · " + res + (f.pens ? " · PENS " + f.pens : "");
-        } else if (f.skipped) {
-          status = "ELIMINATED";
-        } else if (isNext) {
-          status = "NEXT";
-        } else {
-          status = "SCHEDULED";
-        }
-        const comp = stageLabel(f);
-        const mark = f.done ? f.scoreFor + "–" + f.scoreAgainst : isNext ? "▶" : "—";
-        const rowHome = teamByName(f.home ? c.team : f.opponent);
-        const rowAway = teamByName(f.home ? f.opponent : c.team);
-        return (
-          `<div class="match ${f.done ? "done" : isNext ? "next" : f.skipped ? "skipped" : ""}">` +
-          `<div class="date">${f.date}<br><span>${f.home ? "HOME" : "AWAY"}</span></div>` +
-          `<div><b><img class="row-logo" src="${rowHome.logo}" alt="" loading="lazy">${escapeHtml(rowHome.name)} <em class="vs">vs</em> <img class="row-logo" src="${rowAway.logo}" alt="" loading="lazy">${escapeHtml(rowAway.name)}</b>` +
-          `<div class="status">${comp} · ${status}</div></div>` +
-          `<div class="mark">${mark}</div></div>`
-        );
-      })
+    renderSchedule(c, list, next);
+  }
+
+  function renderSchedule(c, list, next) {
+    const modes = ["all", "friendly", "season", "tournament"];
+    const counts = { all: list.length, friendly: 0, season: 0, tournament: 0 };
+    list.forEach((f) => { counts[matchMode(f)] += 1; });
+    const filter = modes.includes(scheduleFilter) ? scheduleFilter : "all";
+    const shown = filter === "all" ? list : list.filter((f) => matchMode(f) === filter);
+    const filterLabels = { all: "ALL", friendly: "FRIENDLY", season: "SEASON", tournament: "TOURNAMENT" };
+
+    $("fixtureFilters").innerHTML = modes
+      .map((mode) => `<button type="button" class="filter-chip${filter === mode ? " active" : ""}" data-schedule-filter="${mode}" aria-pressed="${filter === mode}">${filterLabels[mode]} <b>${counts[mode]}</b></button>`)
       .join("");
+
+    $("schedule").innerHTML = shown.length
+      ? shown
+        .map((f) => {
+          const isNext = next && f === next;
+          const res = resultOf(f);
+          let status;
+          if (f.done) {
+            status = "FINAL · " + res + (f.pens ? " · PENS " + f.pens : "");
+          } else if (f.skipped) {
+            status = "ELIMINATED";
+          } else if (isNext) {
+            status = "NEXT";
+          } else {
+            status = "SCHEDULED";
+          }
+          const mode = matchMode(f);
+          const mark = f.done ? f.scoreFor + "–" + f.scoreAgainst : isNext ? "▶" : "—";
+          const rowHome = teamByName(f.home ? c.team : f.opponent);
+          const rowAway = teamByName(f.home ? f.opponent : c.team);
+          return (
+            `<div class="match mode-${mode} ${f.done ? "done" : isNext ? "next" : f.skipped ? "skipped" : ""}">` +
+            `<div class="date">${f.date}<br><span>${f.home ? "HOME" : "AWAY"}</span></div>` +
+            `<div><b><img class="row-logo" src="${rowHome.logo}" alt="" loading="lazy">${escapeHtml(rowHome.name)} <em class="vs">vs</em> <img class="row-logo" src="${rowAway.logo}" alt="" loading="lazy">${escapeHtml(rowAway.name)}</b>` +
+            `<div class="status"><span class="mode-tag ${mode}">${matchModeStage(f)}</span>${stageLabel(f)} · ${status}</div></div>` +
+            `<div class="mark">${mark}</div></div>`
+          );
+        })
+        .join("")
+      : '<p class="muted-text schedule-empty">No ' + filterLabels[filter].toLowerCase() + ' matches in this block.</p>';
   }
 
   function renderSquad(c) {
@@ -1240,6 +1293,12 @@
     $("lockerBtn").addEventListener("click", () => go("locker"));
     $("lockerBtn2").addEventListener("click", () => go("locker"));
     $("lockerBackBtn").addEventListener("click", () => go("dashboard"));
+    $("fixtureFilters").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-schedule-filter]");
+      if (!chip) return;
+      scheduleFilter = chip.dataset.scheduleFilter;
+      renderDashboard();
+    });
     $("squadList").addEventListener("click", (e) => {
       const train = e.target.closest("[data-train]");
       if (train) { trainSquadPlayer(train.dataset.train); return; }
@@ -2185,8 +2244,7 @@
     const user = loadUser();
     const scorer = user && user.career ? user.career.player.name : "Your striker";
     const f = match.fixture;
-    const kicker = f.stage === "friendly" ? "PRE-SEASON · FRIENDLY" : (match.comp + " · " + (f.round || "")).toUpperCase();
-    $("celebrationKicker").textContent = "PROKICK · " + kicker;
+    $("celebrationKicker").textContent = "PROKICK · " + matchModeKicker(f);
     $("celebrationScore").textContent = match.myGoals + " – " + match.oppGoals;
     $("celebrationScorer").textContent = scorer;
     $("celebrationText").textContent = match.home
@@ -2751,7 +2809,7 @@
       homeTeam: c.team,
       awayTeam: f.opponent,
       comp: f.comp,
-      stageLabel: stageLabel(f),
+      stageLabel: matchModeStage(f),
       stadium: stadium.name,
       night: stadium.time === "Night",
       clock: 0,
@@ -2782,18 +2840,21 @@
     $("gameHomeLogo").alt = c.team + " crest";
     $("gameAwayLogo").src = opponent.logo;
     $("gameAwayLogo").alt = f.opponent + " crest";
-    $("matchComp").textContent = "PROKICK · 11-A-SIDE";
-    $("matchStatusKicker").textContent = "MATCH · " + (f.stage === "friendly" ? "LOOSE BALL" : f.round.toUpperCase());
+    $("matchComp").textContent = matchCompetitionLine(f);
+    $("matchStatusKicker").textContent = matchModeKicker(f);
+    $("matchTitle").innerHTML = matchMode(f) === "friendly"
+      ? "Kick off.<br>Make history."
+      : escapeHtml(c.team) + " vs<br>" + escapeHtml(f.opponent);
     $("matchDate").textContent = f.date || "MATCH DAY";
     $("matchKickoff").textContent = "20:00";
-    $("matchStageLabel").textContent = stageLabel(f);
+    $("matchStageLabel").textContent = matchModeStage(f);
     $("subPanel").classList.add("hidden");
     $("goalBanner").classList.remove("show");
     $("goalCelebration").classList.add("hidden");
     $("penaltyOverlay").classList.add("hidden");
     $("pauseOverlay").classList.add("hidden");
     $("pauseBtn").textContent = "⏸ PAUSE";
-    $("matchMessage").textContent = (f.stage === "friendly" ? "Friendly at " : "Match at ") + stadium.name + ". " + (f.stage === "group" ? "Three points get you out of this group." : "Go and win it.");
+    $("matchMessage").textContent = matchKickoffLine(f, stadium);
     $("matchMinute").textContent = "1'";
     $("matchClock").textContent = "00:00";
     updateScoreHud();
