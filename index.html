@@ -229,6 +229,36 @@ const replayBanner=document.createElement('div');replayBanner.className='goal-re
 });document.querySelector('.field-wrap').appendChild(skipReplayButton);const skipCelebButton=document.createElement('button');skipCelebButton.type='button';skipCelebButton.className='skip-replay-btn';skipCelebButton.textContent='\u23ed SKIP CELEBRATION';skipCelebButton.setAttribute('aria-label','Skip goal celebration');skipCelebButton.addEventListener('click',()=>{if(!goalSequence||goalSequence.stage!=='celebration')return;goalSequence.elapsed=pkCelebDuration()+0.02;});document.querySelector('.field-wrap').appendChild(skipCelebButton);
 function makePlayers(){players=[];const defaultFormation=[[-.46,0],[-.34,-.3],[-.34,0],[-.34,.3],[-.2,-.42],[-.2,-.14],[-.2,.14],[-.2,.42],[-.02,-.28],[-.02,.28],[.12,0]];const chickenFormation=[[-.46,0],[-.32,-.29],[-.34,0],[-.32,.29],[-.17,0],[-.06,-.18],[-.06,.18],[.08,0],[.20,-.29],[.23,0],[.21,.31]];const chickenNumbers=[1,2,4,5,9,8,6,7,11,10,12];const homeFormation=home==='chicken'?chickenFormation:defaultFormation;const awayFormation=away==='chicken'?chickenFormation:defaultFormation;for(let i=0;i<11;i++){const hx=W/2+homeFormation[i][0]*(W*.85),hy=H/2+homeFormation[i][1]*(H*.82);players.push({x:hx,y:hy,homeX:hx,homeY:hy,team:0,n:i,number:home==='chicken'?chickenNumbers[i]:i+1,r:i===0?16:13,vx:0,vy:0});}for(let i=0;i<11;i++){const ax=W/2-awayFormation[i][0]*(W*.85),ay=H/2+awayFormation[i][1]*(H*.82);players.push({x:ax,y:ay,homeX:ax,homeY:ay,team:1,n:i,number:away==='chicken'?chickenNumbers[i]:i+1,r:i===0?16:13,vx:0,vy:0});}ball={x:W/2,y:H/2,vx:0,vy:0,r:9,owner:home==='chicken'?9:10,zM:0,vzM:0};}
 function getHumanPlayer(){if(ball.owner>=0&&players[ball.owner]&&players[ball.owner].team===0)return players[ball.owner];if(players[selectedPlayerIndex]&&players[selectedPlayerIndex].team===0)return players[selectedPlayerIndex];return players.find(p=>p.team===0&&p.number===(home==='chicken'?10:11))||players[10];}
+function pkCoachTick(p,dt){
+ const tactic=window.pkCoachTactic||'control';
+ const owner=ball.owner>=0?players[ball.owner]:null;
+ let dx=0,dy=0;
+ if(owner&&owner.team===0&&owner===p){
+  const dist=field.x+field.w-p.x;
+  const canShoot=dist<field.w*.4&&Math.abs(p.y-H/2)<field.h*.34;
+  if(canShoot&&Math.random()<dt*(tactic==='attack'?3.6:2.4))shoot(p,.92);
+  else if(Math.random()<dt*(tactic==='control'?2.1:1.25))pass(p,1);
+  dx=1;dy=Math.max(-.55,Math.min(.55,(H/2-p.y)/150));
+  return {dx,dy};
+ }
+ if(owner&&owner.team===1){
+  const d=Math.hypot(ball.x-p.x,ball.y-p.y)||1;
+  const chase=tactic==='defend'||tactic==='counter'||d<230;
+  if(chase){dx=(ball.x-p.x)/d;dy=(ball.y-p.y)/d;}
+  else{const tx=field.x+field.w*.4,ty=H/2+(ball.y-H/2)*.45;const dd=Math.hypot(tx-p.x,ty-p.y)||1;dx=(tx-p.x)/dd;dy=(ty-p.y)/dd;}
+  return {dx,dy};
+ }
+ if(ball.owner<0){
+  const d=Math.hypot(ball.x-p.x,ball.y-p.y)||1;dx=(ball.x-p.x)/d;dy=(ball.y-p.y)/d;return {dx,dy};
+ }
+ const hold=tactic==='attack'?.34:tactic==='defend'?.14:.24;
+ const tx=field.x+field.w*hold+(window.pkCoachShift||0);
+ const ty=H/2+(ball.y-H/2)*.35+(p.n%2?40:-40);
+ const d2=Math.hypot(tx-p.x,ty-p.y)||1;
+ if(d2>12){dx=(tx-p.x)/d2;dy=(ty-p.y)/d2;}
+ return {dx,dy};
+}
+window.pkCoachTick=pkCoachTick;
 function switchPlayer(){if(ball.owner>=0&&players[ball.owner]&&players[ball.owner].team===0){if(window.pkSideNote)window.pkSideNote('You already have the ball');return;}const teammates=players.map((p,i)=>({p,i})).filter(o=>o.p.team===0);if(!teammates.length)return;let current=teammates.findIndex(o=>o.i===selectedPlayerIndex);selectedPlayerIndex=teammates[(current+1+teammates.length)%teammates.length].i;const np=players[selectedPlayerIndex];if(np&&window.pkSideNote)window.pkSideNote('Switched to #'+np.number);}
 function updateTeams(){document.getElementById('nameA').textContent=teams[home].name;document.getElementById('nameB').textContent=teams[away].name;document.getElementById('crestA').textContent=teams[home].crest;document.getElementById('crestB').textContent=teams[away].crest;const pkTagEls=document.querySelectorAll('.scoreboard .score-team-tag');if(typeof window!=='undefined')window.pkScoreboardNames=[teams[home].name,teams[away].name];[[pkTagEls[0],teams[home].name],[pkTagEls[1],teams[away].name]].forEach(([el,label])=>{if(!el)return;let span=el.querySelector(':scope > .score-team-name');if(!span){span=document.createElement('span');span.className='score-team-name';[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).forEach(n=>n.remove());el.appendChild(span);}if(span.textContent!==label)span.textContent=label;});document.getElementById('scoreA').textContent=goalsA;document.getElementById('scoreB').textContent=goalsB;}
 const updateTeamsWithoutChickenLogo=updateTeams;
@@ -405,7 +435,7 @@ function resizeThree(){if(!renderer||!camera)return;const width=canvas.clientWid
 window.pkResizeView=resizeThree;
 if(typeof ResizeObserver!=='undefined'){try{new ResizeObserver(()=>resizeThree()).observe(canvas);}catch(e){}}
 function makeNumberSprite(number){const label=document.createElement('canvas');label.width=128;label.height=128;const c=label.getContext('2d');c.font='900 76px Arial';c.textAlign='center';c.textBaseline='middle';c.lineWidth=9;c.strokeStyle='rgba(8,19,25,.9)';c.strokeText(String(number),64,68);c.fillStyle='#ffffff';c.fillText(String(number),64,68);const texture=new THREE.CanvasTexture(label);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.scale.set(.62,.62,1);sprite.renderOrder=5;scene.add(sprite);return sprite;}
-function makePlayerObject(p){const t=teams[p.team===0?home:away],group=new THREE.Group();const shirt=new THREE.MeshStandardMaterial({color:t.color,roughness:.74});const shortMat=new THREE.MeshStandardMaterial({color:t.dark,roughness:.82});const sock=new THREE.MeshStandardMaterial({color:t.dark,roughness:.86});const skinTones=[0xc99570,0xa9714c,0x8b5c3c,0xdfb38b];const skin=new THREE.MeshStandardMaterial({color:skinTones[Math.abs(p.number)%4],roughness:.88});const hair=new THREE.MeshStandardMaterial({color:Math.abs(p.number)%3===0?0x241a13:0x0e0b09,roughness:1});const shoe=new THREE.MeshStandardMaterial({color:0x0d1512,roughness:.5,metalness:.1});const eyeMat=new THREE.MeshStandardMaterial({color:0x241b16,roughness:.5});function part(g,m,x,y,z,cast=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;group.add(o);return o;}function joint(parent,x,y,z){const j=new THREE.Group();j.position.set(x,y,z);parent.add(j);return j;}function limb(parent,g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+function makePlayerObject(p){const t=teams[p.team===0?home:away],group=new THREE.Group();const pkKitCol=window.pkCareerJersey;const shirt=new THREE.MeshStandardMaterial({color:(p.team===0&&pkKitCol)?pkKitCol:t.color,roughness:.74});const shortMat=new THREE.MeshStandardMaterial({color:t.dark,roughness:.82});const sock=new THREE.MeshStandardMaterial({color:t.dark,roughness:.86});const skinTones=[0xc99570,0xa9714c,0x8b5c3c,0xdfb38b];const skin=new THREE.MeshStandardMaterial({color:skinTones[Math.abs(p.number)%4],roughness:.88});const hair=new THREE.MeshStandardMaterial({color:Math.abs(p.number)%3===0?0x241a13:0x0e0b09,roughness:1});const shoe=new THREE.MeshStandardMaterial({color:0x0d1512,roughness:.5,metalness:.1});const eyeMat=new THREE.MeshStandardMaterial({color:0x241b16,roughness:.5});function part(g,m,x,y,z,cast=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;group.add(o);return o;}function joint(parent,x,y,z){const j=new THREE.Group();j.position.set(x,y,z);parent.add(j);return j;}function limb(parent,g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
  const legs=[];
  for(const side of [-1,1]){const hip=joint(group,side*.145,1.00,0);limb(hip,new THREE.CylinderGeometry(.118,.098,.44,14),shortMat,0,-.20,0);const knee=joint(hip,0,-.42,0);limb(knee,new THREE.CylinderGeometry(.092,.074,.16,12),skin,0,-.08,0);limb(knee,new THREE.CylinderGeometry(.086,.070,.34,12),sock,0,-.30,0);limb(knee,new THREE.BoxGeometry(.155,.105,.31),shoe,0,-.50,.055);legs.push(hip);}
  part(new THREE.CylinderGeometry(.215,.190,.22,16),shortMat,0,1.02,0);
@@ -953,22 +983,22 @@ function update(dt){
  if(!running||matchEnded)return;
  replayCapture+=dt;if(replayCapture>=.07){replayCapture=0;captureReplayFrame();}
  pkStealGuard=Math.max(0,pkStealGuard-dt);pkStealCd=Math.max(0,pkStealCd-dt);pkCpuFoulCd=Math.max(0,pkCpuFoulCd-dt);if(ball.owner!==pkLastBallOwner){if(ball.owner>=0&&ball.owner<11)pkStealGuard=PK_STEAL_GUARD;pkLastBallOwner=ball.owner;}
- if(foulFreeze>0){foulFreeze=Math.max(0,foulFreeze-dt);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').classList.remove('show');}return;}const human=getHumanPlayer();let dx=0,dy=0;if(keys.ArrowLeft||keys.KeyA)dx--;if(keys.ArrowRight||keys.KeyD)dx++;if(keys.ArrowUp||keys.KeyW)dy--;if(keys.ArrowDown||keys.KeyS)dy++;dx+=joystickInput.x;dy+=joystickInput.y;const len=Math.hypot(dx,dy)||1;const moveSpeed=(runFastHeld||keys.ShiftLeft||keys.ShiftRight)?350:220;human.x+=dx/len*moveSpeed*dt;human.y+=dy/len*moveSpeed*dt;clampPlayer(human);
+ if(foulFreeze>0){foulFreeze=Math.max(0,foulFreeze-dt);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').classList.remove('show');}return;}const human=getHumanPlayer();let dx=0,dy=0;if(window.pkCoachMode&&window.pkCoachMode.active){const cc=pkCoachTick(human,dt)||{dx:0,dy:0};dx=cc.dx;dy=cc.dy;}else{if(keys.ArrowLeft||keys.KeyA)dx--;if(keys.ArrowRight||keys.KeyD)dx++;if(keys.ArrowUp||keys.KeyW)dy--;if(keys.ArrowDown||keys.KeyS)dy++;dx+=joystickInput.x;dy+=joystickInput.y;}const len=Math.hypot(dx,dy)||1;const moveSpeed=(runFastHeld||keys.ShiftLeft||keys.ShiftRight)?350:220;human.x+=dx/len*moveSpeed*dt;human.y+=dy/len*moveSpeed*dt;clampPlayer(human);
 // Teammates move into useful supporting positions.
 const pkPossTeam=ball.owner>=0&&players[ball.owner]?players[ball.owner].team:-1,pkAtkBox0=pkPossTeam===0&&ball.x>W/2,pkAtkBox1=pkPossTeam===1&&ball.x<W/2;
 /* Attacking in the opponent's half: everyone except the back line and the keeper piles into the box. */
 function pkBoxTarget(p){const right=p.team===0,goalX=right?field.x+field.w:field.x,step=(p.n*37)%3;return {x:goalX+(right?-1:1)*(66+step*34),y:H/2+(((p.n*29)%5)-2)*52};}
-players.filter(p=>p.team===0&&p.n!==0&&p!==human).forEach(p=>{let targetX=p.homeX+(ball.x-500)*.22,targetY=p.homeY+(ball.y-300)*.16;if(pkAtkBox0&&p.n>5){const t=pkBoxTarget(p);targetX=t.x;targetY=t.y;}const d=Math.hypot(targetX-p.x,targetY-p.y);if(d>3){p.x+=(targetX-p.x)/d*Math.min(d,90*dt);p.y+=(targetY-p.y)/d*Math.min(d,90*dt)}clampPlayer(p)});
+players.filter(p=>p.team===0&&p.n!==0&&p!==human).forEach(p=>{let targetX=p.homeX+(ball.x-500)*.22+(window.pkCoachShift||0)*(p.n>5?1:.55),targetY=p.homeY+(ball.y-300)*.16;if(pkAtkBox0&&p.n>5){const t=pkBoxTarget(p);targetX=t.x;targetY=t.y;}const d=Math.hypot(targetX-p.x,targetY-p.y);if(d>3){p.x+=(targetX-p.x)/d*Math.min(d,90*dt);p.y+=(targetY-p.y)/d*Math.min(d,90*dt)}clampPlayer(p)});
 players.filter(p=>p.team===0&&p.n===0&&p!==human).forEach(p=>{const pkHard=window.pkDifficulty==='hard';const tx=field.x+34;let ty=ball.y+ball.vy*(pkHard?2:5);if(ball.x>field.x+field.w*.58)ty=H/2+(ball.y-H/2)*.18;const pkLim=pkHard?42:58;ty=Math.max(H/2-pkLim,Math.min(H/2+pkLim,ty));const d=Math.hypot(tx-p.x,ty-p.y);if(d>2){const pkSp=pkHard?185:210;p.x+=(tx-p.x)/d*Math.min(d,pkSp*dt);p.y+=(ty-p.y)/d*Math.min(d,pkSp*dt)}clampPlayer(p)});
 // In 2-player mode, Player 2 (the first away outfield player) is human-controlled, never CPU-driven.
-const controlledP2=document.body.dataset.playerMode==='2'?players[p2ControlledIndex]:null;const cpuOutfield=players.filter(p=>p.team===1&&p.n!==0&&p!==controlledP2),pressers=cpuOutfield.slice().sort((a,b)=>Math.hypot(a.x-ball.x,a.y-ball.y)-Math.hypot(b.x-ball.x,b.y-ball.y)).slice(0,3);const difficultySpeed=window.pkDifficulty==='hard'?1.32:window.pkDifficulty==='medium'?1.08:.82;const ballCarrier=ball.owner>=0?players[ball.owner]:null;players.filter(p=>p.team===1&&p!==controlledP2&&p!==ballCarrier).forEach(p=>{let tx=p.homeX+(ball.x-W/2)*.3,ty=p.homeY+(ball.y-H/2)*.24;if(p.n===0){tx=field.x+field.w-34;ty=ball.y+ball.vy*5;ty=Math.max(H/2-58,Math.min(H/2+58,ty));if(ball.x<field.x+field.w*.42)ty=H/2+(ball.y-H/2)*.18;}else if(pressers.includes(p)&&(ball.owner<0||ball.owner<11)){tx=ball.x+16;ty=ball.y+(p.n%2?23:-23);}else if(ball.owner>=11){tx=Math.max(field.x+65,p.homeX-(p.n>=7?90:28));ty=p.homeY+(ball.y-H/2)*.28;if(p.n>=7){tx=Math.max(field.x+78,ball.x-58);ty=p.homeY+(ball.y-H/2)*.18;}}if(pkAtkBox1&&p.n>5){const t=pkBoxTarget(p);tx=t.x;ty=t.y;}const d=Math.hypot(tx-p.x,ty-p.y),speed=(p.n===0?118:(pressers.includes(p)?182:148))*difficultySpeed*(pkTwoVTwo?1.15:1);if(d>2){p.x+=(tx-p.x)/d*Math.min(d,speed*dt);p.y+=(ty-p.y)/d*Math.min(d,speed*dt)}clampPlayer(p)});
+const controlledP2=document.body.dataset.playerMode==='2'?players[p2ControlledIndex]:null;const cpuOutfield=players.filter(p=>p.team===1&&p.n!==0&&p!==controlledP2),pressers=cpuOutfield.slice().sort((a,b)=>Math.hypot(a.x-ball.x,a.y-ball.y)-Math.hypot(b.x-ball.x,b.y-ball.y)).slice(0,3);const difficultySpeed=window.pkDifficulty==='hard'?1.5:window.pkDifficulty==='medium'?1.08:.82;const ballCarrier=ball.owner>=0?players[ball.owner]:null;players.filter(p=>p.team===1&&p!==controlledP2&&p!==ballCarrier).forEach(p=>{let tx=p.homeX+(ball.x-W/2)*.3,ty=p.homeY+(ball.y-H/2)*.24;if(p.n===0){tx=field.x+field.w-34;ty=ball.y+ball.vy*5;ty=Math.max(H/2-58,Math.min(H/2+58,ty));if(ball.x<field.x+field.w*.42)ty=H/2+(ball.y-H/2)*.18;}else if(pressers.includes(p)&&(ball.owner<0||ball.owner<11)){tx=ball.x+16;ty=ball.y+(p.n%2?23:-23);}else if(ball.owner>=11){tx=Math.max(field.x+65,p.homeX-(p.n>=7?90:28));ty=p.homeY+(ball.y-H/2)*.28;if(p.n>=7){tx=Math.max(field.x+78,ball.x-58);ty=p.homeY+(ball.y-H/2)*.18;}}if(pkAtkBox1&&p.n>5){const t=pkBoxTarget(p);tx=t.x;ty=t.y;}const d=Math.hypot(tx-p.x,ty-p.y),speed=(p.n===0?118:(pressers.includes(p)?205:155))*difficultySpeed*(pkTwoVTwo?1.15:1);if(d>2){p.x+=(tx-p.x)/d*Math.min(d,speed*dt);p.y+=(ty-p.y)/d*Math.min(d,speed*dt)}clampPlayer(p)});
 // CPU defenders can nick the ball off the human carrier.
-if(ball.owner>=0&&ball.owner<11&&players[ball.owner]&&players[ball.owner].team===0){const pkCarrier=players[ball.owner];const pkStealer=players.filter(q=>q.team===1&&q.n!==0&&q!==controlledP2).sort((x,y)=>Math.hypot(x.x-pkCarrier.x,x.y-pkCarrier.y)-Math.hypot(y.x-pkCarrier.x,y.y-pkCarrier.y))[0];const pkNear=!!pkStealer&&Math.hypot(pkStealer.x-pkCarrier.x,pkStealer.y-pkCarrier.y)<52;const pkGap=window.pkDifficulty==='hard'?1:window.pkDifficulty==='medium'?1.3:1.8;const pkWin=window.pkDifficulty==='hard'?.35:window.pkDifficulty==='medium'?.27:.16;const pkFoul=pkWin*.25;/* The CPU challenges in bursts instead of winning the ball on every touch: a fresh touch is shielded briefly, and each challenge can be won, missed, or given away as a foul. */if(pkNear&&pkStealGuard<=0&&pkStealCd<=0){pkChallengeT+=dt;if(pkChallengeT>=pkGap){pkChallengeT=0;const pkRoll=Math.random();if(pkCpuFoulCd<=0&&pkRoll<pkFoul){pkCpuFoulCd=20;pkStealCd=1.2;pkAwardKick(0,pkCarrier.x,pkCarrier.y);}else if(pkRoll<pkFoul+pkWin){pkStealCd=1.2;ball.owner=players.indexOf(pkStealer);lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.vx=0;ball.vy=0;ball.isShot=false;}}}else pkChallengeT=0;}
+if(ball.owner>=0&&ball.owner<11&&players[ball.owner]&&players[ball.owner].team===0){const pkCarrier=players[ball.owner];const pkStealer=players.filter(q=>q.team===1&&q.n!==0&&q!==controlledP2).sort((x,y)=>Math.hypot(x.x-pkCarrier.x,x.y-pkCarrier.y)-Math.hypot(y.x-pkCarrier.x,y.y-pkCarrier.y))[0];const pkNear=!!pkStealer&&Math.hypot(pkStealer.x-pkCarrier.x,pkStealer.y-pkCarrier.y)<52;const pkGap=window.pkDifficulty==='hard'?1:window.pkDifficulty==='medium'?1.3:1.8;const pkWin=window.pkDifficulty==='hard'?.45:window.pkDifficulty==='medium'?.27:.16;const pkFoul=pkWin*.25;/* The CPU challenges in bursts instead of winning the ball on every touch: a fresh touch is shielded briefly, and each challenge can be won, missed, or given away as a foul. */if(pkNear&&pkStealGuard<=0&&pkStealCd<=0){pkChallengeT+=dt;if(pkChallengeT>=pkGap){pkChallengeT=0;const pkRoll=Math.random();if(pkCpuFoulCd<=0&&pkRoll<pkFoul){pkCpuFoulCd=20;pkStealCd=1.2;pkAwardKick(0,pkCarrier.x,pkCarrier.y);}else if(pkRoll<pkFoul+pkWin){pkStealCd=1.2;ball.owner=players.indexOf(pkStealer);lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.vx=0;ball.vy=0;ball.isShot=false;}}}else pkChallengeT=0;}
 // Nearby players can win a loose ball.
 if(ball.owner<0){for(const p of players){const d=Math.hypot(p.x-ball.x,p.y-ball.y);if(ball.zM<1.4&&d<p.r+ball.r+3&&Math.hypot(ball.vx,ball.vy)<4.2){ball.owner=players.indexOf(p);lastTouchPlayerIndex=ball.owner;lastTouchTeam=p.team;ball.vx=0;ball.vy=0;ball.isShot=false;break}}}else{const p=players[ball.owner];if(p){ball.zM=0;ball.vzM=0;ball.x=p.x+(p.team===0?12:-12);ball.y=p.y+4;if(p.team===1&&p!==controlledP2&&Math.random()<dt*(window.pkDifficulty==='hard'?.12:window.pkDifficulty==='medium'?.3:.5)){const near=nearestPlayer(p.x,p.y,0);if(near&&Math.hypot(near.x-p.x,near.y-p.y)<55){ball.owner=-1;ball.vx=-6;ball.vy=(Math.random()-.5)*5}else if(p.x<180){ball.owner=-1;ball.vx=-8;ball.vy=(H/2-p.y)*.025}}}}
 if(ball.owner<0&&ball.passTarget>=0){const tp=players[ball.passTarget];ball.passT=(ball.passT||0)+dt;if(!tp||ball.passT>6){ball.passTarget=-1;}else if(ball.zM<3&&Math.hypot(tp.x-ball.x,tp.y-ball.y)<tp.r+ball.r+10){ball.owner=ball.passTarget;ball.vx=0;ball.vy=0;ball.zM=0;ball.vzM=0;ball.isShot=false;lastTouchPlayerIndex=ball.owner;lastTouchTeam=tp.team;ball.passTarget=-1;}}if(ball.owner<0){ball.x+=ball.vx;ball.y+=ball.vy;ball.vx*=Math.pow(.986,dt*60);ball.vy*=Math.pow(.986,dt*60);if(ball.zM>0||ball.vzM>0){ball.zM+=ball.vzM*dt;ball.vzM-=9.8*dt;if(ball.zM<=0){ball.zM=0;ball.vzM=0;}}if(futsalMode){const goalX=field.w*.52/2,halfGoal=30,halfY=field.h*.52/2,goalLine=W/2+goalX; if(ball.y<H/2-halfY+ball.r||ball.y>H/2+halfY-ball.r)ball.vy*=-.8;if(ball.isShot&&!ball.keeperTried){for(const kp of players){if(kp.n!==0)continue;const defendsRight=kp.team===0;if(defendsRight?ball.vx>0:ball.vx<0)continue;if(ball.zM>1.7)continue;const reach=kp.r+ball.r+(futsalMode?11:18);if(Math.hypot(kp.x-ball.x,kp.y-ball.y)>reach)continue;ball.keeperTried=true;lastTouchPlayerIndex=players.indexOf(kp);lastTouchTeam=kp.team;if(Math.random()<Math.max(pkTwoVTwo?.52:.46,Math.min(window.pkDifficulty==='hard'?(kp.team===1?.9:.74):.8,(window.pkDifficulty==='hard'?(kp.team===1?.64:.46):.54)+(ball.shotRange||300)*.00045))){const dir=defendsRight?1:-1;ball.x=kp.x+dir*(kp.r+ball.r+2);ball.vx=dir*4.2;ball.vy=(Math.random()-.5)*6;ball.isShot=false;}break;}}if(ball.x<W/2-goalX&&Math.abs(ball.y-H/2)>halfGoal){ball.x=W/2-goalX+ball.r;ball.vx=Math.abs(ball.vx)*.8;}if(ball.x>W/2+goalX&&Math.abs(ball.y-H/2)>halfGoal){ball.x=W/2+goalX-ball.r;ball.vx=-Math.abs(ball.vx)*.8;}if(ball.x<W/2-goalX-5&&Math.abs(ball.y-H/2)<=halfGoal){if(ball.zM>PK_BAR_H)pkGoalKick(1);else goal(1);}if(ball.x>W/2+goalX+5&&Math.abs(ball.y-H/2)<=halfGoal){if(ball.zM>PK_BAR_H)pkGoalKick(0);else goal(0);}}else{if(ball.isShot&&!ball.keeperTried){for(const kp of players){if(kp.n!==0)continue;const defendsRight=kp.team===0;if(defendsRight?ball.vx>0:ball.vx<0)continue;if(ball.zM>1.7)continue;const reach=kp.r+ball.r+18;if(Math.hypot(kp.x-ball.x,kp.y-ball.y)>reach)continue;ball.keeperTried=true;lastTouchPlayerIndex=players.indexOf(kp);lastTouchTeam=kp.team;if(Math.random()<Math.max(.42,Math.min(window.pkDifficulty==='hard'?(kp.team===1?.88:.7):.78,(window.pkDifficulty==='hard'?(kp.team===1?.6:.44):.52)+(ball.shotRange||300)*.00045))){const dir=defendsRight?1:-1;ball.x=kp.x+dir*(kp.r+ball.r+2);ball.vx=dir*4.2;ball.vy=(Math.random()-.5)*6;ball.isShot=false;}break;}}if(ball.y<field.y+ball.r||ball.y>field.y+field.h-ball.r)ball.vy*=-.8;const GOAL_HALF=39,POST_R=2,dyGoal=Math.abs(ball.y-H/2),hitPost=Math.abs(dyGoal-GOAL_HALF)<=ball.r+POST_R;if(ball.x<=field.x+ball.r&&ball.vx<0&&(hitPost||dyGoal>GOAL_HALF)){ball.x=field.x+ball.r;ball.vx=Math.abs(ball.vx)*.85+2;ball.vy=(ball.y<H/2?-1:1)*5.5;}else if(ball.x>=field.x+field.w-ball.r&&ball.vx>0&&(hitPost||dyGoal>GOAL_HALF)){ball.x=field.x+field.w-ball.r;ball.vx=-Math.abs(ball.vx)*.85-2;ball.vy=(ball.y<H/2?-1:1)*5.5;}/* Over the crossbar is out of play: goal kick to the team defending that end. */if(ball.x<field.x-ball.r&&dyGoal<GOAL_HALF-POST_R-ball.r){if(ball.zM>PK_BAR_H)pkGoalKick(1);else goal(1);}if(ball.x>field.x+field.w+ball.r&&dyGoal<GOAL_HALF-POST_R-ball.r){if(ball.zM>PK_BAR_H)pkGoalKick(0);else goal(0);}}}
 // In 1-player mode, the computer builds attacks, passes to teammates, and shoots to score.
-if(ball.owner>=11&&players[ball.owner]!==controlledP2){const p=players[ball.owner];if(p){const baseLevel=(window.pkDifficulty==='hard'?1.75:window.pkDifficulty==='medium'?1:.55);const level=pkTwoVTwo?Math.max(baseLevel,1.1):baseLevel;const courtW=futsalMode?field.w*.52:field.w;const goalLine=futsalMode?W/2-courtW/2:field.x;const distGoal=p.x-goalLine;const shootDist=courtW*(futsalMode?.5:.4);const canShoot=distGoal<shootDist&&Math.abs(p.y-H/2)<field.h*(futsalMode?.34:.28);const pressure=nearestPlayer(p.x,p.y,0),distance=pressure?Math.hypot(pressure.x-p.x,pressure.y-p.y):Infinity;const teammates=players.filter(q=>q.team===1&&q!==p&&q.n!==0);const forward=teammates.filter(q=>q.x<p.x-55).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));if(p.n===0){const mate=teammates.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];const tx=mate?mate.x:W*.3,ty=mate?mate.y:H/2;const ddx=tx-p.x,ddy=ty-p.y,dd=Math.hypot(ddx,ddy)||1;lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=false;ball.vx=ddx/dd*9.4;ball.vy=ddy/dd*9.4;}else if(canShoot&&Math.random()<dt*(distGoal<shootDist*.45?5:2.4)*level){lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=true;ball.shotRange=Math.abs(p.x-goalLine);ball.vx=-10.5*(window.pkDifficulty==='hard'?1.2:1);const pkGk=players.find(q=>q.n===0&&q.team===0);const pkSide=(pkGk&&pkGk.y>H/2)?-1:1;const pkAimY=H/2+pkSide*(window.pkDifficulty==='hard'?46:40)+(Math.random()-.5)*16;ball.vy=Math.max(-8,Math.min(8,(pkAimY-ball.y)/Math.max(8,(ball.x-goalLine)/Math.abs(ball.vx))));}else if(forward.length&&((pressure&&distance<105&&Math.random()<dt*1.9*level)||(!canShoot&&Math.random()<dt*.42*level))){const mate=forward[0];lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.x=p.x-18;ball.y=p.y;const dx=mate.x-p.x,dy=mate.y-p.y,d=Math.hypot(dx,dy)||1;ball.vx=dx/d*8.2;ball.vy=dy/d*8.2;ball.owner=-1;}else if(pressure&&distance<24&&Math.random()<dt*.18*level){ball.owner=players.indexOf(pressure);lastTouchPlayerIndex=ball.owner;lastTouchTeam=0;ball.x=pressure.x+19;ball.y=pressure.y+5;ball.vx=0;ball.vy=0;}else{p.x=Math.max(goalLine+26,p.x-(futsalMode?190:155)*dt*difficultySpeed);if(p.pkAimPhase===undefined)p.pkAimPhase=Math.random()*6.283;p.pkAimPhase+=dt*1.1;p.pkAimY=H/2+Math.sin(p.pkAimPhase)*Math.min(70,field.h*.18);p.y+=(p.pkAimY-p.y)*Math.min(1,3.4*dt);clampPlayer(p);}}}
+if(ball.owner>=11&&players[ball.owner]!==controlledP2){const p=players[ball.owner];if(p){const baseLevel=(window.pkDifficulty==='hard'?2.15:window.pkDifficulty==='medium'?1:.55);const level=pkTwoVTwo?Math.max(baseLevel,1.1):baseLevel;const courtW=futsalMode?field.w*.52:field.w;const goalLine=futsalMode?W/2-courtW/2:field.x;const distGoal=p.x-goalLine;const shootDist=courtW*(futsalMode?.5:.4);const canShoot=distGoal<shootDist&&Math.abs(p.y-H/2)<field.h*(futsalMode?.34:.28);const pressure=nearestPlayer(p.x,p.y,0),distance=pressure?Math.hypot(pressure.x-p.x,pressure.y-p.y):Infinity;const teammates=players.filter(q=>q.team===1&&q!==p&&q.n!==0);const forward=teammates.filter(q=>q.x<p.x-55).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));if(p.n===0){const mate=teammates.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];const tx=mate?mate.x:W*.3,ty=mate?mate.y:H/2;const ddx=tx-p.x,ddy=ty-p.y,dd=Math.hypot(ddx,ddy)||1;lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=false;ball.vx=ddx/dd*9.4;ball.vy=ddy/dd*9.4;}else if(canShoot&&Math.random()<dt*(distGoal<shootDist*.45?5:2.4)*level){lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=true;ball.shotRange=Math.abs(p.x-goalLine);ball.vx=-10.5*(window.pkDifficulty==='hard'?1.2:1);const pkGk=players.find(q=>q.n===0&&q.team===0);const pkSide=(pkGk&&pkGk.y>H/2)?-1:1;const pkAimY=H/2+pkSide*(window.pkDifficulty==='hard'?46:40)+(Math.random()-.5)*16;ball.vy=Math.max(-8,Math.min(8,(pkAimY-ball.y)/Math.max(8,(ball.x-goalLine)/Math.abs(ball.vx))));}else if(forward.length&&((pressure&&distance<105&&Math.random()<dt*1.9*level)||(!canShoot&&Math.random()<dt*.42*level))){const mate=forward[0];lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.x=p.x-18;ball.y=p.y;const dx=mate.x-p.x,dy=mate.y-p.y,d=Math.hypot(dx,dy)||1;ball.vx=dx/d*8.2;ball.vy=dy/d*8.2;ball.owner=-1;}else if(pressure&&distance<24&&Math.random()<dt*.18*level){ball.owner=players.indexOf(pressure);lastTouchPlayerIndex=ball.owner;lastTouchTeam=0;ball.x=pressure.x+19;ball.y=pressure.y+5;ball.vx=0;ball.vy=0;}else{p.x=Math.max(goalLine+26,p.x-(futsalMode?190:155)*dt*difficultySpeed);if(p.pkAimPhase===undefined)p.pkAimPhase=Math.random()*6.283;p.pkAimPhase+=dt*1.1;p.pkAimY=H/2+Math.sin(p.pkAimPhase)*Math.min(70,field.h*.18);p.y+=(p.pkAimY-p.y)*Math.min(1,3.4*dt);clampPlayer(p);}}}
 if(ball.owner>=0&&players[ball.owner]&&players[ball.owner].team===0){const car=players[ball.owner];const mk=nearestPlayer(car.x,car.y,1);if(mk&&Math.hypot(mk.x-car.x,mk.y-car.y)<40&&Math.random()<dt*.02)pkAwardKick(0,car.x,car.y);}if(foulFreeze<=0)document.getElementById('possession').textContent=ball.owner>=0?(players[ball.owner].team===0?'YOUR POSSESSION':'OPPONENT POSSESSION'):'LOOSE BALL';if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').classList.remove('show');}}
 /* Read-only snapshot used by the automated checks to see what the 3D match is doing. */
 window.pkMatchDebug=()=>({running,owner:ball.owner,x:ball.x,y:ball.y,zM:ball.zM,vzM:ball.vzM,vx:ball.vx,vy:ball.vy,isShot:!!ball.isShot,legs:playerObjects.map(o=>!!o.legL),players:players.map(p=>({team:p.team,n:p.n,x:p.x,y:p.y}))});
@@ -1678,7 +1708,7 @@ window.pkEngine={
       document.querySelector('.match-quick-actions').appendChild(backBtn);
       pkPenaltyState=null;pkPenaltyOverlay.hidden=true;
       // Tournament ties are classic matches: there is no difficulty prompt, so they always use the Classic Match default level.
-      window.pkDifficulty=opts.tournament?'hard':(window.pkDifficulty||'easy');
+      window.pkDifficulty='hard';
       reset();if(futsalMode){setFutsalCourtLines();setPitchModeVisuals();}
       if(window.pkApplyMatchChrome)window.pkApplyMatchChrome();
       updateTeams();
@@ -4311,7 +4341,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='94';
+  const BUILD='95';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4443,7 +4473,11 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
 @media(max-width:580px){.pkc-grid{grid-template-columns:1fr}.pkc-field.full{grid-column:auto}.pkc-next{align-items:flex-start;flex-direction:column}}
 </style>
 <section id="pkCareerProfile" hidden aria-label="Create your player"><div class="pkc-panel"><h1 class="pkc-title">CREATE YOUR PLAYER</h1><p class="pkc-sub">Choose your club and build your career identity.</p><form id="pkcProfileForm"><div class="pkc-grid"><div class="pkc-field full"><label for="pkcTeam">Career team</label><select id="pkcTeam" required></select></div><div class="pkc-field"><label for="pkcName">Player name</label><input id="pkcName" maxlength="24" placeholder="Enter your player name" required></div><div class="pkc-field"><label for="pkcNumber">Shirt number</label><input id="pkcNumber" type="number" min="1" max="99" value="10" required></div><div class="pkc-field full"><label for="pkcPosition">Position</label><select id="pkcPosition" required></select></div></div><p class="pkc-error" id="pkcProfileError" aria-live="polite"></p><button class="pkc-btn" type="submit">SAVE PLAYER & CONTINUE →</button></form></div></section>
-<section id="pkCareerSchedule" hidden aria-label="Career schedule"><div class="pkc-panel pkc-schedule-panel"><div class="pkc-tag">PROKICK CAREER · MATCH CALENDAR</div><h1 class="pkc-title">YOUR SCHEDULE</h1><p class="pkc-sub" id="pkcWelcome"></p><div class="pkc-next" id="pkcNext"></div><div class="pkc-walletbar"><b>CAREER BALANCE: <span id="pkcMoney">$0</span></b><span id="pkcCareerRole">PLAYER CAREER</span></div><div class="pkc-schedule-actions"><button class="pkc-btn" id="pkcPlayNext" type="button">PLAY NEXT MATCH →</button><button class="pkc-btn" id="pkcLockerBtn" type="button">MY LOCKER</button><button class="pkc-btn" id="pkcTrophyBtn" type="button">TROPHY ROOM</button><button class="pkc-btn" id="pkcShopBtn" type="button">CAREER SHOP</button><button class="pkc-btn" id="pkcRetireBtn" type="button">RETIRE & BECOME A COACH</button><button class="pkc-btn" id="pkcLogout" type="button" style="background:#142f4b;color:#d8efff;border-color:#39658b">LOG OUT</button><button class="pkc-btn" id="pkcDeleteAccount" type="button" style="background:linear-gradient(110deg,#7f1d1d,#dc2626);color:#fff;border-color:#f87171">DELETE ACCOUNT</button></div><div class="pkc-list" id="pkcScheduleList" style="margin-top:18px"></div><section class="pkc-subpanel" id="pkcLocker" hidden><h2>MY LOCKER</h2><div id="pkcOutfits"></div><button class="pkc-btn" data-close-panel>BACK TO CAREER</button></section><section class="pkc-subpanel" id="pkcTrophies" hidden><h2>TROPHY ROOM</h2><div class="pkc-trophy-grid" id="pkcTrophyGrid"></div><button class="pkc-btn" data-close-panel>BACK TO CAREER</button></section><section class="pkc-subpanel" id="pkcShop" hidden><h2>CAREER SHOP</h2><div class="pkc-shop-grid" id="pkcShopGrid"></div><button class="pkc-btn" data-close-panel>BACK TO CAREER</button></section><section class="pkc-subpanel" id="pkcRetire" hidden><h2>RETIRE AS A PLAYER</h2><p>Choose the club you want to coach.</p><select id="pkcCoachTeam"></select><button class="pkc-btn" id="pkcConfirmRetire">CONFIRM RETIREMENT</button><button class="pkc-btn" data-close-panel>CANCEL</button></section></div></section>
+<section id="pkCareerSchedule" hidden aria-label="Career schedule"><div class="pkc-panel pkc-schedule-panel"><div class="pkc-tag">PROKICK CAREER · MATCH CALENDAR</div><h1 class="pkc-title">YOUR SCHEDULE</h1><p class="pkc-sub" id="pkcWelcome"></p><div class="pkc-next" id="pkcNext"></div><div class="pkc-walletbar"><b>CAREER BALANCE: <span id="pkcMoney">$0</span></b><span id="pkcCareerRole">PLAYER CAREER</span></div><p class="pkc-refnote" id="pkcRefNote" aria-live="polite"></p><div class="pkc-schedule-actions"><button class="pkc-btn" id="pkcPlayNext" type="button">PLAY NEXT MATCH →</button><button class="pkc-btn" id="pkcRefBtn" type="button">REF A GAME (+$1,000)</button><button class="pkc-btn" id="pkcLockerBtn" type="button">MY LOCKER</button><button class="pkc-btn" id="pkcTrophyBtn" type="button">TROPHY ROOM</button><button class="pkc-btn" id="pkcShopBtn" type="button">CAREER SHOP</button><button class="pkc-btn" id="pkcRetireBtn" type="button">RETIRE & BECOME A COACH</button><button class="pkc-btn" id="pkcLogout" type="button" style="background:#142f4b;color:#d8efff;border-color:#39658b">LOG OUT</button><button class="pkc-btn" id="pkcDeleteAccount" type="button" style="background:linear-gradient(110deg,#7f1d1d,#dc2626);color:#fff;border-color:#f87171">DELETE ACCOUNT</button></div><div class="pkc-list" id="pkcScheduleList" style="margin-top:18px"></div><section class="pkc-subpanel" id="pkcLocker" hidden><h2>MY LOCKER</h2>
+<div class="pkc-locker-top"><div id="pkcLockerKit"></div><div class="pkc-locker-info"><h3>JERSEY</h3><div id="pkcLockerKitName"></div><button class="pkc-btn" id="pkcEditKitBtn" type="button">EDIT JERSEY · $10,000</button><p class="pkc-fine">A new jersey design costs $10,000 each time you save it.</p></div></div>
+<div id="pkcKitEditor" class="pkc-kiteditor" hidden><h3>DESIGN YOUR JERSEY</h3><label class="pkc-lab" for="pkcKitNameIn">Jersey name</label><input id="pkcKitNameIn" maxlength="24" placeholder="My Kit"/><div class="pkc-lab">Shirt colour</div><div class="pkc-swatches" id="pkcKitColors"></div><div class="pkc-lab">Trim colour</div><div class="pkc-swatches" id="pkcKitTrims"></div><div class="pkc-editor-actions"><button class="pkc-btn" id="pkcSaveKitBtn" type="button">SAVE JERSEY · $10,000</button><button class="pkc-btn" id="pkcCancelKitBtn" type="button">CANCEL</button></div><p class="pkc-refnote" id="pkcKitNote"></p></div>
+<div class="pkc-locker-cols"><div><h3>JERSEYS YOU OWN</h3><div class="pkc-grid" id="pkcLockerJerseys"></div></div><div><h3>STADIUMS</h3><div class="pkc-grid" id="pkcLockerStadiums"></div></div><div><h3>OUTFITS</h3><div class="pkc-grid" id="pkcLockerOutfits"></div></div></div>
+<button class="pkc-btn" data-close-panel>BACK TO CAREER</button></section><section class="pkc-subpanel" id="pkcTrophies" hidden><h2>TROPHY ROOM</h2><div id="pkcTrophyGrid"></div><button class="pkc-btn" data-close-panel>BACK TO CAREER</button></section><section class="pkc-subpanel" id="pkcShop" hidden><h2>CAREER SHOP</h2><div class="pkc-shop-grid" id="pkcShopGrid"></div><button class="pkc-btn" data-close-panel>BACK TO CAREER</button></section><section class="pkc-subpanel" id="pkcRetire" hidden><h2>RETIRE &amp; BECOME A COACH</h2><p>Choose the club you want to coach. You will stop playing: the computer plays your team and you call the tactics from the touchline.</p><select id="pkcCoachTeam"></select><button class="pkc-btn" id="pkcConfirmRetire">CONFIRM RETIREMENT</button><button class="pkc-btn" data-close-panel>CANCEL</button><p class="pkc-fine">You must confirm your retirement four times. This cannot be undone.</p></section></div></section>
 <script id="pkCareerModeEngine">
 (()=>{
  const $=id=>document.getElementById(id), DB='pkCareerAccounts.v1', SESSION='pkCareerSession.v1', PROFILE='pkCareerProfile.v1', PROGRESS='pkCareerProgress.v1';
@@ -4496,10 +4530,10 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  function ensureProgress(){let pr=progress();if(!pr){pr={cycle:1,index:0,items:buildCycle(),played:[]};saveProgress(pr)}return pr}
  function renderSchedule(){const p=getProfile(),pr=ensureProgress(),item=pr.items[pr.index];if(window.pkCareerRefreshPanels)window.pkCareerRefreshPanels();$('pkcWelcome').textContent=`${p.name} · #${p.number} · ${p.position} · ${teams.find(t=>t[0]===p.team)?.[1]||p.team}`;
  $('pkcNext').innerHTML=item?`<div><div class="pkc-tag">UP NEXT · CYCLE ${pr.cycle}</div><b>${item.label}</b><div style="color:#b7d9f6;margin-top:6px">${item.kind==='friendly'?'Friendly fixture · vs '+(item.opponent?.[1]||'TBA'):(item.kind==='season'?'Full league season':'Full tournament')}</div><small style="display:block;color:#9fc4e4;margin-top:6px">Your team: ${teams.find(t=>t[0]===p.team)?.[1]||p.team} · ${item.type}</small></div><div style="font-size:32px">${item.kind==='tournament'||item.kind==='season'?'🏆':item.type==='Futsal'?'⚡':'⚽'}</div>`:`<b>Schedule complete</b>`;
- $('pkcPlayNext').textContent=item?'PLAY NEXT MATCH →':'RESTART SCHEDULE';if(wallet().retired)$('pkcPlayNext').hidden=true;
+ $('pkcPlayNext').textContent=!item?'RESTART SCHEDULE':(wallet().retired?'COACH NEXT MATCH →':'PLAY NEXT MATCH →');$('pkcPlayNext').hidden=false;
  $('pkcScheduleList').innerHTML=pr.items.map((x,i)=>`<div class="pkc-item ${i===pr.index?'current':''} ${i<pr.index?'done':''}"><span class="pkc-num">${i<pr.index?'✓':i+1}</span><div><b>${x.label}</b><small>${x.kind==='friendly'?'vs '+(x.opponent?.[1]||'TBA'):x.kind==='season'?'League season':'Tournament entry'} · ${x.type}</small></div><span class="right">${i<pr.index?'PLAYED':i===pr.index?'NEXT':x.kind.toUpperCase()}</span></div>`).join('');
  }
- function openSchedule(){if(!current())return;$('pkCareerSchedule').hidden=false;$('pkCareerProfile').hidden=true;renderSchedule();}
+ function openSchedule(){if(!current())return;window.pkCoachMode={active:false};window.pkCareerJersey=null;const cb=$('pkCoachBar');if(cb)cb.hidden=true;document.body.classList.remove('pk-coach-mode');$('pkCareerSchedule').hidden=false;$('pkCareerProfile').hidden=true;renderSchedule();}
  function setProfile(p){localStorage.setItem(PROFILE+'_'+current(),JSON.stringify(p));localStorage.removeItem(PROGRESS+'_'+current());openSchedule()}
  // Capture account creation before the original login handler so the profile is completed first.
  $('pcaForm').addEventListener('submit',async e=>{
@@ -4515,12 +4549,13 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  $('pkcProfileForm').addEventListener('submit',e=>{e.preventDefault();const n=$('pkcName').value.trim(),num=Number($('pkcNumber').value);if(!n||!Number.isInteger(num)||num<1||num>99){$('pkcProfileError').textContent='Enter a player name and a shirt number from 1 to 99.';return;}setProfile({team:teamSelect.value,name:n,number:num,position:pos.value});});
  $('pkcPlayNext').addEventListener('click',()=>{
    let pr=ensureProgress();if(pr.index>=pr.items.length){lastOpponent=pr.played.at(-1)?.opponent||'';pr={cycle:pr.cycle+1,index:0,items:buildCycle(lastOpponent),played:[],lastOpponent};saveProgress(pr);renderSchedule();return;}
-   const item=pr.items[pr.index],p=getProfile();window.pkCareerCurrentItem=item;window.pkCareerActive=true;
+   const item=pr.items[pr.index],p=getProfile();window.pkCareerCurrentItem=item;window.pkCareerActive=true;window.pkDifficulty='hard';
+   const cw=wallet();window.pkCareerJersey=(kitOf(cw)||{}).color||null;if(cw.retired){window.pkCoachMode={active:true};document.body.classList.add('pk-coach-mode');coachBar.hidden=false;setCoachTactic('control');}else{window.pkCoachMode={active:false};document.body.classList.remove('pk-coach-mode');coachBar.hidden=true;}
    if(item.kind==='tournament'||item.kind==='season'){
      const price=item.kind==='season'?3000:5000,profileWallet=wallet();
      const key='cycle'+pr.cycle+':'+item.id;
      if(!profileWallet.purchases.includes(key)){
-       if(profileWallet.money<price){window.pkCareerActive=false;window.pkGameConfirm('NOT ENOUGH MONEY',`You need $${price.toLocaleString()} for a new ${item.kind==='season'?'season':'tournament'} jersey. Earn money in friendly matches or visit the shop.`,'OK','CLOSE',()=>{},()=>{});return;}
+       if(profileWallet.money<price){window.pkCareerActive=false;window.pkCoachMode={active:false};coachBar.hidden=true;document.body.classList.remove('pk-coach-mode');window.pkGameConfirm('KIT REQUIRED',`A ${item.kind==='season'?'season':'tournament'} jersey costs $${price.toLocaleString()} and you have $${profileWallet.money.toLocaleString()}. Referee a match to earn $1,000, then try again.`,'REF A GAME (+$1,000)','CLOSE',()=>{const rw=wallet();rw.money=Math.min(999999,rw.money+1000);saveWallet(rw);refreshCareerPanels();const n=$('pkcRefNote');if(n)n.textContent='You refereed a match and earned $1,000. Now you have $'+rw.money.toLocaleString()+'.';},()=>{});return;}
        profileWallet.money-=price;profileWallet.purchases.push(key);profileWallet.outfits.push(`${item.label} Jersey · Cycle ${pr.cycle}`);saveWallet(profileWallet);
      }
      $('pkCareerSchedule').hidden=true;document.body.dataset.playerMode='1';document.body.classList.add('pk-career-match');
@@ -4536,7 +4571,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
    document.querySelectorAll('.pk-screen').forEach(x=>x.hidden=x.id!=='pkSetup');
    const panel=window.pkSetupPanel&&window.pkSetupPanel();if(panel){$('pkSetupPanel').replaceChildren(panel);panel.style.display='block';}
    const a=$('teamA'),b=$('teamB');if(a)a.value=p.team;if(b)b.value=item.opponent[0];
-   setTimeout(()=>{const apply=$('applyBtn');if(apply)apply.click();$('pkStart').click();},120);
+   setTimeout(()=>{const apply=$('applyBtn');if(apply)apply.click();window.pkDifficulty='hard';const startBtn=$('startBtn');if(startBtn)startBtn.click();document.body.classList.add('pk-match');setTimeout(()=>{document.body.classList.remove('pk-setup');document.querySelectorAll('.pk-screen').forEach(x=>x.hidden=true);},400);},120);
  });
  $('pkcLogout').addEventListener('click',()=>{sessionStorage.removeItem(SESSION);$('pkCareerSchedule').hidden=true;$('pkCareerAuth').hidden=false;});
  // Replace the original Play button navigation with the career calendar.
@@ -4545,26 +4580,193 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  // Exit after full time settles the result; leaving before full time is a forfeit.
  document.addEventListener('click',e=>{const b=e.target.closest('#pkQuickEnd,#pkExitGame,#pkEndGame');if(!b||!window.pkCareerActive)return;const item=window.pkCareerCurrentItem;if(item&&(item.kind==='tournament'||item.kind==='season'))return;/* handled by the engine-level exit listener */},true);
  document.addEventListener('click',e=>{if(!window.pkCareerActive)return;const t=e.target.closest('button');if(!t)return;const label=(t.textContent||'').trim().toLowerCase();if(/^(continue|back to home|finish match)$/.test(label)&&window.pkCareerGameIsEnded&&window.pkCareerGameIsEnded()){const item=window.pkCareerCurrentItem;if(item&&item.kind==='friendly')window.pkCareerSettleFriendly(false);}},true);
- // Career economy, locker, trophy cabinet, shop and retirement.
- const WALLET='pkCareerWallet.v1';
- const wallet=()=>{try{return JSON.parse(localStorage.getItem(WALLET+'_'+current())||'null')||{money:0,purchases:[],outfits:['Starter Kit'],stadiums:[],trophies:[],retired:false,coachTeam:''}}catch(_){return {money:0,purchases:[],outfits:['Starter Kit'],stadiums:[],trophies:[],retired:false,coachTeam:''}}};
- const saveWallet=w=>localStorage.setItem(WALLET+'_'+current(),JSON.stringify(w));
- window.pkCareerClubMeta=id=>{const t=teams.find(x=>x[0]===id);return {name:t?t[1]:id,short:(id||'club').slice(0,3).toUpperCase(),strength:80,color:({chicken:'#ff941f',dragon:'#2878ff',bears:'#8b4a2b',arg:'#ffffff',apu:'#ef4444',irc:'#94a3b8',vgs:'#7dd3fc',cra:'#111111',vlr:'#8b5cf6',tns:'#a855f7',rso:'#16a34a',phx:'#800000',cookers:'#d62839'})[id]||'#22c55e'}};
- const shopItems=[{id:'emerald-kit',name:'Emerald Match Kit',kind:'outfit',price:1200,icon:'👕'},{id:'gold-kit',name:'Gold Elite Kit',kind:'outfit',price:2200,icon:'🥇'},{id:'night-kit',name:'Midnight Kit',kind:'outfit',price:1800,icon:'🌙'},{id:'pro-boots',name:'Pro Boots',kind:'outfit',price:2600,icon:'👟'},{id:'keeper-kit',name:'Goalkeeper Kit',kind:'outfit',price:2000,icon:'🧤'},{id:'training-kit',name:'Training Kit',kind:'outfit',price:900,icon:'⚽'},{id:'green-arena',name:'Emerald Arena',kind:'stadium',price:9000,icon:'🏟️'},{id:'royal-stadium',name:'Royal Stadium',kind:'stadium',price:15000,icon:'🌆'},{id:'champions-ground',name:'Champions Ground',kind:'stadium',price:22000,icon:'🏆'}];
- function refreshCareerPanels(){const w=wallet();$('pkcMoney').textContent='$'+w.money.toLocaleString();$('pkcCareerRole').textContent=w.retired?'COACH · '+(teams.find(t=>t[0]===w.coachTeam)?.[1]||w.coachTeam):'PLAYER CAREER';$('pkcPlayNext').hidden=!!w.retired;$('pkcRetireBtn').hidden=!!w.retired;$('pkcOutfits').innerHTML='<div class="pkc-shop-grid">'+w.outfits.map(o=>`<div class="pkc-shop-card">👕<b>${o}</b><small>Owned outfit</small></div>`).join('')+w.stadiums.map(o=>`<div class="pkc-shop-card">🏟️<b>${o}</b><small>Owned stadium</small></div>`).join('')+'</div>';
- $('pkcTrophyGrid').innerHTML=w.trophies.length?w.trophies.map(t=>`<div class="pkc-trophy-card"><div class="pkc-award">${t.place===1?'🏆':t.place===2?'🥈':'🥉'}</div><b>${t.place===1?'Champion':t.place===2?'Second place':'Third place'}</b><small>${t.name}</small><small>Cycle ${t.cycle}</small></div>`).join(''):'<p>No trophies or medals yet. Win a competition to fill your cabinet.</p>';
- $('pkcShopGrid').innerHTML=shopItems.map(i=>{const owned=i.kind==='outfit'?w.outfits.includes(i.name):w.stadiums.includes(i.name);return `<div class="pkc-shop-card"><div class="pkc-award">${i.icon}</div><b>${i.name}</b><small>$${i.price.toLocaleString()}</small><button class="pkc-buy" data-buy="${i.id}" ${owned?'disabled':''}>${owned?'OWNED':'BUY'}</button></div>`}).join('');}
- window.pkCareerRefreshPanels=refreshCareerPanels;
- function openPanel(id){['pkcLocker','pkcTrophies','pkcShop','pkcRetire'].forEach(x=>$(x).hidden=x!==id);$('pkcNext').hidden=true;$('pkcScheduleList').hidden=true;document.querySelector('.pkc-schedule-actions').hidden=true;}
- function closePanels(){['pkcLocker','pkcTrophies','pkcShop','pkcRetire'].forEach(x=>$(x).hidden=true);$('pkcNext').hidden=false;$('pkcScheduleList').hidden=false;document.querySelector('.pkc-schedule-actions').hidden=false;refreshCareerPanels();}
- teams.forEach(([id,name])=>{const o=document.createElement('option');o.value=id;o.textContent=name;$('pkcCoachTeam').appendChild(o)});
- $('pkcLockerBtn').addEventListener('click',()=>{refreshCareerPanels();openPanel('pkcLocker')});$('pkcTrophyBtn').addEventListener('click',()=>{refreshCareerPanels();openPanel('pkcTrophies')});$('pkcShopBtn').addEventListener('click',()=>{refreshCareerPanels();openPanel('pkcShop')});$('pkcRetireBtn').addEventListener('click',()=>openPanel('pkcRetire'));
- document.querySelectorAll('[data-close-panel]').forEach(b=>b.addEventListener('click',closePanels));
- $('pkcShopGrid').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const item=shopItems.find(x=>x.id===b.dataset.buy),w=wallet();if(!item)return;if(w.money<item.price){window.pkGameConfirm('NOT ENOUGH MONEY','You do not have enough money for this item. Play matches to earn more.','OK','CLOSE',()=>{},()=>{});return;}w.money-=item.price;(item.kind==='outfit'?w.outfits:w.stadiums).push(item.name);saveWallet(w);refreshCareerPanels()});
- $('pkcConfirmRetire').addEventListener('click',()=>{const chosen=$('pkcCoachTeam').value;window.pkGameConfirm('CONFIRM RETIREMENT?','Are you sure you want to retire as a player and become the coach of '+(teams.find(t=>t[0]===chosen)?.[1]||chosen)+'? Your playing career will end.', 'YES, RETIRE','NO, GO BACK',()=>{const w=wallet();w.retired=true;w.coachTeam=chosen;saveWallet(w);closePanels();renderSchedule();});});
- window.pkCareerTournamentComplete=(name,place,finished)=>{if(!window.pkCareerActive)return;const pr=ensureProgress(),item=pr.items[pr.index],w=wallet();if(finished&&place>=1&&place<=3&&!w.trophies.some(t=>t.id===item.id)){w.trophies.push({id:item.id,name,place,cycle:pr.cycle});}if(finished){w.money=Math.min(999999,w.money+(place===1?3000:place===2?1800:place===3?1000:300));}saveWallet(w);if(item){pr.played.push({opponent:'',id:item.id,placement:place});pr.index++;}window.pkCareerActive=false;setTimeout(()=>{document.body.classList.remove('pk-career-match','pk-fullscreen-p1');openSchedule();},120);};
- // Successful friendlies pay according to performance; one match can never pay more than $3,000.
- window.pkCareerSettleFriendly=(forfeit=false)=>{if(!window.pkCareerActive)return;const item=window.pkCareerCurrentItem;if(!item||item.kind!=='friendly')return;const score=window.pkCareerScore?window.pkCareerScore():{a:0,b:0};const w=wallet();let reward=forfeit?0:500+Math.max(0,score.a)*250+(score.a>score.b?1000:score.a===score.b?400:0);reward=Math.min(3000,reward);w.money+=reward;saveWallet(w);const pr=ensureProgress();pr.played.push({opponent:item.opponent[0],id:item.id,forfeit:!!forfeit,reward});pr.index++;saveProgress(pr);window.pkCareerActive=false;setTimeout(()=>{document.body.classList.remove('pk-career-match','pk-fullscreen-p1');openSchedule();window.pkGameConfirm(forfeit?'MATCH FORFEITED':'MATCH COMPLETE',forfeit?'You forfeited this match and earned $0.':`You earned $${reward.toLocaleString()} for your performance.`,'CONTINUE','CLOSE',()=>{},()=>{});},120);};
+   // Career economy, locker, trophy cabinet, shop and retirement.
+  const WALLET='pkCareerWallet.v1';
+  const defaultWallet=()=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:'#22c55e',trim:'#f0fdf4'}],stadiums:[],trophies:[],retired:false,coachTeam:'',kitId:'club-home'});
+  function wallet(){
+    let w;try{w=JSON.parse(localStorage.getItem(WALLET+'_'+current())||'null')||{}}catch(_){w={}}
+    const d=defaultWallet(),out=Object.assign({},d,w);
+    ['purchases','outfits','jerseys','stadiums','trophies'].forEach(k=>{if(!Array.isArray(out[k]))out[k]=d[k].slice()});
+    out.money=Number(out.money)||0;out.retired=!!out.retired;out.coachTeam=out.coachTeam||'';
+    if(!out.outfits.length)out.outfits=['Starter Kit'];
+    if(!out.jerseys.length)out.jerseys=d.jerseys.slice();
+    if(!out.jerseys.some(j=>j.id===out.kitId))out.kitId=out.jerseys[0].id;
+    return out;
+  }
+  const saveWallet=w=>localStorage.setItem(WALLET+'_'+current(),JSON.stringify(w));
+  const kitOf=w=>w.jerseys.find(j=>j.id===w.kitId)||w.jerseys[0];
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  window.pkCareerClubMeta=id=>{const t=teams.find(x=>x[0]===id);return {name:t?t[1]:id,short:(id||'club').slice(0,3).toUpperCase(),strength:80,color:({chicken:'#ff941f',dragon:'#2878ff',bears:'#8b4a2b',arg:'#ffffff',apu:'#ef4444',irc:'#94a3b8',vgs:'#7dd3fc',cra:'#111111',vlr:'#8b5cf6',tns:'#a855f7',rso:'#16a34a',phx:'#800000',cookers:'#d62839'})[id]||'#22c55e'}};
+  const shopItems=[
+    {id:'jersey-emerald',name:'Emerald Stripe Kit',kind:'jersey',price:2500,icon:'👕',color:'#16a34a',trim:'#dcfce7'},
+    {id:'jersey-royal',name:'Royal Blue Kit',kind:'jersey',price:3800,icon:'👕',color:'#1d4ed8',trim:'#e0f2fe'},
+    {id:'jersey-crimson',name:'Crimson Kit',kind:'jersey',price:4500,icon:'👕',color:'#b91c1c',trim:'#fee2e2'},
+    {id:'jersey-gold',name:'Gold Elite Kit',kind:'jersey',price:6500,icon:'👕',color:'#eab308',trim:'#1f2937'},
+    {id:'emerald-kit',name:'Emerald Match Kit',kind:'outfit',price:1200,icon:'🧥'},
+    {id:'night-kit',name:'Midnight Training Set',kind:'outfit',price:1800,icon:'🌙'},
+    {id:'pro-boots',name:'Pro Boots',kind:'outfit',price:2600,icon:'👟'},
+    {id:'keeper-kit',name:'Goalkeeper Kit',kind:'outfit',price:2000,icon:'🧤'},
+    {id:'green-arena',name:'Emerald Arena',kind:'stadium',price:25000,icon:'🏟️'},
+    {id:'royal-stadium',name:'Royal Stadium',kind:'stadium',price:45000,icon:'🌆'},
+    {id:'champions-ground',name:'Champions Ground',kind:'stadium',price:80000,icon:'🏆'}
+  ];
+  const KIT_COLORS=['#22c55e','#1d4ed8','#b91c1c','#eab308','#f8fafc','#111827','#7c3aed','#0ea5e9'];
+  const KIT_TRIMS=['#f0fdf4','#111827','#eab308','#22c55e','#ef4444','#38bdf8'];
+  let editKit={color:'#22c55e',trim:'#f0fdf4'};
+
+  // Touchline controls shown while a retired player-coach watches the computer play.
+  const coachBar=document.createElement('div');coachBar.id='pkCoachBar';coachBar.hidden=true;
+  coachBar.innerHTML='<div class="pk-coach-label">TOUCHLINE</div>'+['attack','defend','counter','control'].map(t=>'<button type="button" data-tactic="'+t+'">'+t.toUpperCase()+'</button>').join('');
+  document.body.appendChild(coachBar);
+  function setCoachTactic(t){window.pkCoachTactic=t;window.pkCoachShift=t==='attack'?70:t==='defend'?-70:0;Array.prototype.forEach.call(coachBar.querySelectorAll('[data-tactic]'),b=>b.classList.toggle('active',b.dataset.tactic===t));}
+  coachBar.addEventListener('click',e=>{const b=e.target.closest('[data-tactic]');if(b)setCoachTactic(b.dataset.tactic);});
+
+  function jerseyArt(j){return '<div class="pkc-kit"><div class="pkc-kit-shirt" style="--k:'+j.color+';--t:'+j.trim+'"></div></div>';}
+
+  function renderKitEditor(){
+    $('pkcKitColors').innerHTML=KIT_COLORS.map(c=>'<button type="button" class="pkc-swatch'+(c===editKit.color?' selected':'')+'" data-kitcolor="'+c+'" style="background:'+c+'" aria-label="Shirt colour '+c+'"></button>').join('');
+    $('pkcKitTrims').innerHTML=KIT_TRIMS.map(c=>'<button type="button" class="pkc-swatch'+(c===editKit.trim?' selected':'')+'" data-kittrim="'+c+'" style="background:'+c+'" aria-label="Trim colour '+c+'"></button>').join('');
+  }
+  function openKitEditor(){
+    const kit=kitOf(wallet());editKit={color:kit.color,trim:kit.trim};
+    $('pkcKitNameIn').value=kit.name;$('pkcKitNote').textContent='';renderKitEditor();$('pkcKitEditor').hidden=false;
+  }
+  function closeKitEditor(){$('pkcKitEditor').hidden=true;}
+
+  function trophyCard(t){
+    const label=t.label||t.name||'Career award',season=t.cycle?' · Season '+esc(t.cycle):'',place=Number(t.place)||0;
+    let art,title;
+    if(place===1){art='<div class="pkc-trophy" aria-hidden="true">🏆</div>';title='CHAMPION';}
+    else if(place===2){art='<div class="pkc-medal silver" aria-label="Second place medal"><span>2</span><small>SECOND<br>PLACE</small></div>';title='SECOND PLACE';}
+    else{art='<div class="pkc-medal bronze" aria-label="Third place medal"><span>3</span><small>THIRD<br>PLACE</small></div>';title='THIRD PLACE';}
+    return '<div class="pkc-award-card">'+art+'<b>'+title+'</b><small>'+esc(label)+season+'</small></div>';
+  }
+  function renderTrophies(w){
+    const rows=[[],[],[]];w.trophies.forEach((t,i)=>rows[i%3].push(t));
+    $('pkcTrophyGrid').innerHTML='<div class="pkc-shelves">'+rows.map(r=>'<div class="pkc-shelf"><div class="pkc-shelf-items">'+(r.length?r.map(trophyCard).join(''):'<span class="pkc-shelf-empty">EMPTY SHELF</span>')+'</div><div class="pkc-shelf-board"></div></div>').join('')+'</div>'
+      +(w.trophies.length?'':'<p class="pkc-fine">Win a tournament or a league season to put a trophy on the shelves. Second and third place earn silver and bronze medals.</p>');
+  }
+
+  function refreshCareerPanels(){
+    const w=wallet(),kit=kitOf(w),pr=progress();
+    $('pkcMoney').textContent='$'+w.money.toLocaleString();
+    $('pkcCareerRole').textContent=w.retired?'COACH · '+(teams.find(t=>t[0]===w.coachTeam)?.[1]||w.coachTeam):'PLAYER CAREER';
+    $('pkcRetireBtn').hidden=!!w.retired;
+    $('pkcLockerKit').innerHTML=jerseyArt(kit);
+    $('pkcLockerKitName').innerHTML='<b class="pkc-kitname">'+esc(kit.name)+'</b><small>'+ (w.retired?'Club kit':'Worn in every career match') +'</small>';
+    $('pkcLockerJerseys').innerHTML=w.jerseys.map(j=>'<div class="pkc-own"><span class="pkc-dot" style="background:'+j.color+'"></span><span>'+esc(j.name)+'</span><button type="button" class="pkc-mini" data-wearkit="'+j.id+'"'+(j.id===w.kitId?' disabled':'')+'>'+(j.id===w.kitId?'WEARING':'WEAR')+'</button></div>').join('');
+    $('pkcLockerStadiums').innerHTML=w.stadiums.length?w.stadiums.map(s=>'<div class="pkc-own"><span>🏟️</span><span>'+esc(s)+'</span></div>').join(''):'<p class="pkc-fine">No stadiums yet. They are the most expensive items in the Career Shop.</p>';
+    $('pkcLockerOutfits').innerHTML=w.outfits.map(s=>'<div class="pkc-own"><span>🧥</span><span>'+esc(s)+'</span></div>').join('');
+    renderTrophies(w);
+    $('pkcShopGrid').innerHTML=shopItems.map(i=>{
+      const owned=i.kind==='jersey'?w.jerseys.some(j=>j.id===i.id):i.kind==='outfit'?w.outfits.includes(i.name):w.stadiums.includes(i.name);
+      const wearing=i.kind==='jersey'&&w.kitId===i.id;
+      const swatch=i.kind==='jersey'?'<span class="pkc-dot" style="background:'+i.color+'"></span>':'';
+      return '<div class="pkc-shop-card"><div class="pkc-award">'+i.icon+'</div><b>'+swatch+esc(i.name)+'</b><small>$'+i.price.toLocaleString()+' · '+(i.kind==='jersey'?'Jersey':i.kind==='outfit'?'Outfit':'Stadium')+'</small><button class="pkc-buy" data-buy="'+i.id+'"'+(owned?' disabled':'')+'>'+(wearing?'WEARING':owned?'OWNED':'BUY')+'</button></div>';
+    }).join('');
+    $('pkcRefBtn').hidden=!!w.retired;
+  }
+  window.pkCareerRefreshPanels=refreshCareerPanels;
+
+  function openPanel(id){['pkcLocker','pkcTrophies','pkcShop','pkcRetire'].forEach(x=>$(x).hidden=x!==id);$('pkcNext').hidden=true;$('pkcScheduleList').hidden=true;document.querySelector('.pkc-schedule-actions').hidden=true;closeKitEditor();}
+  function closePanels(){closeKitEditor();['pkcLocker','pkcTrophies','pkcShop','pkcRetire'].forEach(x=>$(x).hidden=true);$('pkcNext').hidden=false;$('pkcScheduleList').hidden=false;document.querySelector('.pkc-schedule-actions').hidden=false;refreshCareerPanels();}
+  teams.forEach(([id,name])=>{const o=document.createElement('option');o.value=id;o.textContent=name;$('pkcCoachTeam').appendChild(o)});
+  $('pkcLockerBtn').addEventListener('click',()=>{refreshCareerPanels();openPanel('pkcLocker')});
+  $('pkcTrophyBtn').addEventListener('click',()=>{refreshCareerPanels();openPanel('pkcTrophies')});
+  $('pkcShopBtn').addEventListener('click',()=>{refreshCareerPanels();openPanel('pkcShop')});
+  $('pkcRetireBtn').addEventListener('click',()=>{const w=wallet();if(w.retired)return;$('pkcCoachTeam').value=w.coachTeam||getProfile().team;openPanel('pkcRetire')});
+  document.querySelectorAll('[data-close-panel]').forEach(b=>b.addEventListener('click',closePanels));
+
+  // Refereeing is the fallback income when a jersey fee cannot be paid.
+  let refNoteTimer=0;
+  function refGame(){
+    const w=wallet();if(w.retired)return false;
+    w.money=Math.min(999999,w.money+1000);saveWallet(w);refreshCareerPanels();
+    const n=$('pkcRefNote');if(n){n.textContent='You refereed a match and earned $1,000. Balance $'+w.money.toLocaleString()+'.';clearTimeout(refNoteTimer);refNoteTimer=setTimeout(()=>{n.textContent='';},4000);}
+    return true;
+  }
+  $('pkcRefBtn').addEventListener('click',refGame);
+
+  $('pkcShopGrid').addEventListener('click',e=>{
+    const b=e.target.closest('[data-buy]');if(!b)return;
+    const item=shopItems.find(x=>x.id===b.dataset.buy),w=wallet();if(!item)return;
+    const owned=item.kind==='jersey'?w.jerseys.some(j=>j.id===item.id):item.kind==='outfit'?w.outfits.includes(item.name):w.stadiums.includes(item.name);
+    if(owned)return;
+    if(w.money<item.price){window.pkGameConfirm('NOT ENOUGH MONEY','This '+item.kind+' costs $'+item.price.toLocaleString()+' and you have $'+w.money.toLocaleString()+'. Play matches or referee a game for $1,000.','OK','CLOSE',()=>{},()=>{});return;}
+    w.money-=item.price;
+    if(item.kind==='jersey'){w.jerseys.push({id:item.id,name:item.name,color:item.color,trim:item.trim});w.kitId=item.id;}
+    else if(item.kind==='outfit')w.outfits.push(item.name);
+    else w.stadiums.push(item.name);
+    saveWallet(w);refreshCareerPanels();
+  });
+
+  // Locker: wear an owned jersey or pay $10,000 to design a new one.
+  $('pkcLockerJerseys').addEventListener('click',e=>{
+    const b=e.target.closest('[data-wearkit]');if(!b)return;
+    const w=wallet();if(!w.jerseys.some(j=>j.id===b.dataset.wearkit))return;
+    w.kitId=b.dataset.wearkit;saveWallet(w);refreshCareerPanels();
+  });
+  $('pkcEditKitBtn').addEventListener('click',openKitEditor);
+  $('pkcCancelKitBtn').addEventListener('click',closeKitEditor);
+  $('pkcKitColors').addEventListener('click',e=>{const b=e.target.closest('[data-kitcolor]');if(!b)return;editKit.color=b.dataset.kitcolor;renderKitEditor();});
+  $('pkcKitTrims').addEventListener('click',e=>{const b=e.target.closest('[data-kittrim]');if(!b)return;editKit.trim=b.dataset.kittrim;renderKitEditor();});
+  $('pkcSaveKitBtn').addEventListener('click',()=>{
+    const w=wallet();
+    if(w.money<10000){
+      window.pkGameConfirm('NOT ENOUGH MONEY','Designing a jersey costs $10,000 and you have $'+w.money.toLocaleString()+'. Referee a game to earn $1,000.','REF A GAME (+$1,000)','CLOSE',()=>{refGame();},()=>{});
+      return;
+    }
+    const name=($('pkcKitNameIn').value||'').trim().slice(0,24)||'Custom Kit';
+    const kit=kitOf(w);w.money-=10000;kit.name=name;kit.color=editKit.color;kit.trim=editKit.trim;
+    saveWallet(w);refreshCareerPanels();closeKitEditor();
+    const n=$('pkcRefNote');if(n){n.textContent='New jersey saved for $10,000. You are wearing '+name+'.';clearTimeout(refNoteTimer);refNoteTimer=setTimeout(()=>{n.textContent='';},4000);}
+  });
+
+  // Retirement: four confirmations, then the computer plays and the player coaches.
+  $('pkcConfirmRetire').addEventListener('click',()=>{
+    const chosen=$('pkcCoachTeam').value,p=getProfile();
+    const coach=teams.find(t=>t[0]===chosen)?.[1]||chosen;
+    const steps=[
+      ['RETIRE AS A PLAYER?','You are about to end '+p.name+"'s playing career and start a coaching career.",'CONTINUE'],
+      ['LEAVE THE PITCH BEHIND','You will no longer play matches for '+(teams.find(t=>t[0]===p.team)?.[1]||p.team)+'. Do you still want to retire?','YES, CONTINUE'],
+      ['BECOME A COACH','You will coach '+coach+'. The computer plays the team and you call ATTACK, DEFEND, COUNTER or CONTROL from the touchline.','CONTINUE'],
+      ['FINAL CONFIRMATION','This cannot be undone. Retire as a player and become the coach of '+coach+'?','RETIRE & COACH']
+    ];
+    const ask=i=>{
+      const q=steps[i];
+      window.pkGameConfirm(q[0],q[1],q[2],'CANCEL',()=>{
+        if(i<steps.length-1){ask(i+1);return;}
+        const w=wallet();w.retired=true;w.coachTeam=chosen;saveWallet(w);closePanels();renderSchedule();
+        window.pkGameConfirm('YOU ARE THE COACH','You now manage '+coach+'. Press COACH NEXT MATCH: the computer plays and you choose the tactics.','OK','CLOSE',()=>{},()=>{});
+      },()=>{},'CONFIRMATION '+(i+1)+' OF 4');
+    };
+    ask(0);
+  });
+
+  window.pkCareerTournamentComplete=(name,place,finished)=>{
+    if(!window.pkCareerActive)return;
+    const pr=ensureProgress(),item=pr.items[pr.index],w=wallet(),pnum=Number(place)||0;
+    if(finished&&pnum>=1&&pnum<=3&&!w.trophies.some(t=>t.id===item.id)){
+      w.trophies.push({id:item.id,label:item.label||name,name,place:pnum,cycle:pr.cycle});
+    }
+    if(finished){w.money=Math.min(999999,w.money+(pnum===1?3000:pnum===2?1800:pnum===3?1000:300));}
+    saveWallet(w);
+    if(item){pr.played.push({opponent:'',id:item.id,placement:pnum});pr.index++;saveProgress(pr);}
+    window.pkCareerActive=false;window.pkCoachMode={active:false};
+    setTimeout(()=>{document.body.classList.remove('pk-career-match','pk-fullscreen-p1','pk-coach-mode');openSchedule();},120);
+  };
+  // Successful friendlies pay according to performance; one match can never pay more than $3,000.
+  window.pkCareerSettleFriendly=(forfeit=false)=>{
+    if(!window.pkCareerActive)return;
+    const item=window.pkCareerCurrentItem;if(!item||item.kind!=='friendly')return;
+    const score=window.pkCareerScore?window.pkCareerScore():{a:0,b:0},w=wallet();
+    let reward=forfeit?0:500+Math.max(0,score.a)*250+(score.a>score.b?1000:score.a===score.b?400:0);
+    reward=Math.min(3000,reward);w.money+=reward;saveWallet(w);
+    const pr=ensureProgress();pr.played.push({opponent:item.opponent[0],id:item.id,forfeit:!!forfeit,reward});pr.index++;saveProgress(pr);
+    window.pkCareerActive=false;window.pkCoachMode={active:false};
+    setTimeout(()=>{document.body.classList.remove('pk-career-match','pk-fullscreen-p1','pk-coach-mode');openSchedule();window.pkGameConfirm(forfeit?'MATCH FORFEITED':'MATCH COMPLETE',forfeit?'You forfeited this match and earned $0.':`You earned $${reward.toLocaleString()} for your performance.`,'CONTINUE','CLOSE',()=>{},()=>{});},120);
+  };
+
   // Ensure existing auth sessions do not bypass the required career profile.
  if(current()){if(getProfile())openSchedule();else show('profile');}
 })();
@@ -4646,7 +4848,51 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 <style id="pkCareerEconomyStyles">
 .pkc-walletbar{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 16px;margin:14px 0;border:1px solid #23834a;border-radius:12px;background:linear-gradient(100deg,#0b351d,#061b10);color:#d9ffe3}.pkc-walletbar span{font-size:11px;letter-spacing:1px;color:#86efac;font-weight:900}
-.pkc-schedule-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pkc-schedule-actions .pkc-btn{margin:0}.pkc-subpanel{margin-top:18px;padding:18px;border:1px solid #23834a;border-radius:16px;background:linear-gradient(150deg,#0d351e,#06180d)}.pkc-subpanel h2{text-align:center;color:#bbf7d0;margin:0 0 16px}.pkc-trophy-grid,.pkc-shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.pkc-trophy-card,.pkc-shop-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:16px 10px;border:1px solid #286b40;border-radius:12px;background:#061b10}.pkc-award{font-size:46px;filter:drop-shadow(0 5px 10px #0009)}.pkc-trophy-card b,.pkc-shop-card b{color:#effff3}.pkc-trophy-card small,.pkc-shop-card small{color:#9bd9ad}.pkc-buy{padding:9px 16px;border:1px solid #86efac;border-radius:8px;background:linear-gradient(110deg,#dcfce7,#22c55e,#166534);color:#031b0b;font-weight:1000}.pkc-buy:disabled{opacity:.5}.pkc-subpanel select{width:100%;padding:12px;background:#04180b;color:#effff3;border:1px solid #286b40;border-radius:9px}@media(max-width:560px){.pkc-schedule-actions{grid-template-columns:1fr}.pkc-walletbar{align-items:flex-start;flex-direction:column}}
+.pkc-schedule-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pkc-schedule-actions .pkc-btn{margin:0}.pkc-subpanel{margin-top:18px;padding:18px;border:1px solid #23834a;border-radius:16px;background:linear-gradient(150deg,#0d351e,#06180d)}.pkc-subpanel h2{text-align:center;color:#bbf7d0;margin:0 0 16px}.pkc-trophy-grid,.pkc-shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.pkc-trophy-card,.pkc-shop-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:16px 10px;border:1px solid #286b40;border-radius:12px;background:#061b10}.pkc-award{font-size:46px;filter:drop-shadow(0 5px 10px #0009)}.pkc-trophy-card b,.pkc-shop-card b{color:#effff3}.pkc-trophy-card small,.pkc-shop-card small{color:#9bd9ad}.pkc-buy{padding:9px 16px;border:1px solid #86efac;border-radius:8px;background:linear-gradient(110deg,#dcfce7,#22c55e,#166534);color:#031b0b;font-weight:1000}.pkc-buy:disabled{opacity:.5}.pkc-subpanel select{width:100%;padding:12px;background:#04180b;color:#effff3;border:1px solid #286b40;border-radius:9px}
+.pkc-refnote{margin:2px 0 10px;color:#86efac;font-size:12px;font-weight:900;min-height:16px}
+.pkc-fine{color:#8ec7a0;font-size:11px;line-height:1.5;margin:6px 0}
+.pkc-locker-top{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.pkc-kit{width:118px;height:132px;border-radius:14px;border:1px solid #2f7a4a;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#0d3520,#04180b);box-shadow:inset 0 0 30px #0007}
+.pkc-kit-shirt{width:84px;height:96px;clip-path:polygon(20% 0,80% 0,100% 16%,86% 32%,86% 100%,14% 100%,14% 32%,0 16%);background:linear-gradient(90deg,var(--k) 0 26%,var(--t) 26% 34%,var(--k) 34% 66%,var(--t) 66% 74%,var(--k) 74%)}
+.pkc-locker-info h3,.pkc-locker-cols h3{margin:0 0 8px;font-size:11px;letter-spacing:1.6px;color:#86efac}
+.pkc-kitname{display:block;font-size:16px}
+.pkc-locker-top .pkc-btn{margin:10px 0 6px}
+.pkc-locker-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-bottom:18px}
+.pkc-grid{display:grid;gap:8px}
+.pkc-own{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid #286b40;border-radius:9px;background:#061b10;font-weight:800;font-size:13px}
+.pkc-own>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkc-dot{width:15px;height:15px;border-radius:4px;flex:none;border:1px solid #ffffff44;display:inline-block}
+.pkc-mini{padding:5px 9px;border-radius:7px;border:1px solid #4ade80;background:#0b2d19;color:#d9ffe3;font-weight:1000;font-size:9px;letter-spacing:.5px;cursor:pointer;flex:none}
+.pkc-mini[disabled]{opacity:.55;cursor:default;border-color:#286b40;color:#8ec7a0}
+.pkc-kiteditor{margin:0 0 18px;padding:16px;border:1px solid #3c9a5c;border-radius:14px;background:#072415}
+.pkc-kiteditor input{width:100%;padding:11px;margin-bottom:10px;background:#04180b;color:#effff3;border:1px solid #286b40;border-radius:9px;font-family:inherit}
+.pkc-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pkc-swatch{width:34px;height:34px;border-radius:9px;border:2px solid #ffffff33;cursor:pointer;padding:0}
+.pkc-swatch.selected{border-color:#ffe36b;box-shadow:0 0 0 3px #ffe36b55}
+.pkc-editor-actions{display:flex;gap:9px;flex-wrap:wrap}
+.pkc-lab{font-size:11px;letter-spacing:1px;color:#9bd9ad;font-weight:900;margin:0 0 6px}
+.pkc-shelves{display:grid;gap:26px;margin:8px 0 18px}
+.pkc-shelf{padding:0 10px 12px}
+.pkc-shelf-items{display:flex;gap:18px;align-items:flex-end;justify-content:center;min-height:140px;flex-wrap:wrap}
+.pkc-shelf-board{height:14px;border-radius:4px;background:linear-gradient(180deg,#8a5a2b,#5a3617);box-shadow:0 7px 16px #0009,inset 0 1px 0 #c98c47}
+.pkc-award-card{display:flex;flex-direction:column;align-items:center;gap:5px;width:118px;text-align:center}
+.pkc-award-card b{font-size:10px;letter-spacing:1.1px;color:#ffe36b}
+.pkc-award-card small{font-size:10px;color:#9bd9ad;line-height:1.35}
+.pkc-trophy{font-size:46px;line-height:1}
+.pkc-medal{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-weight:1000;border:3px solid #ffffff55;position:relative;box-shadow:0 6px 14px #0009;margin-top:14px}
+.pkc-medal:before{content:"";position:absolute;top:-13px;width:28px;height:16px;background:#b91c1c;clip-path:polygon(0 0,100% 0,72% 100%,28% 100%)}
+.pkc-medal span{display:block;font-size:19px;line-height:1}
+.pkc-medal small{display:block;font-size:6.5px;line-height:1.05;letter-spacing:.2px;margin-top:1px}
+.pkc-medal.silver{background:radial-gradient(circle at 32% 28%,#f8fafc,#cbd5e1 58%,#64748b);color:#1e293b}
+.pkc-medal.bronze{background:radial-gradient(circle at 32% 28%,#fcd9b6,#d97706 58%,#7c2d12);color:#2b1204}
+.pkc-shelf-empty{color:#5d8a6c;font-size:11px;letter-spacing:1px;align-self:center;margin-bottom:30px}
+#pkCoachBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:10045;display:flex;gap:8px;align-items:center;padding:9px 11px;border:1px solid #4ade80;border-radius:14px;background:#04180bf2;box-shadow:0 12px 40px #000b;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px)}
+#pkCoachBar[hidden]{display:none!important}
+#pkCoachBar .pk-coach-label{font-size:10px;letter-spacing:1.5px;color:#86efac;font-weight:1000;margin-right:2px}
+#pkCoachBar button{padding:10px 12px;border-radius:9px;border:1px solid #4ade80;background:#0b2d19;color:#d9ffe3;font-weight:1000;font-size:11px;letter-spacing:.6px;cursor:pointer;font-family:inherit}
+#pkCoachBar button.active{background:linear-gradient(110deg,#86efac,#22c55e,#15803d);color:#031b0b}
+body.pk-coach-mode .gamepad,body.pk-coach-mode .action-pad{opacity:.28;pointer-events:none}
+@media(max-width:560px){.pkc-schedule-actions{grid-template-columns:1fr}.pkc-walletbar{align-items:flex-start;flex-direction:column}}
 </style>
 </body>
 </html>
