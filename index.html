@@ -199,6 +199,7 @@ const canvas=document.getElementById('field');
 const W=1200,H=700,field={x:35,y:35,w:1130,h:630};
 let renderer,scene,camera,playerObjects=[],ballMesh=null,renderSignature='';
 let crowdBodyMesh=null,crowdHeadMesh=null,crowdArmMesh=null,crowdFans=[],crowdCheering=false,crowdAudioContext=null;
+let pkStadiumRefs=null,pkStadiumThemeName='';
 const SX=.093,SZ=.108;
 const worldX=x=>(x-W/2)*SX;
 const worldZ=y=>(y-H/2)*SZ;
@@ -280,6 +281,7 @@ function createStadiumCrowd(hx,hz){
  const shirtColors=[0xe9e5d5,0x2f78e6,0xef4b54,0xe9bd36,0x39a876,0x8c65c9,0xf08a32,0xf4f7fb,0x244c3a,0xd9d2c4];
  const benchMat=new THREE.MeshStandardMaterial({color:0x2f3a42,roughness:.95});
  const riserMat=new THREE.MeshStandardMaterial({color:0x6e7b85,roughness:.98});
+ benchMat.userData.pkRole='bench';riserMat.userData.pkRole='riser';pkStadiumRefs.standMats.push(benchMat,riserMat);
  const longBenchGeo=new THREE.BoxGeometry(2*hx+6,.12,.42),shortBenchGeo=new THREE.BoxGeometry(.42,.12,2*hz+4);
  for(const side of [-1,1]){
   for(let row=0;row<(side>0?8:15);row++){const z=side*(hz+2.0+row*1.12);const bench=new THREE.Mesh(longBenchGeo,benchMat);bench.position.set(0,.64+row*.48,z);bench.receiveShadow=true;scene.add(bench);const riser=new THREE.Mesh(new THREE.BoxGeometry(2*hx+6,.46,.6),riserMat);riser.position.set(0,.4+row*.48,z+side*.52);riser.receiveShadow=true;scene.add(riser);}
@@ -290,6 +292,7 @@ function createStadiumCrowd(hx,hz){
   for(let row=0;row<11;row++)for(let i=0;i<43;i++){const z=-hz+2+(2*(hz-2))*i/42;crowdFans.push({x:side*(hx+2.2+row*1.05),y:.72+row*.48,z,color:shirtColors[(i*5+row*4+(side>0?1:0))%shirtColors.length],phase:(i*1.31+row*2.07)%6.28});}
  }
  crowdFans.forEach((fan,i)=>{fan.wide=i%9===0;fan.sc=fan.wide?1.3:.86+((i*3)%4)*.035;});
+ if(pkStadiumRefs)pkStadiumRefs.crowdBase=crowdFans.map(f=>f.color);
  const bodyGeo=new THREE.BoxGeometry(.30,.50,.18),headGeo=new THREE.SphereGeometry(.132,7,6),armGeo=new THREE.BoxGeometry(.066,.32,.066);
  const bodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96}),headMat=new THREE.MeshStandardMaterial({color:0xd3a17a,roughness:1}),armMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96});
  crowdBodyMesh=new THREE.InstancedMesh(bodyGeo,bodyMat,crowdFans.length);crowdHeadMesh=new THREE.InstancedMesh(headGeo,headMat,crowdFans.length);crowdArmMesh=new THREE.InstancedMesh(armGeo,armMat,crowdFans.length*2);
@@ -347,6 +350,7 @@ function buildStadiumStructures(hx,hz){
  const conc=new THREE.MeshStandardMaterial({color:0x9aa6ae,roughness:.96});
  const concDark=new THREE.MeshStandardMaterial({color:0x5f6c76,roughness:1});
  const roofMat=new THREE.MeshStandardMaterial({color:0x2f3b44,roughness:.7,metalness:.28});
+ conc.userData.pkRole='concrete';concDark.userData.pkRole='concreteDark';roofMat.userData.pkRole='roof';pkStadiumRefs.standMats.push(conc,concDark,roofMat);
  const adMats=[new THREE.MeshStandardMaterial({color:0x0f7a43,roughness:.55,emissive:0x0a3d24,emissiveIntensity:.9}),new THREE.MeshStandardMaterial({color:0x1553a8,roughness:.55,emissive:0x0b2a56,emissiveIntensity:.9}),new THREE.MeshStandardMaterial({color:0xe8eef2,roughness:.5,emissive:0x3a4247,emissiveIntensity:.6})];
  const flagPole=new THREE.MeshStandardMaterial({color:0xeef4f7,roughness:.8});
  const flagCloth=new THREE.MeshStandardMaterial({color:0xffcf3d,roughness:.72,side:THREE.DoubleSide});
@@ -379,11 +383,58 @@ function buildStadiumStructures(hx,hz){
  for(const sx of [-1,1])for(const sz of [-1,1]){
   const x=sx*(hx+21),z=sz*(hz+13);
   addBox3D(.55,34,.55,x,17,z,new THREE.MeshStandardMaterial({color:0x76838d,metalness:.42,roughness:.6}));
-  addBox3D(6.4,3.4,.85,x,34.4,z,new THREE.MeshStandardMaterial({color:0xf7fbff,emissive:0xe6f3ff,emissiveIntensity:1.6,roughness:.4}));
+  const lampMat=new THREE.MeshStandardMaterial({color:0xf7fbff,emissive:0xe6f3ff,emissiveIntensity:1.6,roughness:.4});addBox3D(6.4,3.4,.85,x,34.4,z,lampMat);pkStadiumRefs.lamps.push(lampMat);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:pkGlowTexture(),color:0xdfefff,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));
-  glow.position.set(x,34.4,z);glow.scale.set(26,17,1);scene.add(glow);
+  glow.position.set(x,34.4,z);glow.scale.set(26,17,1);scene.add(glow);pkStadiumRefs.glows.push(glow);
  }
 }
+/* Career stadiums: an owned ground repaints the stands, the crowd and the light.
+   Champions Ground has a day and a floodlit night version; everything else keeps the sky. */
+const PK_STADIUM_THEMES={
+ '':{night:false,fog:'#b4c9d6',fogNear:150,fogFar:430,hemi:1.5,sun:2.9,sunColor:'#fff4e2',fill:.65,
+     seats:['#7a8892','#84919a','#707d87','#88949d'],bench:'#2f3a42',riser:'#6e7b85',concrete:'#9aa6ae',concreteDark:'#5f6c76',roof:'#2f3b44',
+     crowd:['#e9e5d5','#2f78e6','#ef4b54','#e9bd36','#39a876','#8c65c9','#f08a32','#f4f7fb','#244c3a','#d9d2c4'],lamp:1.6,glow:.5},
+ 'emerald':{night:false,fog:'#a9c4bb',fogNear:150,fogFar:430,hemi:1.5,sun:3,sunColor:'#fff4e2',fill:.65,
+     seats:['#1f6b45','#237a4e','#195c3b','#2a8a58'],bench:'#12341f',riser:'#2a6b48',concrete:'#8fa89a',concreteDark:'#4f6b5c',roof:'#1d3a2c',
+     crowd:['#22c55e','#f4f7fb','#15803d','#a7f3d0','#e9e5d5','#16a34a','#facc15','#065f46','#bbf7d0','#0f766e'],lamp:1.6,glow:.5},
+ 'royal':{night:false,fog:'#b7c6d8',fogNear:150,fogFar:430,hemi:1.5,sun:2.9,sunColor:'#fff4e2',fill:.7,
+     seats:['#1e3a8a','#2547a8','#18306f','#2c57c4'],bench:'#0f1f4a',riser:'#2b4b8f',concrete:'#9aa6ae',concreteDark:'#41547a',roof:'#16294d',
+     crowd:['#2563eb','#f4f7fb','#1e40af','#facc15','#93c5fd','#e9e5d5','#3b82f6','#f8fafc','#1d4ed8','#c7d2fe'],lamp:1.6,glow:.5},
+ 'champions-day':{night:false,fog:'#cfd8d2',fogNear:150,fogFar:440,hemi:1.6,sun:3.2,sunColor:'#fff6de',fill:.75,
+     seats:['#b99a3f','#d4b45a','#a8892f','#e6cb7a'],bench:'#3a2f16',riser:'#7a6428',concrete:'#b6ad91',concreteDark:'#6b6046',roof:'#3b3320',
+     crowd:['#facc15','#f8fafc','#eab308','#fff7cc','#111827','#d4b45a','#fde68a','#e9e5d5','#a16207','#fef3c7'],lamp:1.4,glow:.35},
+ 'champions-night':{night:true,sky:'#07121f',fog:'#0a1626',fogNear:110,fogFar:360,hemi:.6,sun:.35,sunColor:'#9fc4ff',fill:.4,
+     seats:['#24304a','#2b3a57','#1c2740','#334367'],bench:'#101a2b',riser:'#26334a',concrete:'#4a586c',concreteDark:'#232d3d',roof:'#121a27',
+     crowd:['#f8fafc','#dbeafe','#facc15','#93c5fd','#e2e8f0','#bfdbfe','#fde68a','#cbd5e1','#60a5fa','#f1f5f9'],lamp:2.9,glow:.95}
+};
+function pkStadiumThemeKey(name){
+ if(!name)return '';
+ if(name==='Emerald Arena')return 'emerald';
+ if(name==='Royal Stadium')return 'royal';
+ if(name.indexOf('Champions Ground')===0)return name.indexOf('Night')>=0?'champions-night':'champions-day';
+ return '';
+}
+function pkApplyStadiumTheme(name){
+ if(!scene||!pkStadiumRefs)return;
+ if(typeof futsalMode!=='undefined'&&futsalMode)return;
+ const r=pkStadiumRefs;pkStadiumThemeName=pkStadiumThemeKey(name);const T=PK_STADIUM_THEMES[pkStadiumThemeName]||PK_STADIUM_THEMES[''];
+ scene.background=T.night?new THREE.Color(T.sky):r.skyTex;
+ scene.fog.color.set(T.fog);scene.fog.near=T.fogNear;scene.fog.far=T.fogFar;
+ r.hemi.intensity=T.hemi;r.sun.intensity=T.sun;r.sun.color.set(T.sunColor);r.fill.intensity=T.fill;
+ r.standMats.forEach(m=>{const role=m.userData.pkRole;const c=role==='seats'?T.seats[m.userData.pkSeatIdx||0]:T[role];if(c)m.color.set(c);});
+ if(crowdBodyMesh&&crowdArmMesh&&crowdFans.length){
+  const col=new THREE.Color();
+  for(let i=0;i<crowdFans.length;i++){col.set(T.crowd[i%T.crowd.length]);crowdBodyMesh.setColorAt(i,col);crowdArmMesh.setColorAt(i*2,col);crowdArmMesh.setColorAt(i*2+1,col);}
+  if(crowdBodyMesh.instanceColor)crowdBodyMesh.instanceColor.needsUpdate=true;
+  if(crowdArmMesh.instanceColor)crowdArmMesh.instanceColor.needsUpdate=true;
+ }
+ r.lamps.forEach(m=>{m.emissiveIntensity=T.lamp;});
+ r.glows.forEach(g=>{g.material.opacity=T.glow;});
+}
+window.pkApplyStadiumTheme=pkApplyStadiumTheme;
+// Read-only state, used to check that a ground really repainted the scene.
+window.pkStadiumInfo=()=>pkStadiumRefs?{theme:pkStadiumThemeName,sky:scene.background&&scene.background.isColor?'#'+scene.background.getHexString():'sky',fog:'#'+scene.fog.color.getHexString(),sun:pkStadiumRefs.sun.intensity,sunColor:'#'+pkStadiumRefs.sun.color.getHexString(),seats:pkStadiumRefs.standMats.filter(m=>m.userData.pkRole==='seats').map(m=>'#'+m.color.getHexString()),lamp:pkStadiumRefs.lamps.map(l=>l.emissiveIntensity),glow:pkStadiumRefs.glows.length?pkStadiumRefs.glows[0].material.opacity:null}:null;
+
 /* Match audio. Goal = a big stadium roar; in between = a looping crowd bed at low volume.
    Local files take priority, so the app works offline: audio/stadium-roar.mp3 and
    audio/crowd-ambience.mp3 (the two downloaded sound effects). */
@@ -421,12 +472,13 @@ function createThreeWorld(){
  if(!window.THREE){const toast=document.getElementById('toast');toast.textContent='3D engine did not load — check your internet connection';toast.classList.add('show');return;}
  renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
  scene=new THREE.Scene();scene.background=pkSkyTexture();scene.fog=new THREE.Fog(0xb4c9d6,150,430);camera=new THREE.PerspectiveCamera(24,1,.1,600);camera.position.set(0,26.5,58);camera.lookAt(0,1.6,0);
- scene.add(new THREE.HemisphereLight(0xbdd7e9,0x2b4430,1.5));const sun=new THREE.DirectionalLight(0xfff4e2,2.9);sun.position.set(-32,85,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.00025;scene.add(sun);const fill=new THREE.DirectionalLight(0xc9e5ff,.65);fill.position.set(45,35,-65);scene.add(fill);
+ const hemi=new THREE.HemisphereLight(0xbdd7e9,0x2b4430,1.5);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff4e2,2.9);sun.position.set(-32,85,42);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.00025;scene.add(sun);const fill=new THREE.DirectionalLight(0xc9e5ff,.65);fill.position.set(45,35,-65);scene.add(fill);
+pkStadiumRefs={hemi,sun,fill,standMats:[],glows:[],lamps:[],skyTex:scene.background,baseSky:0xb4c9d6};
  const hx=field.w*SX/2,hz=field.h*SZ/2;const grassTex=pkGrassTexture();const turfBase=new THREE.Mesh(new THREE.PlaneGeometry(160,120),new THREE.MeshStandardMaterial({color:0x285c3d,roughness:1,map:grassTex}));turfBase.userData.isFullSizePitchSurface=true;turfBase.rotation.x=-Math.PI/2;turfBase.position.y=-.48;turfBase.receiveShadow=true;scene.add(turfBase);
  const stripeCount=12;for(let i=0;i<stripeCount;i++){const width=field.w*SX/stripeCount;const mat=new THREE.MeshStandardMaterial({color:i%2?0x2c7a46:0x26703e,roughness:1,map:grassTex});const stripe=new THREE.Mesh(new THREE.PlaneGeometry(width+.025,hz*2),mat);stripe.userData.isFullSizePitchSurface=true;stripe.rotation.x=-Math.PI/2;stripe.position.set(-hx+width*(i+.5),0,0);stripe.receiveShadow=true;scene.add(stripe);}
  const lineMat=new THREE.LineBasicMaterial({color:0xe9f6e9});addPitchRect(-hx,-hz,hx,hz,lineMat);addLine3D([[0,.07,-hz],[0,.07,hz]],false,lineMat);addPitchCircle(0,0,9.15,lineMat);const centerSpot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.08,20),new THREE.MeshStandardMaterial({color:0xf5fff5}));centerSpot.position.set(0,.08,0);scene.add(centerSpot);
  for(const side of [-1,1]){addPitchRect(side*(hx-22),-24,side*hx,24,lineMat);addPitchRect(side*(hx-8),-13,side*hx,13,lineMat);const spot=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.07,16),new THREE.MeshStandardMaterial({color:0xf5fff5}));spot.position.set(side*(hx-13.5),.08,0);scene.add(spot);addPitchCircle(side*(hx-13.5),0,.18,lineMat);createGoal(side,hx,new THREE.MeshStandardMaterial({color:0xf4fff7,roughness:.35,metalness:.12}));}
- const standMats=[0x7a8892,0x84919a,0x707d87,0x88949d].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}));for(const side of [-1,1]){for(let row=0;row<6;row++){addBox3D(111,.68,1.12,0,.38+row*.48,side*(hz+2.0+row*1.12),standMats[row%standMats.length]);}for(let row=0;row<5;row++){addBox3D(1.1,.68,73,side*(hx+2.2+row*1.05),.38+row*.48,0,standMats[(row+1)%standMats.length]);}}
+ const standMats=[0x7a8892,0x84919a,0x707d87,0x88949d].map((c,i)=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.95});m.userData.pkRole='seats';m.userData.pkSeatIdx=i;pkStadiumRefs.standMats.push(m);return m;});for(const side of [-1,1]){for(let row=0;row<6;row++){addBox3D(111,.68,1.12,0,.38+row*.48,side*(hz+2.0+row*1.12),standMats[row%standMats.length]);}for(let row=0;row<5;row++){addBox3D(1.1,.68,73,side*(hx+2.2+row*1.05),.38+row*.48,0,standMats[(row+1)%standMats.length]);}}
  createStadiumCrowd(hx,hz);
  buildStadiumStructures(hx,hz);
  ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.36,24,18),new THREE.MeshStandardMaterial({color:0xf7f8f4,roughness:.42}));ballMesh.castShadow=true;scene.add(ballMesh);resizeThree();window.addEventListener('resize',resizeThree);
@@ -1591,7 +1643,7 @@ function reset(){if(window.pkBuildDugouts)window.pkBuildDugouts(field.w*SX/2,fie
  // Career identity: the shirt the profile says he wears; if the XI has no such number, the striker he starts on.
  window.pkCareerMyGoals=0;
  if(window.pkCareerMyNumber){let idx=players.findIndex(p=>p.team===0&&p.number===window.pkCareerMyNumber);if(idx<0)idx=selectedPlayerIndex;if(!players[idx]||players[idx].team!==0)idx=10;window.pkMyPlayerIndex=idx;window.pkCareerMyNumber=players[idx].number;}else{window.pkMyPlayerIndex=-1;}
- pkPaintMyGoals();}
+ pkPaintMyGoals();if(window.pkApplyStadiumTheme)window.pkApplyStadiumTheme(window.pkCareerStadium||'');}
 document.getElementById('startBtn').addEventListener('click',()=>{if(matchEnded){showToast('FULL TIME — RESET TO PLAY');return;}running=true;started=true;document.getElementById('startBtn').textContent='▶ Match running';});document.getElementById('pauseBtn').addEventListener('click',()=>{if(goalSequence||matchEnded)return;running=!running;document.getElementById('pauseBtn').textContent=running?'Ⅱ Pause':'▶ Resume';if(running)started=true;});document.getElementById('resetBtn').addEventListener('click',reset);
 document.getElementById('applyBtn').addEventListener('click',()=>{home=document.getElementById('teamA').value;away=document.getElementById('teamB').value;if(home===away){away=home==='chicken'?'dragon':'chicken';document.getElementById('teamB').value=away;showToast('Choose two different teams!')}reset();updateTeams();});
 // Keep the complete club list available in the shared setup panel for Classic and Futsal.
@@ -4348,7 +4400,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='97';
+  const BUILD='98';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4540,7 +4592,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  $('pkcPlayNext').textContent=!item?'RESTART SCHEDULE':(wallet().retired?'COACH NEXT MATCH →':'PLAY NEXT MATCH →');$('pkcPlayNext').hidden=false;
  $('pkcScheduleList').innerHTML=pr.items.map((x,i)=>`<div class="pkc-item ${i===pr.index?'current':''} ${i<pr.index?'done':''}"><span class="pkc-num">${i<pr.index?'✓':i+1}</span><div><b>${x.label}</b><small>${x.kind==='friendly'?'vs '+(x.opponent?.[1]||'TBA'):x.kind==='season'?'League season':'Tournament entry'} · ${x.type}</small></div><span class="right">${i<pr.index?'PLAYED':i===pr.index?'NEXT':x.kind.toUpperCase()}</span></div>`).join('');
  }
- function openSchedule(){if(!current())return;window.pkCoachMode={active:false};window.pkCareerJersey=null;window.pkCareerCleats=false;window.pkCareerMyNumber=0;window.pkMyPlayerIndex=-1;pkPaintMyGoals();const cb=$('pkCoachBar');if(cb)cb.hidden=true;document.body.classList.remove('pk-coach-mode');$('pkCareerSchedule').hidden=false;$('pkCareerProfile').hidden=true;renderSchedule();}
+ function openSchedule(){if(!current())return;window.pkCareerStadium='';if(window.pkApplyStadiumTheme)window.pkApplyStadiumTheme('');window.pkCoachMode={active:false};window.pkCareerJersey=null;window.pkCareerCleats=false;window.pkCareerMyNumber=0;window.pkMyPlayerIndex=-1;pkPaintMyGoals();const cb=$('pkCoachBar');if(cb)cb.hidden=true;document.body.classList.remove('pk-coach-mode');$('pkCareerSchedule').hidden=false;$('pkCareerProfile').hidden=true;renderSchedule();}
  function setProfile(p){localStorage.setItem(PROFILE+'_'+current(),JSON.stringify(p));localStorage.removeItem(PROGRESS+'_'+current());gotoHome()}
  // Signed-in players land on the home screen with the big play button.
  const gotoHome=()=>{$('pkCareerProfile').hidden=true;$('pkCareerSchedule').hidden=true;document.querySelectorAll('.pk-screen').forEach(x=>{x.hidden=x.id!=='pkHome'});const h=$('pkHome');if(h)h.style.display='flex';document.body.classList.remove('pk-setup','pk-match','pk-coach-mode');};
@@ -4559,7 +4611,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  $('pkcPlayNext').addEventListener('click',()=>{
    let pr=ensureProgress();if(pr.index>=pr.items.length){lastOpponent=pr.played.at(-1)?.opponent||'';pr={cycle:pr.cycle+1,index:0,items:buildCycle(lastOpponent),played:[],lastOpponent};saveProgress(pr);renderSchedule();return;}
    const item=pr.items[pr.index],p=getProfile();window.pkCareerCurrentItem=item;window.pkCareerActive=true;window.pkDifficulty='hard';
-   const cw=wallet();window.pkCareerJersey=(kitOf(cw)||{}).color||null;window.pkCareerMyNumber=Number(p&&p.number)||0;window.pkCareerMyGoals=0;window.pkCareerCleats=(cw.outfits||[]).some(o=>o==='Pro Soccer Cleats'||o==='Pro Boots');if(cw.retired){window.pkCareerCleats=false;window.pkCoachMode={active:true};document.body.classList.add('pk-coach-mode');coachBar.hidden=false;setCoachTactic('control');}else{window.pkCoachMode={active:false};document.body.classList.remove('pk-coach-mode');coachBar.hidden=true;}
+   const cw=wallet();window.pkCareerStadium=cw.stadium||'';window.pkCareerJersey=(kitOf(cw)||{}).color||null;window.pkCareerMyNumber=Number(p&&p.number)||0;window.pkCareerMyGoals=0;window.pkCareerCleats=(cw.outfits||[]).some(o=>o==='Pro Soccer Cleats'||o==='Pro Boots');if(cw.retired){window.pkCareerCleats=false;window.pkCoachMode={active:true};document.body.classList.add('pk-coach-mode');coachBar.hidden=false;setCoachTactic('control');}else{window.pkCoachMode={active:false};document.body.classList.remove('pk-coach-mode');coachBar.hidden=true;}
    if(item.kind==='tournament'||item.kind==='season'){
      const price=item.kind==='season'?3000:5000,profileWallet=wallet();
      const key='cycle'+pr.cycle+':'+item.id;
@@ -4593,13 +4645,17 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
   const WALLET='pkCareerWallet.v1';
   const CLUB_KITS={chicken:{color:'#ff941f',trim:'#c85a0a'},dragon:{color:'#2878ff',trim:'#1645ad'},bears:{color:'#8b4a2b',trim:'#5c2f1a'},arg:{color:'#ffffff',trim:'#94a3b8'},apu:{color:'#ef4444',trim:'#a82626'},irc:{color:'#94a3b8',trim:'#5b6673'},vgs:{color:'#7dd3fc',trim:'#3aa7d8'},cra:{color:'#111111',trim:'#3a3a3a'},vlr:{color:'#8b5cf6',trim:'#5b2ba8'},tns:{color:'#a855f7',trim:'#6b21a8'},rso:{color:'#16a34a',trim:'#0f6b30'},phx:{color:'#800000',trim:'#4d0000'},cookers:{color:'#d62839',trim:'#8f1420'}};
   const clubKit=id=>CLUB_KITS[id]||{color:'#22c55e',trim:'#f0fdf4'};
-  const defaultWallet=club=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:clubKit(club).color,trim:clubKit(club).trim}],stadiums:[],trophies:[],retired:false,coachTeam:'',kitId:'club-home'});
+  const defaultWallet=club=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:clubKit(club).color,trim:clubKit(club).trim}],stadiums:[],stadium:'',trophies:[],retired:false,coachTeam:'',kitId:'club-home'});
   function wallet(){
     let w;try{w=JSON.parse(localStorage.getItem(WALLET+'_'+current())||'null')||{}}catch(_){w={}}
     const profile=getProfile()||{},kit=clubKit(profile.team);
     const d=defaultWallet(profile.team),out=Object.assign({},d,w);
     ['purchases','outfits','jerseys','stadiums','trophies'].forEach(k=>{if(!Array.isArray(out[k]))out[k]=d[k].slice()});
     out.money=Number(out.money)||0;out.retired=!!out.retired;out.coachTeam=out.coachTeam||'';
+    // The old single "Champions Ground" became the day version.
+    const legacyChamp=out.stadiums.includes('Champions Ground');
+    if(legacyChamp){out.stadiums=out.stadiums.map(s=>s==='Champions Ground'?'Champions Ground — Day':s);if(out.stadium==='Champions Ground')out.stadium='Champions Ground — Day';}
+    if(!out.stadium||!out.stadiums.includes(out.stadium))out.stadium=out.stadiums[0]||'';
     if(!out.outfits.length)out.outfits=['Starter Kit'];
     if(!out.jerseys.length)out.jerseys=d.jerseys.slice();
     // Older saves kept a green "Club Home Kit" for every club; repaint it once with the player's club colours.
@@ -4609,12 +4665,58 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
       try{localStorage.setItem(WALLET+'_'+current(),JSON.stringify(out));}catch(_){}
     }
     if(!out.jerseys.some(j=>j.id===out.kitId))out.kitId=out.jerseys[0].id;
+    if(legacyChamp){try{localStorage.setItem(WALLET+'_'+current(),JSON.stringify(out));}catch(_){}}
     return out;
   }
   const saveWallet=w=>localStorage.setItem(WALLET+'_'+current(),JSON.stringify(w));
   const kitOf=w=>w.jerseys.find(j=>j.id===w.kitId)||w.jerseys[0];
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   window.pkCareerClubMeta=id=>{const t=teams.find(x=>x[0]===id);return {name:t?t[1]:id,short:(id||'club').slice(0,3).toUpperCase(),strength:80,color:({chicken:'#ff941f',dragon:'#2878ff',bears:'#8b4a2b',arg:'#ffffff',apu:'#ef4444',irc:'#94a3b8',vgs:'#7dd3fc',cra:'#111111',vlr:'#8b5cf6',tns:'#a855f7',rso:'#16a34a',phx:'#800000',cookers:'#d62839'})[id]||'#22c55e'}};
+  // Little illustrated preview of a ground, shown in the shop and the locker.
+  function pkStadiumArt(theme){
+    const A={
+      'emerald':{sky:['#78b6de','#dceef6'],stand:'#1f6b45',stand2:'#11402d',roof:'#0b2d1f',crowd:['#22c55e','#f4f7fb','#15803d','#facc15'],grass:'#2f8a4e',grass2:'#26733f',night:false},
+      'royal':{sky:['#5b8cc9','#cfe0f0'],stand:'#1e3a8a',stand2:'#122552',roof:'#0d1b3d',crowd:['#2563eb','#f4f7fb','#facc15','#93c5fd'],grass:'#2c7a46',grass2:'#246639',night:false},
+      'champions-day':{sky:['#84bbe4','#eaf4fb'],stand:'#b99a3f',stand2:'#7d661f',roof:'#4a3d12',crowd:['#facc15','#f8fafc','#eab308','#111827'],grass:'#2f8a4e',grass2:'#26733f',night:false},
+      'champions-night':{sky:['#06101c','#1d3a5c'],stand:'#24304a',stand2:'#121b2c',roof:'#0a1220',crowd:['#f8fafc','#dbeafe','#facc15','#93c5fd'],grass:'#226b3f',grass2:'#1b5a34',night:true}
+    }[theme]||{sky:['#598cb9','#e9eff1'],stand:'#7a8892',stand2:'#525e68',roof:'#33414b',crowd:['#e9e5d5','#2f78e6','#ef4b54','#e9bd36'],grass:'#2c7a46',grass2:'#246639',night:false};
+    const uid='pkart-'+(theme||'club');
+    let fans='';
+    for(let row=0;row<3;row++)for(let i=0;i<34;i++){
+      const x=6+((i*53+row*17)%308),y=86+row*8;
+      fans+='<circle cx="'+x+'" cy="'+y+'" r="1.6" fill="'+A.crowd[(i+row*2)%A.crowd.length]+'"/>';
+    }
+    let sky='';
+    if(A.night){
+      for(let i=0;i<26;i++)sky+='<circle cx="'+((i*71)%316)+'" cy="'+((i*31)%52)+'" r="'+(i%5===0?1.3:.7)+'" fill="#e8f1ff" opacity=".7"/>';
+      for(const x of [44,116,204,276])sky+='<rect x="'+(x-1)+'" y="40" width="2" height="52" fill="#46536b"/><rect x="'+(x-9)+'" y="34" width="18" height="7" rx="2" fill="#f8fbff"/><circle cx="'+x+'" cy="38" r="17" fill="#dbeafe" opacity=".2"/>';
+    }else{
+      sky='<circle cx="264" cy="30" r="14" fill="#fff8d8" opacity=".85"/><circle cx="264" cy="30" r="26" fill="#fff8d8" opacity=".18"/>';
+    }
+    let stripes='';
+    for(let i=0;i<6;i++){
+      const t0=i/6,t1=(i+1)/6;
+      const tx0=(58+204*t0).toFixed(1),tx1=(58+204*t1).toFixed(1),bx0=(320*t0).toFixed(1),bx1=(320*t1).toFixed(1);
+      const c=i%2===0?A.grass:A.grass2;
+      stripes+='<polygon points="'+tx0+',138 '+tx1+',138 '+bx1+',180 '+bx0+',180" fill="'+c+'"/>';
+    }
+    return '<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stadium preview" preserveAspectRatio="xMidYMid slice">'
+      +'<defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+A.sky[0]+'"/><stop offset="1" stop-color="'+A.sky[1]+'"/></linearGradient></defs>'
+      +'<rect width="320" height="180" fill="url(#'+uid+')"/>'
+      +sky
+      +'<rect x="0" y="70" width="320" height="6" fill="'+A.roof+'"/>'
+      +'<rect x="0" y="76" width="320" height="52" fill="'+A.stand2+'"/>'
+      +'<rect x="0" y="76" width="320" height="5" fill="'+A.stand+'"/>'
+      +fans
+      +'<rect x="0" y="120" width="320" height="9" fill="'+A.stand+'"/>'
+      +'<rect x="0" y="129" width="320" height="9" fill="#0c1b12"/>'
+      +'<polygon points="0,180 320,180 262,138 58,138" fill="'+A.grass+'"/>'
+      +stripes
+      +'<ellipse cx="160" cy="160" rx="30" ry="9" fill="none" stroke="#eaf7ee" stroke-opacity=".55" stroke-width="1.4"/>'
+      +'<polygon points="159,138 161,138 164,180 156,180" fill="#eaf7ee" fill-opacity=".5"/>'
+      +'</svg>';
+  }
+
   const shopItems=[
     {id:'jersey-emerald',name:'Emerald Stripe Kit',kind:'jersey',price:2500,icon:'👕',color:'#16a34a',trim:'#dcfce7'},
     {id:'jersey-royal',name:'Royal Blue Kit',kind:'jersey',price:3800,icon:'👕',color:'#1d4ed8',trim:'#e0f2fe'},
@@ -4624,9 +4726,10 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     {id:'night-kit',name:'Midnight Training Set',kind:'outfit',price:1800,icon:'🌙'},
     {id:'pro-cleats',name:'Pro Soccer Cleats',kind:'outfit',price:2600,icon:'👟',note:'Sharper, stronger shots — for your player only'},
     {id:'keeper-kit',name:'Goalkeeper Kit',kind:'outfit',price:2000,icon:'🧤'},
-    {id:'green-arena',name:'Emerald Arena',kind:'stadium',price:25000,icon:'🏟️'},
-    {id:'royal-stadium',name:'Royal Stadium',kind:'stadium',price:45000,icon:'🌆'},
-    {id:'champions-ground',name:'Champions Ground',kind:'stadium',price:80000,icon:'🏆'}
+    {id:'green-arena',name:'Emerald Arena',kind:'stadium',theme:'emerald',price:25000,icon:'🏟️',note:'Green stands and a green crowd.'},
+    {id:'royal-stadium',name:'Royal Stadium',kind:'stadium',theme:'royal',price:45000,icon:'🌆',note:'Royal blue stands with gold trim.'},
+    {id:'champions-day',name:'Champions Ground — Day',kind:'stadium',theme:'champions-day',price:80000,icon:'🏆',note:'Golden stands in the afternoon sun.'},
+    {id:'champions-night',name:'Champions Ground — Night',kind:'stadium',theme:'champions-night',price:80000,icon:'🌙',note:'Floodlit night game under a dark sky.'}
   ];
   const KIT_COLORS=['#22c55e','#1d4ed8','#b91c1c','#eab308','#f8fafc','#111827','#7c3aed','#0ea5e9'];
   const KIT_TRIMS=['#f0fdf4','#111827','#eab308','#22c55e','#ef4444','#38bdf8'];
@@ -4672,15 +4775,24 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     $('pkcRetireBtn').hidden=!!w.retired;
     $('pkcLockerKit').innerHTML=jerseyArt(kit);
     $('pkcLockerKitName').innerHTML='<b class="pkc-kitname">'+esc(kit.name)+'</b><small>'+ (w.retired?'Club kit':'Worn in every career match') +'</small>';
-    $('pkcLockerJerseys').innerHTML=w.jerseys.map(j=>'<div class="pkc-own"><span class="pkc-dot" style="background:'+j.color+'"></span><span>'+esc(j.name)+'</span><button type="button" class="pkc-mini" data-wearkit="'+j.id+'"'+(j.id===w.kitId?' disabled':'')+'>'+(j.id===w.kitId?'WEARING':'WEAR')+'</button></div>').join('');
-    $('pkcLockerStadiums').innerHTML=w.stadiums.length?w.stadiums.map(s=>'<div class="pkc-own"><span>🏟️</span><span>'+esc(s)+'</span></div>').join(''):'<p class="pkc-fine">No stadiums yet. They are the most expensive items in the Career Shop.</p>';
-    $('pkcLockerOutfits').innerHTML=w.outfits.map(s=>'<div class="pkc-own"><span>🧥</span><span>'+esc(s)+'</span></div>').join('');
+    $('pkcLockerJerseys').innerHTML=w.jerseys.map(j=>{
+      const it=shopItems.find(x=>x.kind==='jersey'&&x.id===j.id);
+      return '<div class="pkc-own"><span class="pkc-dot" style="background:'+j.color+'"></span><span>'+esc(j.name)+'</span><button type="button" class="pkc-mini" data-wearkit="'+j.id+'"'+(j.id===w.kitId?' disabled':'')+'>'+(j.id===w.kitId?'WEARING':'WEAR')+'</button>'+(it?'<button type="button" class="pkc-mini pkc-sell" data-sellkit="'+j.id+'">SELL $'+Math.floor(it.price/2).toLocaleString()+'</button>':'')+'</div>';
+    }).join('');
+    $('pkcLockerStadiums').innerHTML=w.stadiums.length?w.stadiums.map(s=>{
+      const it=shopItems.find(x=>x.name===s);
+      return '<div class="pkc-own pkc-own-stack">'+(it?'<div class="pkc-stadium-pic">'+pkStadiumArt(it.theme)+'</div>':'')+'<div class="pkc-own-line"><span>🏟️ '+esc(s)+'</span><button type="button" class="pkc-mini" data-wearstadium="'+esc(s)+'"'+(w.stadium===s?' disabled':'')+'>'+(w.stadium===s?'IN USE':'USE')+'</button>'+(it?'<button type="button" class="pkc-mini pkc-sell" data-sellstadium="'+esc(s)+'">SELL $'+Math.floor(it.price/2).toLocaleString()+'</button>':'')+'</div></div>';
+    }).join(''):'<p class="pkc-fine">No stadiums yet. They are the most expensive items in the Career Shop.</p>';
+    $('pkcLockerOutfits').innerHTML=w.outfits.map(o=>{
+      const it=shopItems.find(x=>x.kind==='outfit'&&x.name===o);
+      return '<div class="pkc-own"><span>🧥</span><span>'+esc(o)+'</span>'+(it?'<button type="button" class="pkc-mini pkc-sell" data-selloutfit="'+esc(o)+'">SELL $'+Math.floor(it.price/2).toLocaleString()+'</button>':'')+'</div>';
+    }).join('');
     renderTrophies(w);
     $('pkcShopGrid').innerHTML=shopItems.map(i=>{
       const owned=i.kind==='jersey'?w.jerseys.some(j=>j.id===i.id):i.kind==='outfit'?w.outfits.some(o=>o===i.name||(i.id==='pro-cleats'&&o==='Pro Boots')):w.stadiums.includes(i.name);
       const wearing=i.kind==='jersey'&&w.kitId===i.id;
       const swatch=i.kind==='jersey'?'<span class="pkc-dot" style="background:'+i.color+'"></span>':'';
-      return '<div class="pkc-shop-card"><div class="pkc-award">'+i.icon+'</div><b>'+swatch+esc(i.name)+'</b><small>$'+i.price.toLocaleString()+' · '+(i.kind==='jersey'?'Jersey':i.kind==='outfit'?'Outfit':'Stadium')+'</small>'+(i.note?'<p class="pkc-fine">'+esc(i.note)+'</p>':'')+'<button class="pkc-buy" data-buy="'+i.id+'"'+(owned?' disabled':'')+'>'+(wearing?'WEARING':owned?'OWNED':'BUY')+'</button></div>';
+      return '<div class="pkc-shop-card"><div class="pkc-award">'+i.icon+'</div><b>'+swatch+esc(i.name)+'</b>'+(i.kind==='stadium'?'<div class="pkc-stadium-pic">'+pkStadiumArt(i.theme)+'</div>':'')+'<small>$'+i.price.toLocaleString()+' · '+(i.kind==='jersey'?'Jersey':i.kind==='outfit'?'Outfit':'Stadium')+'</small>'+(i.note?'<p class="pkc-fine">'+esc(i.note)+'</p>':'')+'<button class="pkc-buy" data-buy="'+i.id+'"'+(owned?' disabled':'')+'>'+(wearing?'WEARING':owned?'OWNED':'BUY')+'</button></div>';
     }).join('');
     $('pkcRefBtn').hidden=!!w.retired;
   }
@@ -4716,15 +4828,39 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     w.money-=item.price;
     if(item.kind==='jersey'){w.jerseys.push({id:item.id,name:item.name,color:item.color,trim:item.trim});w.kitId=item.id;}
     else if(item.kind==='outfit')w.outfits.push(item.name);
-    else w.stadiums.push(item.name);
+    else {w.stadiums.push(item.name);w.stadium=item.name;}
     saveWallet(w);refreshCareerPanels();
   });
 
   // Locker: wear an owned jersey or pay $10,000 to design a new one.
+  // Everything bought in the shop can be sold back for half its price.
+  function pkConfirmSell(item,what,apply){
+    const back=Math.floor(item.price/2);
+    window.pkGameConfirm('SELL '+item.name+'?','You get $'+back.toLocaleString()+' back and the '+what+' leaves your locker. You can buy it again later.','SELL FOR $'+back.toLocaleString(),'KEEP',apply,()=>{});
+  }
   $('pkcLockerJerseys').addEventListener('click',e=>{
+    const s=e.target.closest('[data-sellkit]');
+    if(s){const it=shopItems.find(x=>x.kind==='jersey'&&x.id===s.dataset.sellkit);if(!it)return;
+      pkConfirmSell(it,'jersey',()=>{const w=wallet(),i=w.jerseys.findIndex(j=>j.id===it.id);if(i<0)return;
+        w.jerseys.splice(i,1);if(w.kitId===it.id)w.kitId='club-home';w.money=Math.min(999999,w.money+Math.floor(it.price/2));saveWallet(w);refreshCareerPanels();});
+      return;}
     const b=e.target.closest('[data-wearkit]');if(!b)return;
     const w=wallet();if(!w.jerseys.some(j=>j.id===b.dataset.wearkit))return;
     w.kitId=b.dataset.wearkit;saveWallet(w);refreshCareerPanels();
+  });
+  $('pkcLockerStadiums').addEventListener('click',e=>{
+    const u=e.target.closest('[data-wearstadium]');
+    if(u){const w=wallet(),name=u.dataset.wearstadium;if(!w.stadiums.includes(name))return;w.stadium=name;saveWallet(w);refreshCareerPanels();return;}
+    const s=e.target.closest('[data-sellstadium]');if(!s)return;
+    const it=shopItems.find(x=>x.name===s.dataset.sellstadium);if(!it)return;
+    pkConfirmSell(it,'stadium',()=>{const w=wallet();if(!w.stadiums.includes(it.name))return;
+      w.stadiums=w.stadiums.filter(n=>n!==it.name);if(w.stadium===it.name)w.stadium='';w.money=Math.min(999999,w.money+Math.floor(it.price/2));saveWallet(w);refreshCareerPanels();});
+  });
+  $('pkcLockerOutfits').addEventListener('click',e=>{
+    const s=e.target.closest('[data-selloutfit]');if(!s)return;
+    const it=shopItems.find(x=>x.kind==='outfit'&&x.name===s.dataset.selloutfit);if(!it)return;
+    pkConfirmSell(it,'outfit',()=>{const w=wallet(),i=w.outfits.indexOf(it.name);if(i<0)return;
+      w.outfits.splice(i,1);w.money=Math.min(999999,w.money+Math.floor(it.price/2));saveWallet(w);refreshCareerPanels();});
   });
   $('pkcEditKitBtn').addEventListener('click',openKitEditor);
   $('pkcCancelKitBtn').addEventListener('click',closeKitEditor);
@@ -4884,6 +5020,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .pkc-dot{width:15px;height:15px;border-radius:4px;flex:none;border:1px solid #ffffff44;display:inline-block}
 .pkc-mini{padding:5px 9px;border-radius:7px;border:1px solid #4ade80;background:#0b2d19;color:#d9ffe3;font-weight:1000;font-size:9px;letter-spacing:.5px;cursor:pointer;flex:none}
 .pkc-mini[disabled]{opacity:.55;cursor:default;border-color:#286b40;color:#8ec7a0}
+.pkc-mini.pkc-sell{border-color:#f59e0b;color:#ffe6b8;background:#2b1d05}
+.pkc-stadium-pic{width:100%;border-radius:9px;overflow:hidden;border:1px solid #286b40;background:#04120a;line-height:0;margin:4px 0 6px}.pkc-stadium-pic svg{display:block;width:100%;height:auto}
+.pkc-own-stack{display:block;padding:8px}.pkc-own-line{display:flex;align-items:center;gap:7px}.pkc-own-line>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:800}
 .pkc-kiteditor{margin:0 0 18px;padding:16px;border:1px solid #3c9a5c;border-radius:14px;background:#072415}
 .pkc-kiteditor input{width:100%;padding:11px;margin-bottom:10px;background:#04180b;color:#effff3;border:1px solid #286b40;border-radius:9px;font-family:inherit}
 .pkc-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
