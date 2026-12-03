@@ -2424,6 +2424,7 @@
     if (!match) return;
     match.ball.owner = p;
     match.ball.cooldown = 0.22;
+    match.ball.passTo = null;
     match.possession[p.team] += 1;
     if (p.team === "home" && p !== match.controlled) setControlled(p);
   }
@@ -2566,17 +2567,40 @@
     }
   }
 
+  function defensiveTarget(p, attack) {
+    const behind = p.role.endsWith("B") ? 15 : p.role.endsWith("M") ? 9 : 4;
+    let tz = match.ballPos.z - attack * behind;
+    tz = attack > 0 ? clamp(tz, -PITCH_L / 2 + 3, 10) : clamp(tz, -10, PITCH_L / 2 - 3);
+    return {
+      x: clamp(p.home.x * 0.55 + match.ballPos.x * 0.45, -28, 28),
+      z: tz
+    };
+  }
+
+  function pressBall(p, dt) {
+    moveToward(p, match.ballPos.x, match.ballPos.z, dt, 1.04);
+    if (match.ball.owner && match.ball.owner.team !== p.team && match.ball.cooldown <= 0) {
+      const d = Math.hypot(match.ball.owner.mesh.position.x - p.mesh.position.x, match.ball.owner.mesh.position.z - p.mesh.position.z);
+      if (d < 1.65 && Math.random() < 0.024) {
+        match.ball.owner = null;
+        match.ball.cooldown = 0.3;
+        takeBall(p);
+        if (p.team === "away") say("The opposition nick the ball back in midfield.");
+      }
+    }
+  }
+
   function updateAI(dt) {
     if (!match3d) return;
     const owner = match.ball.owner;
-    const possTeam = owner ? owner.team : null;
+    const defendingTeam = owner ? (owner.team === "home" ? "away" : "home") : null;
     const chasers = {
-      home: match3d.squad.filter((p) => p.team === "home" && p.role !== "GK").sort((a, b) => {
+      home: match3d.squad.filter((p) => p.team === "home" && p.role !== "GK" && !(defendingTeam === "home" && p.role === "ST")).sort((a, b) => {
         const da = (a.mesh.position.x - match.ballPos.x) ** 2 + (a.mesh.position.z - match.ballPos.z) ** 2;
         const db = (b.mesh.position.x - match.ballPos.x) ** 2 + (b.mesh.position.z - match.ballPos.z) ** 2;
         return da - db;
       }).slice(0, 2),
-      away: match3d.squad.filter((p) => p.team === "away" && p.role !== "GK").sort((a, b) => {
+      away: match3d.squad.filter((p) => p.team === "away" && p.role !== "GK" && !(defendingTeam === "away" && p.role === "ST")).sort((a, b) => {
         const da = (a.mesh.position.x - match.ballPos.x) ** 2 + (a.mesh.position.z - match.ballPos.z) ** 2;
         const db = (b.mesh.position.x - match.ballPos.x) ** 2 + (b.mesh.position.z - match.ballPos.z) ** 2;
         return da - db;
@@ -2596,6 +2620,21 @@
         }
         return;
       }
+
+      // Out of possession: the whole side drops into a defensive block.
+      // Only the striker stays high as the counter outlet.
+      if (owner && owner.team !== p.team) {
+        if (p.role === "ST") {
+          const outletZ = match.ballPos.z * 0.2 + attack * 18;
+          moveToward(p, p.home.x * 0.9, clamp(outletZ, -42, 42), dt, 0.9);
+          return;
+        }
+        if (chasers[p.team].includes(p)) { pressBall(p, dt); return; }
+        const target = defensiveTarget(p, attack);
+        moveToward(p, target.x, target.z, dt, 0.9);
+        return;
+      }
+
       if (owner === p) {
         const goalZ = attack * (PITCH_L / 2);
         const near = match3d.squad.some((o) => o.team !== p.team && Math.hypot(o.mesh.position.x - p.mesh.position.x, o.mesh.position.z - p.mesh.position.z) < 2.3);
@@ -2605,27 +2644,24 @@
         moveToward(p, clamp(p.mesh.position.x + (Math.random() - 0.5) * 3, -28, 28), goalZ, dt, 1.0);
         return;
       }
+
       if (owner && owner.team === p.team) {
-        const rx = p.home.x * 0.7 + match.ballPos.x * 0.3 + attack * 6;
-        const rz = p.home.z * 0.7 + match.ballPos.z * 0.3 + attack * 5;
-        moveToward(p, clamp(rx, -30, 30), clamp(rz, -46, 46), dt, 0.82);
+        const striker = p.role === "ST";
+        const lane = p.home.x * 0.72 + match.ballPos.x * 0.28;
+        const run = Math.sin(match.clock * 0.9 + p.home.x * 0.5) * (striker ? 2.8 : 1.6);
+        const rz = p.home.z * 0.66 + match.ballPos.z * 0.34 + attack * (striker ? 12 : 5);
+        moveToward(p, clamp(lane + run, -29, 29), clamp(rz, -46, 46), dt, striker ? 0.95 : 0.84);
         return;
       }
-      if (chasers[p.team].includes(p)) {
-        moveToward(p, match.ballPos.x, match.ballPos.z, dt, 1.04);
-        if (match.ball.owner && match.ball.owner.team !== p.team && match.ball.cooldown <= 0) {
-          const d = Math.hypot(match.ball.owner.mesh.position.x - p.mesh.position.x, match.ball.owner.mesh.position.z - p.mesh.position.z);
-          if (d < 1.65 && Math.random() < 0.024) {
-            match.ball.owner = null;
-            match.ball.cooldown = 0.3;
-            takeBall(p);
-            if (p.team === "away") say("The opposition nick the ball back in midfield.");
-          }
-        }
-        return;
-      }
+
+      // Loose ball: the intended receiver and anyone close enough go and meet it.
+      if (match.ball.passTo === p) { moveToward(p, match.ballPos.x, match.ballPos.z, dt, 1.03); return; }
+      const looseDist = Math.hypot(p.mesh.position.x - match.ballPos.x, p.mesh.position.z - match.ballPos.z);
+      if (looseDist < 10) { pressBall(p, dt); return; }
+      if (chasers[p.team].includes(p)) { pressBall(p, dt); return; }
+
       const home = p.home;
-      moveToward(p, home.x + match.ballPos.x * 0.18, home.z + match.ballPos.z * 0.16, dt, 0.68);
+      moveToward(p, home.x + match.ballPos.x * 0.18, home.z + match.ballPos.z * 0.16, dt, 0.72);
     });
   }
 
@@ -2669,6 +2705,7 @@
       const team = match.ball.lastTouch === "home" ? "away" : "home";
       match.ballPos.set(clamp(match.ballPos.x, -30, 30), 0.32, clamp(match.ballPos.z, -46, 46));
       match.ballVel.set(0, 0, 0);
+      match.ball.passTo = null;
       b.cooldown = 0.5;
       say(team === "home" ? "Throw-in to your side." : "Throw-in to the opposition.");
     }
@@ -2687,6 +2724,7 @@
     match.ballPos.set(0, 0.32, 0);
     match.ballVel.set(0, 0, 0);
     match.ball.owner = null;
+    match.ball.passTo = null;
     match.ball.lastTouch = team;
     match.ball.cooldown = 0.45;
     setPlayerHomePositions();
@@ -2715,6 +2753,7 @@
     }
     match.restart = 2.0;
     match.ball.owner = null;
+    match.ball.passTo = null;
     match.ballVel.set(0, 0, 0);
     updateScoreHud();
   }
