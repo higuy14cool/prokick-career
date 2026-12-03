@@ -718,20 +718,20 @@ body:has(#view-game:not(.hidden)){background:#08150f}
 .joy-knob{position:absolute;left:50%;top:50%;width:43%;height:43%;border-radius:50%;transform:translate(calc(-50% + var(--joy-x,0px)),calc(-50% + var(--joy-y,0px)));z-index:1;background:radial-gradient(circle at 32% 23%,#ffffff,#dbeee3 27%,#80a995 75%,#436754);border:2px solid rgba(255,255,255,.88);box-shadow:0 5px 12px #0008,inset 0 -5px 9px #254c3670;transition:box-shadow .12s}
 .joystick:active .joy-knob{box-shadow:0 2px 7px #0009,inset 0 -3px 7px #254c3670}
 .joystick-caption{color:#e4f4e9;text-shadow:0 2px 5px #000;font-size:9px;font-weight:900;letter-spacing:1.2px}
-.action-pad{display:grid;grid-template-columns:repeat(2,clamp(111px,12.9vw,156px));grid-template-rows:repeat(2,clamp(111px,12.9vw,156px));gap:clamp(8px,1.5vw,15px);align-items:end;justify-items:center;pointer-events:none}
-.action-btn{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;height:100%;padding:8px;border-radius:50%;border:2px solid rgba(255,255,255,.75);color:#fff;font-size:11px;font-weight:950;letter-spacing:.7px;text-shadow:0 1px 3px #0008;box-shadow:inset 0 2px 3px #ffffff55,inset 0 -8px 12px #0003,0 7px 17px #0008;backdrop-filter:blur(7px);transition:transform .1s,filter .1s,box-shadow .1s}
+.action-pad{display:grid;grid-template-columns:repeat(2,clamp(98px,11.2vw,136px));grid-template-rows:repeat(2,clamp(98px,11.2vw,136px));gap:clamp(7px,1.25vw,12px);align-items:end;justify-items:center;pointer-events:none}
+.action-btn{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;padding:7px;border-radius:50%;border:2px solid rgba(255,255,255,.75);color:#fff;font-size:10px;font-weight:950;letter-spacing:.7px;text-shadow:0 1px 3px #0008;box-shadow:inset 0 2px 3px #ffffff55,inset 0 -8px 12px #0003,0 7px 17px #0008;backdrop-filter:blur(7px);transition:transform .1s,filter .1s,box-shadow .1s}
 .action-btn:hover{filter:brightness(1.12);transform:translateY(-2px)}
 .action-btn:active,.action-btn.active{transform:scale(.93);box-shadow:inset 0 4px 10px #0004,0 2px 7px #0007}
-.action-icon{font-size:clamp(27px,3.2vw,36px);line-height:1}
+.action-icon{font-size:clamp(24px,2.9vw,33px);line-height:1}
 .action-pass{background:linear-gradient(145deg,#ffb34f,#e47815)}
 .action-tackle{background:linear-gradient(145deg,#49d6c9,#147f89)}
-.action-shoot{background:linear-gradient(145deg,#ff5c64,#bc183d);width:112%;height:112%;transform:translate(-2px,-2px);font-size:12px}
+.action-shoot{background:linear-gradient(145deg,#ff5c64,#bc183d);width:112%;height:112%;transform:translate(-2px,-2px);font-size:11px}
 .action-run{background:linear-gradient(145deg,#68dd8d,#138345)}
 .action-shoot:hover{transform:translate(-2px,-4px)}
 .action-shoot:active,.action-shoot.active{transform:translate(-2px,-2px) scale(.93)}
 .action-run.active{filter:brightness(1.18);box-shadow:0 0 0 4px #8fffb466,0 7px 17px #0008}
-.gamepad-extras{display:flex;align-items:center;gap:6px;pointer-events:auto;margin-top:1px}
-.extra-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:26px;border:1px solid #657f71;background:#08150ed9;color:#e6f6ec;border-radius:999px;padding:5px 10px;font:inherit;font-size:7.5px;line-height:1.2;font-weight:950;letter-spacing:.6px;cursor:pointer;text-shadow:0 1px 2px #000;box-shadow:0 4px 10px #0007;white-space:nowrap}
+.gamepad-extras{display:flex;align-items:center;gap:8px;pointer-events:auto;margin-top:2px}
+.extra-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:38px;border:1px solid #657f71;background:#08150ed9;color:#e6f6ec;border-radius:999px;padding:7px 14px;font:inherit;font-size:10px;line-height:1.2;font-weight:950;letter-spacing:.5px;cursor:pointer;text-shadow:0 1px 2px #000;box-shadow:0 4px 10px #0007;white-space:nowrap}
 .extra-btn:hover{border-color:#facc15;background:#0d2a1b;color:#fff}
 .extra-btn:active{transform:scale(.95)}
 .extra-btn.switch{border-color:#3b6fa8;color:#c3e4ff}
@@ -770,11 +770,12 @@ body:has(#view-game:not(.hidden)){background:#08150f}
   .joystick{width:141px;height:141px}
   .joystick-caption{font-size:8px}
   .controller-caption{font-size:8px}
-  .action-pad{grid-template-columns:repeat(2,99px);grid-template-rows:repeat(2,99px);gap:7px}
-  .action-btn{font-size:8px;gap:4px}
-  .action-icon{font-size:18px}
+  .action-pad{grid-template-columns:repeat(2,88px);grid-template-rows:repeat(2,88px);gap:6px}
+  .action-btn{font-size:7.5px;gap:3px}
+  .action-icon{font-size:16px}
   .action-shoot{width:110%;height:110%}
-  .extra-btn{font-size:6.5px;padding:4px 8px}
+  .gamepad-extras{gap:5px}
+  .extra-btn{font-size:8.5px;padding:6px 10px;min-height:34px}
   .celebration-panel{padding:16px 18px}
   .celebration-goal{letter-spacing:-2px}
   .penalty-board{padding:10px 10px 9px}
@@ -795,12 +796,12 @@ body:has(#view-game:not(.hidden)){background:#08150f}
 }
 @media(max-width:390px){
   .joystick{width:117px;height:117px}
-  .action-pad{grid-template-columns:repeat(2,84px);grid-template-rows:repeat(2,84px);gap:5px}
-  .action-btn{letter-spacing:0;font-size:7px}
-  .action-icon{font-size:16px}
+  .action-pad{grid-template-columns:repeat(2,74px);grid-template-rows:repeat(2,74px);gap:5px}
+  .action-btn{letter-spacing:0;font-size:6.5px}
+  .action-icon{font-size:14px}
   .gamepad{padding:8px}
-  .gamepad-extras{gap:3px}
-  .extra-btn{font-size:5.5px;padding:4px 6px;min-height:24px}
+  .gamepad-extras{gap:4px}
+  .extra-btn{font-size:7.5px;padding:5px 8px;min-height:30px}
 }
 
 /* ---------------- referee side job ---------------- */

@@ -1470,7 +1470,11 @@
   function keysBackup() {
     Object.keys(keys).forEach((k) => { keys[k] = false; });
     stick.x = 0; stick.z = 0; stick.active = false;
-    if ($("stickKnob")) $("stickKnob").style.transform = "translate(0,0)";
+    if ($("stickKnob")) {
+      $("stickKnob").style.removeProperty("transform");
+      $("stickKnob").style.setProperty("--joy-x", "0px");
+      $("stickKnob").style.setProperty("--joy-y", "0px");
+    }
   }
 
   function crowdTexture() {
@@ -1750,9 +1754,9 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog("#0a1b12", 70, 190);
-    const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 320);
-    camera.position.set(0, 25, -68);
-    camera.lookAt(0, 0, 14);
+    const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 320);
+    camera.position.set(10.5, 19.2, -64);
+    camera.lookAt(0, 1.2, 12);
     const hemi = new THREE.HemisphereLight("#d8fff0", "#0b2a18", 1.35);
     scene.add(hemi);
     const sun = new THREE.DirectionalLight("#fff7d6", 1.55);
@@ -2462,13 +2466,23 @@
           match3d.marker.visible = false;
         }
         const cam = match3d.camera;
-        const desiredX = match.home ? b.x * 0.34 : b.x * 0.34;
-        const desiredZ = clamp(b.z - 34, -74, 22);
-        cam.position.x += (desiredX - cam.position.x) * Math.min(1, dt * 2.4);
-        cam.position.z += (desiredZ - cam.position.z) * Math.min(1, dt * 2.4);
-        cam.position.y = match3d.night ? 23 : 24;
-        const lookZ = clamp(b.z + 14, -42, 44);
-        cam.lookAt(b.x * 0.5, 1.2, lookZ);
+        // Broadcast chase camera: touchline-high, angled behind play and
+        // tightening as the ball travels toward the attacking goal.
+        const attack = clamp((b.z + PITCH_L / 2) / PITCH_L, 0, 1);
+        const desiredX = clamp(10.5 + b.x * 0.28, -22, 22);
+        const desiredZ = clamp(b.z - (35 - attack * 5), -78, 20);
+        const desiredY = (match3d.night ? 18.2 : 19.2) + attack * 1.4;
+        const follow = Math.min(1, dt * 2.4);
+        cam.position.x += (desiredX - cam.position.x) * follow;
+        cam.position.z += (desiredZ - cam.position.z) * follow;
+        cam.position.y += (desiredY - cam.position.y) * Math.min(1, dt * 1.8);
+        const fov = 57 - attack * 4;
+        if (Math.abs(cam.fov - fov) > 0.02) {
+          cam.fov += (fov - cam.fov) * Math.min(1, dt * 1.6);
+          cam.updateProjectionMatrix();
+        }
+        const lookZ = clamp(b.z + 15, -42, 48);
+        cam.lookAt(b.x * 0.45, 1.25, lookZ);
         match3d.renderer.render(match3d.scene, match3d.camera);
       }
     }
