@@ -1068,6 +1068,9 @@
         `<span>VS</span>` +
         `<img src="${nextAway.logo}" alt="${escapeHtml(nextAway.name)} badge" loading="lazy">`;
       $("nextMatchText").textContent = next.home ? c.team + " vs " + next.opponent : next.opponent + " vs " + c.team;
+      $("nextModeTag").textContent = matchModeStage(next);
+      $("nextModeTag").className = "mode-tag " + matchMode(next);
+      $("nextModeTag").classList.remove("hidden");
       const meta = isFriendly
         ? "FRIENDLY · " + (next.home ? "HOME" : "AWAY")
         : next.stage === "league"
@@ -1084,6 +1087,7 @@
       $("dashSub").textContent = (isManager ? "Manager · " : "") + "Your next fixtures are being scheduled.";
       $("nextClubs").innerHTML = "";
       $("nextMatchText").textContent = "No fixture scheduled";
+      $("nextModeTag").classList.add("hidden");
       $("nextMatchMeta").textContent = "Check back in a moment.";
       $("playNextBtn").textContent = "PLAY NEXT MATCH →";
       $("playNextBtn").disabled = true;
