@@ -2922,7 +2922,7 @@ window.pkConfettiStart=function(canvas){
 (() => {
 'use strict';
 const TEAMS=[
- {id:'fcw',name:'FC Chicken Wings',short:'FCW',strength:82,color:'#f59e0b'},
+ {id:'fcw',name:'FC Chicken Wings',short:'FCW',strength:82,color:'#ff941f'},
  {id:'dwf',name:'Dragonwolves FC',short:'DWF',strength:84,color:'#2878ff'},
  {id:'arg',name:'Argens',short:'ARG',strength:72,color:'#ffffff'},
  {id:'brf',name:'Bears FC',short:'BRS',strength:76,color:'#8b4a2b'},
@@ -4341,7 +4341,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='95';
+  const BUILD='96';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4534,7 +4534,9 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  $('pkcScheduleList').innerHTML=pr.items.map((x,i)=>`<div class="pkc-item ${i===pr.index?'current':''} ${i<pr.index?'done':''}"><span class="pkc-num">${i<pr.index?'✓':i+1}</span><div><b>${x.label}</b><small>${x.kind==='friendly'?'vs '+(x.opponent?.[1]||'TBA'):x.kind==='season'?'League season':'Tournament entry'} · ${x.type}</small></div><span class="right">${i<pr.index?'PLAYED':i===pr.index?'NEXT':x.kind.toUpperCase()}</span></div>`).join('');
  }
  function openSchedule(){if(!current())return;window.pkCoachMode={active:false};window.pkCareerJersey=null;const cb=$('pkCoachBar');if(cb)cb.hidden=true;document.body.classList.remove('pk-coach-mode');$('pkCareerSchedule').hidden=false;$('pkCareerProfile').hidden=true;renderSchedule();}
- function setProfile(p){localStorage.setItem(PROFILE+'_'+current(),JSON.stringify(p));localStorage.removeItem(PROGRESS+'_'+current());openSchedule()}
+ function setProfile(p){localStorage.setItem(PROFILE+'_'+current(),JSON.stringify(p));localStorage.removeItem(PROGRESS+'_'+current());gotoHome()}
+ // Signed-in players land on the home screen with the big play button.
+ const gotoHome=()=>{$('pkCareerProfile').hidden=true;$('pkCareerSchedule').hidden=true;document.querySelectorAll('.pk-screen').forEach(x=>{x.hidden=x.id!=='pkHome'});const h=$('pkHome');if(h)h.style.display='flex';document.body.classList.remove('pk-setup','pk-match','pk-coach-mode');};
  // Capture account creation before the original login handler so the profile is completed first.
  $('pcaForm').addEventListener('submit',async e=>{
    if(!$('pcaCreateTab').classList.contains('active'))return;
@@ -4545,7 +4547,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
    const salt=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:180000,hash:'SHA-256'},key,256);users[u]={salt,hash:btoa(String.fromCharCode(...new Uint8Array(bits))),createdAt:Date.now()};localStorage.setItem(DB,JSON.stringify(users));sessionStorage.setItem(SESSION,u);$('pkCareerAuth').hidden=true;$('pkCareerProfile').hidden=false;$('pkcName').value=$('pcaUsername').value.trim();
  },true);
  // A successful login must also complete the player profile if this is a new career.
- const authObserver=new MutationObserver(()=>{if(!$('pkCareerAuth').hidden)return;const u=current();if(!u)return;const p=getProfile();if(!p){show('profile');$('pkcName').value=u;}else openSchedule();});authObserver.observe($('pkCareerAuth'),{attributes:true,attributeFilter:['hidden']});
+ const authObserver=new MutationObserver(()=>{if(!$('pkCareerAuth').hidden)return;const u=current();if(!u)return;const p=getProfile();if(!p){show('profile');$('pkcName').value=u;}else gotoHome();});authObserver.observe($('pkCareerAuth'),{attributes:true,attributeFilter:['hidden']});
  $('pkcProfileForm').addEventListener('submit',e=>{e.preventDefault();const n=$('pkcName').value.trim(),num=Number($('pkcNumber').value);if(!n||!Number.isInteger(num)||num<1||num>99){$('pkcProfileError').textContent='Enter a player name and a shirt number from 1 to 99.';return;}setProfile({team:teamSelect.value,name:n,number:num,position:pos.value});});
  $('pkcPlayNext').addEventListener('click',()=>{
    let pr=ensureProgress();if(pr.index>=pr.items.length){lastOpponent=pr.played.at(-1)?.opponent||'';pr={cycle:pr.cycle+1,index:0,items:buildCycle(lastOpponent),played:[],lastOpponent};saveProgress(pr);renderSchedule();return;}
@@ -4582,14 +4584,23 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  document.addEventListener('click',e=>{if(!window.pkCareerActive)return;const t=e.target.closest('button');if(!t)return;const label=(t.textContent||'').trim().toLowerCase();if(/^(continue|back to home|finish match)$/.test(label)&&window.pkCareerGameIsEnded&&window.pkCareerGameIsEnded()){const item=window.pkCareerCurrentItem;if(item&&item.kind==='friendly')window.pkCareerSettleFriendly(false);}},true);
    // Career economy, locker, trophy cabinet, shop and retirement.
   const WALLET='pkCareerWallet.v1';
-  const defaultWallet=()=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:'#22c55e',trim:'#f0fdf4'}],stadiums:[],trophies:[],retired:false,coachTeam:'',kitId:'club-home'});
+  const CLUB_KITS={chicken:{color:'#ff941f',trim:'#c85a0a'},dragon:{color:'#2878ff',trim:'#1645ad'},bears:{color:'#8b4a2b',trim:'#5c2f1a'},arg:{color:'#ffffff',trim:'#94a3b8'},apu:{color:'#ef4444',trim:'#a82626'},irc:{color:'#94a3b8',trim:'#5b6673'},vgs:{color:'#7dd3fc',trim:'#3aa7d8'},cra:{color:'#111111',trim:'#3a3a3a'},vlr:{color:'#8b5cf6',trim:'#5b2ba8'},tns:{color:'#a855f7',trim:'#6b21a8'},rso:{color:'#16a34a',trim:'#0f6b30'},phx:{color:'#800000',trim:'#4d0000'},cookers:{color:'#d62839',trim:'#8f1420'}};
+  const clubKit=id=>CLUB_KITS[id]||{color:'#22c55e',trim:'#f0fdf4'};
+  const defaultWallet=club=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:clubKit(club).color,trim:clubKit(club).trim}],stadiums:[],trophies:[],retired:false,coachTeam:'',kitId:'club-home'});
   function wallet(){
     let w;try{w=JSON.parse(localStorage.getItem(WALLET+'_'+current())||'null')||{}}catch(_){w={}}
-    const d=defaultWallet(),out=Object.assign({},d,w);
+    const profile=getProfile()||{},kit=clubKit(profile.team);
+    const d=defaultWallet(profile.team),out=Object.assign({},d,w);
     ['purchases','outfits','jerseys','stadiums','trophies'].forEach(k=>{if(!Array.isArray(out[k]))out[k]=d[k].slice()});
     out.money=Number(out.money)||0;out.retired=!!out.retired;out.coachTeam=out.coachTeam||'';
     if(!out.outfits.length)out.outfits=['Starter Kit'];
     if(!out.jerseys.length)out.jerseys=d.jerseys.slice();
+    // Older saves kept a green "Club Home Kit" for every club; repaint it once with the player's club colours.
+    const home=out.jerseys.find(j=>j.id==='club-home');
+    if(home&&home.color==='#22c55e'&&clubKit(profile.team).color!=='#22c55e'){
+      home.color=kit.color;home.trim=kit.trim;
+      try{localStorage.setItem(WALLET+'_'+current(),JSON.stringify(out));}catch(_){}
+    }
     if(!out.jerseys.some(j=>j.id===out.kitId))out.kitId=out.jerseys[0].id;
     return out;
   }
