@@ -1,11 +1,11 @@
 /* ProKick Career service worker — offline app shell */
-const CACHE = "prokick-v9";
+const CACHE = "prokick-v10";
 const ASSETS = [
   "./",
   "./index.html",
-  "./assets/css/styles.css?v=9",
-  "./assets/js/data.js?v=9",
-  "./assets/js/app.js?v=9",
+  "./assets/css/styles.css?v=10",
+  "./assets/js/data.js?v=10",
+  "./assets/js/app.js?v=10",
   "./assets/vendor/three.min.js",
   "./assets/img/hero-stadium.jpg",
   "./assets/img/teams/fc-chicken-wings.svg",

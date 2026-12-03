@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ProKick">
-<link rel="stylesheet" href="assets/css/styles.css?v=9">
+<link rel="stylesheet" href="assets/css/styles.css?v=10">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -383,22 +383,21 @@
           <button class="btn btn-primary" id="returnCareerBtn" type="button">RETURN TO CAREER HUB</button>
         </div>
         <div class="match-commentary" id="matchMessage" aria-live="polite">Kick-off! Your striker leads the line.</div>
-      </div>
-
-      <div class="match-controls-row">
-        <div class="touch-stick" id="touchStick" aria-label="Movement joystick">
-          <span class="stick-base"><i class="stick-knob" id="stickKnob"></i></span>
-          <small>MOVE</small>
+        <div class="gamepad" aria-label="On-screen game controller">
+          <div class="joystick-wrap">
+            <div class="controller-caption">MOVEMENT</div>
+            <div class="joystick" id="touchStick" role="group" aria-label="Move player with joystick">
+              <div class="joy-knob" id="stickKnob"></div>
+            </div>
+            <div class="joystick-caption">DRAG TO MOVE</div>
+          </div>
+          <div class="action-pad">
+            <button type="button" class="action-btn action-tackle" data-touch="tackle" aria-label="Tackle"><span class="action-icon">⚡</span><span>TACKLE</span></button>
+            <button type="button" class="action-btn action-shoot" data-touch="shoot" aria-label="Shoot"><span class="action-icon">⚽</span><span>SHOOT</span></button>
+            <button type="button" class="action-btn action-pass" data-touch="pass" aria-label="Pass"><span class="action-icon">➤</span><span>PASS</span></button>
+            <button type="button" class="action-btn action-run" data-touch="sprint" aria-label="Run fast"><span class="action-icon">➜</span><span>RUN FAST</span></button>
+          </div>
         </div>
-        <div class="touch-actions">
-          <button class="touch-btn pass" type="button" data-touch="pass"><b>PASS</b><small>J</small></button>
-          <button class="touch-btn tackle" type="button" data-touch="tackle"><b>TACKLE</b><small>K</small></button>
-          <button class="touch-btn sprint" type="button" data-touch="sprint"><b>SPRINT</b><small>SHIFT</small></button>
-          <button class="touch-btn chip" type="button" data-touch="chip"><b>CHIP</b><small>L</small></button>
-          <button class="touch-btn switch" type="button" data-touch="switch"><b>SWITCH</b><small>Q</small></button>
-          <button class="touch-btn shoot" type="button" data-touch="shoot"><b>SHOOT</b><small>SPACE</small></button>
-        </div>
-        <div class="desktop-help">WASD / arrows move · SPACE shoot · J pass · K tackle · L chip · SHIFT sprint · Q switch player · P pause</div>
       </div>
       <button class="btn btn-secondary mobile-back" id="backToCareer" type="button">← CAREER HUB</button>
     </div>
@@ -454,7 +453,7 @@
 </div>
 
 <script src="assets/vendor/three.min.js"></script>
-<script src="assets/js/data.js?v=9"></script>
-<script src="assets/js/app.js?v=9"></script>
+<script src="assets/js/data.js?v=10"></script>
+<script src="assets/js/app.js?v=10"></script>
 </body>
 </html>

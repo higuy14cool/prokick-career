@@ -1540,7 +1540,6 @@
     const standMat = new THREE.MeshStandardMaterial({ color: night ? "#12261a" : "#24402c", roughness: 0.9 });
     const crowdMat = new THREE.MeshStandardMaterial({ map: crowd, roughness: 0.85, emissive: night ? "#0b1d13" : "#000000", emissiveIntensity: 0.5 });
     const tiers = [
-      { x: 0, z: -62, w: PITCH_W + 22, h: 15, d: 12, ry: 0 },
       { x: 0, z: 62, w: PITCH_W + 22, h: 15, d: 12, ry: Math.PI },
       { x: -45, z: 0, w: PITCH_L + 18, h: 13, d: 12, ry: Math.PI / 2 },
       { x: 45, z: 0, w: PITCH_L + 18, h: 13, d: 12, ry: -Math.PI / 2 }
@@ -1562,6 +1561,16 @@
       roof.rotation.y = t.ry;
       group.add(roof);
     });
+
+    // The player's goal end stays open: low crowd instead of a tall stand wall.
+    const homeEndCrowd = new THREE.Mesh(new THREE.PlaneGeometry(PITCH_W + 22, 5.2), crowdMat);
+    homeEndCrowd.position.set(0, 2.6, -58.4);
+    homeEndCrowd.rotation.y = Math.PI;
+    group.add(homeEndCrowd);
+    const homeEndBarrier = new THREE.Mesh(new THREE.BoxGeometry(PITCH_W + 22, 0.8, 3), standMat);
+    homeEndBarrier.position.set(0, 0.4, -59.9);
+    homeEndBarrier.receiveShadow = true;
+    group.add(homeEndBarrier);
 
     for (let i = 0; i < 4; i++) {
       const sx = i < 2 ? -1 : 1;
@@ -1642,6 +1651,8 @@
     const number = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ color: trim, transparent: true, opacity: 0 }));
     number.position.set(0, 1.2, -0.18);
     g.add(number);
+    // Taller, leaner figures like the original ProKick players.
+    g.scale.set(1.04, 1.16, 1.04);
     return g;
   }
 
@@ -2468,25 +2479,43 @@
     const pad = $("touchStick");
     if (pad) {
       const knob = $("stickKnob");
+      let stickPointer = null;
       const move = (e) => {
         const rect = pad.getBoundingClientRect();
-        const dx = e.clientX - (rect.left + rect.width / 2);
-        const dy = e.clientY - (rect.top + rect.height / 2);
-        const max = rect.width * 0.3 || 34;
-        const d = Math.hypot(dx, dy) || 1;
-        const k = Math.min(1, d / max);
-        stick.x = (dx / d) * k;
-        stick.z = (-dy / d) * k;
+        let dx = e.clientX - (rect.left + rect.width / 2);
+        let dy = e.clientY - (rect.top + rect.height / 2);
+        const limit = rect.width * 0.31 || 40;
+        const distance = Math.hypot(dx, dy) || 1;
+        if (distance > limit) {
+          dx = (dx / distance) * limit;
+          dy = (dy / distance) * limit;
+        }
+        stick.x = dx / limit;
+        stick.z = -dy / limit;
         stick.active = true;
-        if (knob) knob.style.transform = "translate(" + (dx / d) * k * max * 0.72 + "px," + (dy / d) * k * max * 0.72 + "px)";
+        if (knob) {
+          knob.style.setProperty("--joy-x", dx + "px");
+          knob.style.setProperty("--joy-y", dy + "px");
+        }
       };
-      pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); move(e); });
-      pad.addEventListener("pointermove", (e) => { if (stick.active) move(e); });
       const stop = () => {
+        stickPointer = null;
         stick.active = false; stick.x = 0; stick.z = 0;
-        if (knob) knob.style.transform = "translate(0,0)";
+        if (knob) {
+          knob.style.setProperty("--joy-x", "0px");
+          knob.style.setProperty("--joy-y", "0px");
+        }
       };
-      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => pad.addEventListener(ev, stop));
+      pad.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        stickPointer = e.pointerId;
+        pad.setPointerCapture(e.pointerId);
+        move(e);
+      });
+      pad.addEventListener("pointermove", (e) => { if (e.pointerId === stickPointer) move(e); });
+      pad.addEventListener("pointerup", (e) => { if (e.pointerId === stickPointer) stop(); });
+      pad.addEventListener("pointercancel", stop);
+      pad.addEventListener("lostpointercapture", stop);
     }
 
     $("pauseBtn").addEventListener("click", togglePause);
