@@ -4583,7 +4583,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='111';
+  const BUILD='112';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4720,7 +4720,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
 @media(max-width:580px){.pkc-grid{grid-template-columns:1fr}.pkc-field.full{grid-column:auto}.pkc-next{align-items:flex-start;flex-direction:column}}
 </style>
 <section id="pkCareerProfile" hidden aria-label="Create your player"><div class="pkc-panel"><h1 class="pkc-title">CREATE YOUR PLAYER</h1><p class="pkc-sub">Choose your club and build your career identity.</p><form id="pkcProfileForm"><div class="pkc-grid"><div class="pkc-field full"><label for="pkcTeam">Career team</label><select id="pkcTeam" required></select></div><div class="pkc-field"><label for="pkcName">Player name</label><input id="pkcName" maxlength="24" placeholder="Enter your player name" required></div><div class="pkc-field"><label for="pkcNumber">Shirt number</label><input id="pkcNumber" type="number" min="1" max="99" value="10" required></div><div class="pkc-field full"><label for="pkcPosition">Position</label><select id="pkcPosition" required></select></div></div><p class="pkc-error" id="pkcProfileError" aria-live="polite"></p><button class="pkc-btn" type="submit">SAVE PLAYER & CONTINUE →</button></form></div></section>
-<section id="pkCareerSchedule" hidden aria-label="Career schedule"><div class="pkc-panel pkc-schedule-panel"><div class="pkc-tag">PROKICK CAREER · MATCH CALENDAR</div><h1 class="pkc-title">YOUR SCHEDULE</h1><p class="pkc-sub" id="pkcWelcome"></p><div class="pkc-next" id="pkcNext"></div><div class="pkc-walletbar"><b>CAREER BALANCE: <span id="pkcMoney">$0</span></b><b>MY GOALS: <span id="pkcMyGoals">0</span></b><span id="pkcCareerRole">PLAYER CAREER</span></div><p class="pkc-refnote" id="pkcRefNote" aria-live="polite"></p><div class="pkc-schedule-actions"><button class="pkc-btn" id="pkcPlayNext" type="button">PLAY NEXT MATCH →</button><button class="pkc-btn" id="pkcRefBtn" type="button">REFEREE A GAME (QUIZ)</button><button class="pkc-btn" id="pkcLockerBtn" type="button">MY LOCKER</button><button class="pkc-btn" id="pkcTrophyBtn" type="button">TROPHY ROOM</button><button class="pkc-btn" id="pkcShopBtn" type="button">CAREER SHOP</button><button class="pkc-btn" id="pkcRetireBtn" type="button">RETIRE & BECOME A COACH</button><button class="pkc-btn" id="pkcAccountBtn" type="button">⚙ ACCOUNT SETTINGS</button><button class="pkc-btn" id="pkcLogout" type="button" style="background:#142f4b;color:#d8efff;border-color:#39658b">LOG OUT</button><button class="pkc-btn" id="pkcDeleteAccount" type="button" style="background:linear-gradient(110deg,#7f1d1d,#dc2626);color:#fff;border-color:#f87171">DELETE ACCOUNT</button></div><div class="pkc-list" id="pkcScheduleList" style="margin-top:18px"></div><section class="pkc-subpanel" id="pkcLocker" hidden><h2>MY LOCKER</h2>
+<section id="pkCareerSchedule" hidden aria-label="Career schedule"><div class="pkc-panel pkc-schedule-panel"><div class="pkc-tag">PROKICK CAREER · MATCH CALENDAR</div><h1 class="pkc-title">YOUR SCHEDULE</h1><p class="pkc-sub" id="pkcWelcome"></p><div class="pkc-next" id="pkcNext"></div><div class="pkc-walletbar"><b>CAREER BALANCE: <span id="pkcMoney">$0</span></b><b>MY GOALS: <span id="pkcMyGoals">0</span></b><span id="pkcCareerRole">PLAYER CAREER</span></div><p class="pkc-refnote">PRIZE MONEY: 1st $10,000 · 2nd $7,500 · 3rd $5,000 · three 1st places in a row adds a $15,000 bonus.</p><p class="pkc-refnote" id="pkcRefNote" aria-live="polite"></p><div class="pkc-schedule-actions"><button class="pkc-btn" id="pkcPlayNext" type="button">PLAY NEXT MATCH →</button><button class="pkc-btn" id="pkcRefBtn" type="button">REFEREE A GAME (QUIZ)</button><button class="pkc-btn" id="pkcLockerBtn" type="button">MY LOCKER</button><button class="pkc-btn" id="pkcTrophyBtn" type="button">TROPHY ROOM</button><button class="pkc-btn" id="pkcShopBtn" type="button">CAREER SHOP</button><button class="pkc-btn" id="pkcRetireBtn" type="button">RETIRE & BECOME A COACH</button><button class="pkc-btn" id="pkcAccountBtn" type="button">⚙ ACCOUNT SETTINGS</button><button class="pkc-btn" id="pkcLogout" type="button" style="background:#142f4b;color:#d8efff;border-color:#39658b">LOG OUT</button><button class="pkc-btn" id="pkcDeleteAccount" type="button" style="background:linear-gradient(110deg,#7f1d1d,#dc2626);color:#fff;border-color:#f87171">DELETE ACCOUNT</button></div><div class="pkc-list" id="pkcScheduleList" style="margin-top:18px"></div><section class="pkc-subpanel" id="pkcLocker" hidden><h2>MY LOCKER</h2>
 <div class="pkc-locker-top"><div id="pkcLockerKit"></div><div class="pkc-locker-info"><h3>JERSEY</h3><div id="pkcLockerKitName"></div><button class="pkc-btn" id="pkcEditKitBtn" type="button">EDIT JERSEY · $10,000</button><p class="pkc-fine">A new jersey design costs $10,000 each time you save it.</p></div></div>
 <div id="pkcKitEditor" class="pkc-kiteditor" hidden><h3>DESIGN YOUR JERSEY</h3><label class="pkc-lab" for="pkcKitNameIn">Jersey name</label><input id="pkcKitNameIn" maxlength="24" placeholder="My Kit"/><div class="pkc-lab">Shirt colour</div><div class="pkc-swatches" id="pkcKitColors"></div><div class="pkc-lab">Trim colour</div><div class="pkc-swatches" id="pkcKitTrims"></div><div class="pkc-editor-actions"><button class="pkc-btn" id="pkcSaveKitBtn" type="button">SAVE JERSEY · $10,000</button><button class="pkc-btn" id="pkcCancelKitBtn" type="button">CANCEL</button></div><p class="pkc-refnote" id="pkcKitNote"></p></div>
 <div class="pkc-locker-cols"><div><h3>JERSEYS YOU OWN</h3><div class="pkc-grid" id="pkcLockerJerseys"></div></div><div><h3>STADIUMS</h3><div class="pkc-grid" id="pkcLockerStadiums"></div></div><div><h3>OUTFITS</h3><div class="pkc-grid" id="pkcLockerOutfits"></div></div></div>
@@ -4852,13 +4852,14 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
   const WALLET='pkCareerWallet.v1';
   const CLUB_KITS={chicken:{color:'#ff941f',trim:'#c85a0a'},dragon:{color:'#2878ff',trim:'#1645ad'},bears:{color:'#8b4a2b',trim:'#5c2f1a'},arg:{color:'#ffffff',trim:'#94a3b8'},apu:{color:'#ef4444',trim:'#a82626'},irc:{color:'#94a3b8',trim:'#5b6673'},vgs:{color:'#7dd3fc',trim:'#3aa7d8'},cra:{color:'#111111',trim:'#3a3a3a'},vlr:{color:'#8b5cf6',trim:'#5b2ba8'},tns:{color:'#a855f7',trim:'#6b21a8'},rso:{color:'#16a34a',trim:'#0f6b30'},phx:{color:'#800000',trim:'#4d0000'},cookers:{color:'#d62839',trim:'#8f1420'}};
   const clubKit=id=>CLUB_KITS[id]||{color:'#22c55e',trim:'#f0fdf4'};
-  const defaultWallet=club=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:clubKit(club).color,trim:clubKit(club).trim}],stadiums:[],stadium:'',trophies:[],retired:false,coachTeam:'',kitId:'club-home',refZero:0,refBan:0});
+  const defaultWallet=club=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:clubKit(club).color,trim:clubKit(club).trim}],stadiums:[],stadium:'',trophies:[],retired:false,coachTeam:'',kitId:'club-home',refZero:0,refBan:0,champStreak:0});
   function wallet(){
     let w;try{w=JSON.parse(localStorage.getItem(WALLET+'_'+current())||'null')||{}}catch(_){w={}}
     const profile=getProfile()||{},kit=clubKit(profile.team);
     const d=defaultWallet(profile.team),out=Object.assign({},d,w);
     ['purchases','outfits','jerseys','stadiums','trophies'].forEach(k=>{if(!Array.isArray(out[k]))out[k]=d[k].slice()});
     out.money=Number(out.money)||0;out.retired=!!out.retired;out.coachTeam=out.coachTeam||'';out.refZero=Math.max(0,Number(out.refZero)||0);out.refBan=Math.max(0,Number(out.refBan)||0);
+    if(w.champStreak!=null)out.champStreak=Math.max(0,Number(w.champStreak)||0);
     // The old single "Champions Ground" became the day version.
     const legacyChamp=out.stadiums.includes('Champions Ground');
     if(legacyChamp){out.stadiums=out.stadiums.map(s=>s==='Champions Ground'?'Champions Ground — Day':s);if(out.stadium==='Champions Ground')out.stadium='Champions Ground — Day';}
@@ -4873,6 +4874,11 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     }
     if(!out.jerseys.some(j=>j.id===out.kitId))out.kitId=out.jerseys[0].id;
     if(legacyChamp){try{localStorage.setItem(WALLET+'_'+current(),JSON.stringify(out));}catch(_){}}
+    // One-time correction for haidarkassir12, whose tournament win paid the old $3,000 prize.
+    if(current()==='haidarkassir12'&&!out.apexWinPrize){
+      out.money=Math.min(999999,out.money+10000);out.apexWinPrize=true;
+      try{localStorage.setItem(WALLET+'_'+current(),JSON.stringify(out));}catch(_){}
+    }
     return out;
   }
   const saveWallet=w=>localStorage.setItem(WALLET+'_'+current(),JSON.stringify(w));
@@ -5222,11 +5228,17 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
       setTimeout(()=>{document.body.classList.remove('pk-career-match','pk-fullscreen-p1','pk-coach-mode');openSchedule();},120);
       return;
     }
-    const w=wallet(),pnum=Number(place)||0;
+    const w=wallet(),pnum=Number(place)||0,prize=pnum===1?10000:pnum===2?7500:pnum===3?5000:300;
+    let priorStreak=0;
+    if(Number.isInteger(w.champStreak))priorStreak=w.champStreak;
+    else{for(let i=w.trophies.length-1;i>=0;i--){if(Number(w.trophies[i].place)===1)priorStreak++;else break;}priorStreak%=3;}
+    let bonus=0;
+    if(pnum===1){const streak=priorStreak+1;if(streak>=3){bonus=15000;w.champStreak=0;}else w.champStreak=streak;}
+    else w.champStreak=0;
     if(pnum>=1&&pnum<=3&&item&&!w.trophies.some(t=>t.id===item.id)){
       w.trophies.push({id:item.id,label:item.label||name,name,place:pnum,cycle:pr.cycle});
     }
-    w.money=Math.min(999999,w.money+(pnum===1?3000:pnum===2?1800:pnum===3?1000:300));
+    w.money=Math.min(999999,w.money+prize+bonus);
     saveWallet(w);
     if(item){pr.played.push({opponent:'',id:item.id,placement:pnum});pr.index++;saveProgress(pr);}
     pkRefGamePlayed();
