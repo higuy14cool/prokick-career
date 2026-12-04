@@ -4583,7 +4583,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='109';
+  const BUILD='110';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4720,7 +4720,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
 @media(max-width:580px){.pkc-grid{grid-template-columns:1fr}.pkc-field.full{grid-column:auto}.pkc-next{align-items:flex-start;flex-direction:column}}
 </style>
 <section id="pkCareerProfile" hidden aria-label="Create your player"><div class="pkc-panel"><h1 class="pkc-title">CREATE YOUR PLAYER</h1><p class="pkc-sub">Choose your club and build your career identity.</p><form id="pkcProfileForm"><div class="pkc-grid"><div class="pkc-field full"><label for="pkcTeam">Career team</label><select id="pkcTeam" required></select></div><div class="pkc-field"><label for="pkcName">Player name</label><input id="pkcName" maxlength="24" placeholder="Enter your player name" required></div><div class="pkc-field"><label for="pkcNumber">Shirt number</label><input id="pkcNumber" type="number" min="1" max="99" value="10" required></div><div class="pkc-field full"><label for="pkcPosition">Position</label><select id="pkcPosition" required></select></div></div><p class="pkc-error" id="pkcProfileError" aria-live="polite"></p><button class="pkc-btn" type="submit">SAVE PLAYER & CONTINUE →</button></form></div></section>
-<section id="pkCareerSchedule" hidden aria-label="Career schedule"><div class="pkc-panel pkc-schedule-panel"><div class="pkc-tag">PROKICK CAREER · MATCH CALENDAR</div><h1 class="pkc-title">YOUR SCHEDULE</h1><p class="pkc-sub" id="pkcWelcome"></p><div class="pkc-next" id="pkcNext"></div><div class="pkc-walletbar"><b>CAREER BALANCE: <span id="pkcMoney">$0</span></b><b>MY GOALS: <span id="pkcMyGoals">0</span></b><span id="pkcCareerRole">PLAYER CAREER</span></div><p class="pkc-refnote" id="pkcRefNote" aria-live="polite"></p><div class="pkc-schedule-actions"><button class="pkc-btn" id="pkcPlayNext" type="button">PLAY NEXT MATCH →</button><button class="pkc-btn" id="pkcRefBtn" type="button">REFEREE A GAME (QUIZ)</button><button class="pkc-btn" id="pkcLockerBtn" type="button">MY LOCKER</button><button class="pkc-btn" id="pkcTrophyBtn" type="button">TROPHY ROOM</button><button class="pkc-btn" id="pkcShopBtn" type="button">CAREER SHOP</button><button class="pkc-btn" id="pkcRetireBtn" type="button">RETIRE & BECOME A COACH</button><button class="pkc-btn" id="pkcLogout" type="button" style="background:#142f4b;color:#d8efff;border-color:#39658b">LOG OUT</button><button class="pkc-btn" id="pkcDeleteAccount" type="button" style="background:linear-gradient(110deg,#7f1d1d,#dc2626);color:#fff;border-color:#f87171">DELETE ACCOUNT</button></div><div class="pkc-list" id="pkcScheduleList" style="margin-top:18px"></div><section class="pkc-subpanel" id="pkcLocker" hidden><h2>MY LOCKER</h2>
+<section id="pkCareerSchedule" hidden aria-label="Career schedule"><div class="pkc-panel pkc-schedule-panel"><div class="pkc-tag">PROKICK CAREER · MATCH CALENDAR</div><h1 class="pkc-title">YOUR SCHEDULE</h1><p class="pkc-sub" id="pkcWelcome"></p><div class="pkc-next" id="pkcNext"></div><div class="pkc-walletbar"><b>CAREER BALANCE: <span id="pkcMoney">$0</span></b><b>MY GOALS: <span id="pkcMyGoals">0</span></b><span id="pkcCareerRole">PLAYER CAREER</span></div><p class="pkc-refnote" id="pkcRefNote" aria-live="polite"></p><div class="pkc-schedule-actions"><button class="pkc-btn" id="pkcPlayNext" type="button">PLAY NEXT MATCH →</button><button class="pkc-btn" id="pkcRefBtn" type="button">REFEREE A GAME (QUIZ)</button><button class="pkc-btn" id="pkcLockerBtn" type="button">MY LOCKER</button><button class="pkc-btn" id="pkcTrophyBtn" type="button">TROPHY ROOM</button><button class="pkc-btn" id="pkcShopBtn" type="button">CAREER SHOP</button><button class="pkc-btn" id="pkcRetireBtn" type="button">RETIRE & BECOME A COACH</button><button class="pkc-btn" id="pkcAccountBtn" type="button">⚙ ACCOUNT SETTINGS</button><button class="pkc-btn" id="pkcLogout" type="button" style="background:#142f4b;color:#d8efff;border-color:#39658b">LOG OUT</button><button class="pkc-btn" id="pkcDeleteAccount" type="button" style="background:linear-gradient(110deg,#7f1d1d,#dc2626);color:#fff;border-color:#f87171">DELETE ACCOUNT</button></div><div class="pkc-list" id="pkcScheduleList" style="margin-top:18px"></div><section class="pkc-subpanel" id="pkcLocker" hidden><h2>MY LOCKER</h2>
 <div class="pkc-locker-top"><div id="pkcLockerKit"></div><div class="pkc-locker-info"><h3>JERSEY</h3><div id="pkcLockerKitName"></div><button class="pkc-btn" id="pkcEditKitBtn" type="button">EDIT JERSEY · $10,000</button><p class="pkc-fine">A new jersey design costs $10,000 each time you save it.</p></div></div>
 <div id="pkcKitEditor" class="pkc-kiteditor" hidden><h3>DESIGN YOUR JERSEY</h3><label class="pkc-lab" for="pkcKitNameIn">Jersey name</label><input id="pkcKitNameIn" maxlength="24" placeholder="My Kit"/><div class="pkc-lab">Shirt colour</div><div class="pkc-swatches" id="pkcKitColors"></div><div class="pkc-lab">Trim colour</div><div class="pkc-swatches" id="pkcKitTrims"></div><div class="pkc-editor-actions"><button class="pkc-btn" id="pkcSaveKitBtn" type="button">SAVE JERSEY · $10,000</button><button class="pkc-btn" id="pkcCancelKitBtn" type="button">CANCEL</button></div><p class="pkc-refnote" id="pkcKitNote"></p></div>
 <div class="pkc-locker-cols"><div><h3>JERSEYS YOU OWN</h3><div class="pkc-grid" id="pkcLockerJerseys"></div></div><div><h3>STADIUMS</h3><div class="pkc-grid" id="pkcLockerStadiums"></div></div><div><h3>OUTFITS</h3><div class="pkc-grid" id="pkcLockerOutfits"></div></div></div>
@@ -4787,6 +4787,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  $('pkcPlayNext').textContent=!item?'RESTART SCHEDULE':inProgress?(item.kind==='season'?'RESUME SEASON →':'RESUME TOURNAMENT →'):(wallet().retired?'COACH NEXT MATCH →':'PLAY NEXT MATCH →');$('pkcPlayNext').hidden=false;
  $('pkcScheduleList').innerHTML=pr.items.map((x,i)=>{const live=i===pr.index&&careerTournamentInProgress(x);return `<div class="pkc-item ${i===pr.index?'current':''} ${i<pr.index?'done':''}"><span class="pkc-num">${i<pr.index?'✓':i+1}</span><div><b>${x.label}</b><small>${x.kind==='friendly'?'vs '+(x.opponent?.[1]||'TBA'):x.kind==='season'?'League season':'Tournament entry'} · ${x.type}</small></div><span class="right">${i<pr.index?'PLAYED':live?'IN PROGRESS':i===pr.index?'NEXT':x.kind.toUpperCase()}</span></div>`;}).join('');
  }
+ window.pkCareerRenderSchedule=renderSchedule;
  function openSchedule(){if(!current())return;window.pkCareerStadium='';if(window.pkApplyStadiumTheme)window.pkApplyStadiumTheme('');window.pkCoachMode={active:false};window.pkCareerJersey=null;window.pkCareerCleats=false;window.pkCareerMyNumber=0;window.pkMyPlayerIndex=-1;pkPaintMyGoals();const cb=$('pkCoachBar');if(cb)cb.hidden=true;document.body.classList.remove('pk-coach-mode');$('pkCareerSchedule').hidden=false;$('pkCareerProfile').hidden=true;renderSchedule();}
  function primeCareerPlayer(p){
    const cw=wallet();window.pkCareerStadium=cw.stadium||'';window.pkCareerJersey=(kitOf(cw)||{}).color||null;window.pkCareerMyNumber=Number(p&&p.number)||0;window.pkCareerMyGoals=0;window.pkCareerCleats=(cw.outfits||[]).some(o=>o==='Pro Soccer Cleats'||o==='Pro Boots');
@@ -5284,6 +5285,47 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
 #pkGameConfirmStep{margin-top:16px;color:#86efac;font-size:11px;font-weight:900;letter-spacing:1.5px}
 @media(max-width:420px){#pkGameConfirmActions{grid-template-columns:1fr} }
 </style>
+<style id="pkCareerAccountStyles">
+#pkcAccountLayer{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,8,3,.84);backdrop-filter:blur(8px);font-family:Inter,system-ui,sans-serif;color:#effff3}
+#pkcAccountLayer.show{display:flex}
+#pkcAccountCard{width:min(100%,470px);max-height:92vh;overflow:auto;padding:clamp(20px,4vw,30px);border:1px solid #4ade80;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#14532d,#062814 65%,#03140b);box-shadow:0 24px 90px #000c,0 0 42px #22c55e35}
+#pkcAccountTitle{margin:0 0 6px;font-size:clamp(21px,4vw,27px);font-weight:1000;letter-spacing:.4px;color:#bbf7d0;text-align:center}
+#pkcAccountIntro{margin:0 0 18px;color:#b9eac7;font-size:13px;line-height:1.5;text-align:center}
+#pkcAccountLock{margin:0 0 16px;padding:11px 13px;border:1px solid #b45309;border-radius:11px;background:#3a2308;color:#fde68a;font-size:12px;line-height:1.5;font-weight:700}
+#pkcAccountLock[hidden]{display:none}
+#pkcAccountForm{display:grid;gap:8px}
+#pkcAccountForm label{margin-top:6px;color:#c9f7d5;font-size:10px;font-weight:950;letter-spacing:1.2px}
+#pkcAccountForm input{border:1px solid #286b40;border-radius:10px;background:#04180b;color:#f0fff4;padding:12px 13px;font:inherit;font-size:14px}
+#pkcAccountForm input:disabled{opacity:.45;cursor:not-allowed}
+#pkcAccountGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pkcAccountGrid>div{display:grid;gap:8px}
+#pkcAccountMsg{min-height:18px;margin:8px 0 0;font-size:12px;font-weight:800;line-height:1.45;color:#fca5a5;text-align:center}
+#pkcAccountMsg.ok{color:#86efac}
+#pkcAccountActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+#pkcAccountActions button{border-radius:11px;padding:14px 10px;font-weight:1000;letter-spacing:.4px;border:1px solid #86efac;cursor:pointer;font:inherit}
+#pkcAccountSave{background:linear-gradient(110deg,#86efac,#22c55e,#15803d);color:#03210e}
+#pkcAccountSave:disabled{filter:grayscale(.8);opacity:.55;cursor:not-allowed}
+#pkcAccountCancel{background:#102719;color:#dcfce7;border-color:#4b7658}
+@media(max-width:420px){#pkcAccountGrid,#pkcAccountActions{grid-template-columns:1fr} }
+</style>
+<div id="pkcAccountLayer" role="dialog" aria-modal="true" aria-labelledby="pkcAccountTitle">
+ <div id="pkcAccountCard">
+  <h2 id="pkcAccountTitle">ACCOUNT SETTINGS</h2>
+  <p id="pkcAccountIntro">Change your player name, username or password.</p>
+  <p id="pkcAccountLock" hidden>A tournament or season is in progress. Finish it before you change your account details.</p>
+  <form id="pkcAccountForm" novalidate>
+   <label for="pkcAccName">PLAYER NAME</label>
+   <input id="pkcAccName" maxlength="24" autocomplete="name" required/>
+   <label for="pkcAccUser">USERNAME</label>
+   <input id="pkcAccUser" maxlength="24" autocomplete="username" required/>
+   <label for="pkcAccCurrent">CURRENT PASSWORD</label>
+   <input id="pkcAccCurrent" type="password" autocomplete="current-password" placeholder="Needed to change username or password"/>
+   <div id="pkcAccountGrid"><div><label for="pkcAccNew">NEW PASSWORD</label><input id="pkcAccNew" type="password" autocomplete="new-password" placeholder="Leave blank to keep"/></div><div><label for="pkcAccConfirm">CONFIRM NEW PASSWORD</label><input id="pkcAccConfirm" type="password" autocomplete="new-password" placeholder="Repeat new password"/></div></div>
+   <p id="pkcAccountMsg" aria-live="polite"></p>
+   <div id="pkcAccountActions"><button id="pkcAccountSave" type="submit">SAVE CHANGES</button><button id="pkcAccountCancel" type="button">CANCEL</button></div>
+  </form>
+ </div>
+</div>
 <div id="pkGameConfirmLayer" role="dialog" aria-modal="true" aria-labelledby="pkGameConfirmTitle" aria-describedby="pkGameConfirmMessage">
  <div id="pkGameConfirmCard"><h2 id="pkGameConfirmTitle">CONFIRM</h2><p id="pkGameConfirmMessage"></p><div id="pkGameConfirmActions"><button id="pkGameConfirmYes" type="button">CONFIRM</button><button id="pkGameConfirmNo" type="button">CANCEL</button></div><div id="pkGameConfirmStep"></div></div>
 </div>
@@ -5308,6 +5350,72 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  ];
  function askDelete(i){const q=prompts[i];window.pkGameConfirm(q[0],q[1],q[2],q[3],()=>{if(i<3){askDelete(i+1);return;}const u=username();if(!u)return;try{const users=JSON.parse(localStorage.getItem(DB)||'{}');delete users[u];localStorage.setItem(DB,JSON.stringify(users));[PROFILE,PROGRESS,WALLET].forEach(k=>localStorage.removeItem(k+'_'+u));localStorage.removeItem('pkCareerRemember.v1');}catch(err){}sessionStorage.removeItem(SESSION);close();const auth=$('pkCareerAuth'),profile=$('pkCareerProfile'),schedule=$('pkCareerSchedule');if(schedule)schedule.hidden=true;if(profile)profile.hidden=true;if(auth)auth.hidden=false;const err=$('pcaError');if(err)err.textContent='Your account was deleted. You can create a new account at any time.';const form=$('pcaForm');if(form){const create=$('pcaCreateTab');if(create)create.click();}document.querySelectorAll('.pk-screen').forEach(el=>{el.hidden=el.id!=='pkHome';});},()=>{},'FINAL CONFIRMATION '+(i+1)+' OF 4');}
  const del=$('pkcDeleteAccount');if(del)del.addEventListener('click',()=>askDelete(0));
+ // Player name, username and password changes. Account edits pause while a tournament or season is live.
+ const accLayer=$('pkcAccountLayer'),accForm=$('pkcAccountForm'),accName=$('pkcAccName'),accUser=$('pkcAccUser'),accCurrent=$('pkcAccCurrent'),accNew=$('pkcAccNew'),accConfirm=$('pkcAccConfirm'),accMsg=$('pkcAccountMsg'),accSave=$('pkcAccountSave'),accLock=$('pkcAccountLock');
+ const accFields=[accName,accUser,accCurrent,accNew,accConfirm];
+ const accountInProgress=()=>{
+  if(window.pkApexInProgress||window.pkBazelInProgress||window.pkTwosInProgress)return true;
+  const u=username();if(!u)return false;
+  try{const pr=JSON.parse(localStorage.getItem(PROGRESS+'_'+u)||'null');const item=pr&&pr.items&&pr.items[pr.index];if(!item)return false;if(item.cup==='Apex Cup')return !!window.pkApexInProgress;if(item.cup==='Bazel Tournament'||item.kind==='season')return !!window.pkBazelInProgress;}catch(err){}
+  return false;
+ };
+ const accError=text=>{accMsg.textContent=text;accMsg.classList.remove('ok');};
+ const accHash=async(pw,salt)=>{
+  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:180000,hash:'SHA-256'},key,256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits)));
+ };
+ const accSalt=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+ function closeAccount(){accLayer.classList.remove('show');accCurrent.value=accNew.value=accConfirm.value='';accMsg.textContent='';accMsg.classList.remove('ok');}
+ function openAccount(){
+  const u=username();if(!u)return;
+  let p=null;try{p=JSON.parse(localStorage.getItem(PROFILE+'_'+u)||'null')}catch(err){}
+  accName.value=(p&&p.name)||'';accUser.value=u;accCurrent.value=accNew.value=accConfirm.value='';accMsg.textContent='';accMsg.classList.remove('ok');
+  const locked=accountInProgress();accFields.forEach(el=>{el.disabled=locked});accSave.disabled=locked;accLock.hidden=!locked;
+  accLayer.classList.add('show');setTimeout(()=>{if(!locked)accName.focus();},30);
+ }
+ $('pkcAccountBtn').addEventListener('click',openAccount);
+ $('pkcAccountCancel').addEventListener('click',closeAccount);
+ accLayer.addEventListener('click',e=>{if(e.target===accLayer)closeAccount();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&accLayer.classList.contains('show'))closeAccount();});
+ accForm.addEventListener('submit',async e=>{
+  e.preventDefault();if(accountInProgress()){accError('Finish your tournament or season before changing your account.');return;}
+  const oldUser=username();if(!oldUser)return;
+  const name=accName.value.trim(),newUser=accUser.value.trim().toLowerCase(),currentPw=accCurrent.value,newPw=accNew.value,confirmPw=accConfirm.value;
+  if(!name){accError('Enter your player name.');return;}
+  if(name.length>24){accError('Player names can be up to 24 characters.');return;}
+  if(!/^[a-z0-9_.-]{3,24}$/.test(newUser)){accError('Use 3–24 letters, numbers, dots, dashes, or underscores for the username.');return;}
+  if(newPw&&newPw.length<6){accError('Your new password needs at least 6 characters.');return;}
+  if(newPw!==confirmPw){accError('The new passwords do not match.');return;}
+  let users;try{users=JSON.parse(localStorage.getItem(DB)||'{}')}catch(err){users={}}
+  const account=users[oldUser];if(!account){accError('This account could not be found. Log in again.');return;}
+  if(newUser!==oldUser&&users[newUser]){accError('That username is already taken. Choose another one.');return;}
+  const changingLogin=newUser!==oldUser||!!newPw;
+  if(changingLogin){
+   if(!currentPw){accError('Enter your current password to change your username or password.');return;}
+   if(!crypto.subtle){accError('Secure password changes are unavailable in this browser.');return;}
+   try{if(await accHash(currentPw,account.salt)!==account.hash){accError('Your current password is incorrect.');return;}}catch(err){accError('Could not check your password. Try again.');return;}
+  }
+  accSave.disabled=true;
+  try{
+   const next={...account};
+   if(newPw){next.salt=accSalt();next.hash=await accHash(newPw,next.salt);}
+   users[newUser]=next;if(newUser!==oldUser)delete users[oldUser];
+   localStorage.setItem(DB,JSON.stringify(users));
+   if(newUser!==oldUser){
+    [PROFILE,PROGRESS,WALLET].forEach(k=>{const v=localStorage.getItem(k+'_'+oldUser);if(v!==null){localStorage.setItem(k+'_'+newUser,v);localStorage.removeItem(k+'_'+oldUser);}});
+   }
+   let profile;try{profile=JSON.parse(localStorage.getItem(PROFILE+'_'+newUser)||'null')||{}}catch(err){profile={}}
+   profile.name=name;localStorage.setItem(PROFILE+'_'+newUser,JSON.stringify(profile));
+   sessionStorage.setItem(SESSION,newUser);
+   if(localStorage.getItem('pkCareerRemember.v1')===oldUser)localStorage.setItem('pkCareerRemember.v1',newUser);
+   accUser.value=newUser;accCurrent.value=accNew.value=accConfirm.value='';
+   accMsg.textContent='Account updated.';accMsg.classList.add('ok');
+   if(window.pkCareerRenderSchedule)window.pkCareerRenderSchedule();
+   setTimeout(()=>{if(accLayer.classList.contains('show'))closeAccount();},900);
+  }catch(err){accError('Could not save your changes. Try again.');}
+  accSave.disabled=false;
+ });
 })();
 </script>
 
