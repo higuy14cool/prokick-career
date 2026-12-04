@@ -4400,7 +4400,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='98';
+  const BUILD='99';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4532,7 +4532,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
 @media(max-width:580px){.pkc-grid{grid-template-columns:1fr}.pkc-field.full{grid-column:auto}.pkc-next{align-items:flex-start;flex-direction:column}}
 </style>
 <section id="pkCareerProfile" hidden aria-label="Create your player"><div class="pkc-panel"><h1 class="pkc-title">CREATE YOUR PLAYER</h1><p class="pkc-sub">Choose your club and build your career identity.</p><form id="pkcProfileForm"><div class="pkc-grid"><div class="pkc-field full"><label for="pkcTeam">Career team</label><select id="pkcTeam" required></select></div><div class="pkc-field"><label for="pkcName">Player name</label><input id="pkcName" maxlength="24" placeholder="Enter your player name" required></div><div class="pkc-field"><label for="pkcNumber">Shirt number</label><input id="pkcNumber" type="number" min="1" max="99" value="10" required></div><div class="pkc-field full"><label for="pkcPosition">Position</label><select id="pkcPosition" required></select></div></div><p class="pkc-error" id="pkcProfileError" aria-live="polite"></p><button class="pkc-btn" type="submit">SAVE PLAYER & CONTINUE →</button></form></div></section>
-<section id="pkCareerSchedule" hidden aria-label="Career schedule"><div class="pkc-panel pkc-schedule-panel"><div class="pkc-tag">PROKICK CAREER · MATCH CALENDAR</div><h1 class="pkc-title">YOUR SCHEDULE</h1><p class="pkc-sub" id="pkcWelcome"></p><div class="pkc-next" id="pkcNext"></div><div class="pkc-walletbar"><b>CAREER BALANCE: <span id="pkcMoney">$0</span></b><b>MY GOALS: <span id="pkcMyGoals">0</span></b><span id="pkcCareerRole">PLAYER CAREER</span></div><p class="pkc-refnote" id="pkcRefNote" aria-live="polite"></p><div class="pkc-schedule-actions"><button class="pkc-btn" id="pkcPlayNext" type="button">PLAY NEXT MATCH →</button><button class="pkc-btn" id="pkcRefBtn" type="button">REF A GAME (+$1,000)</button><button class="pkc-btn" id="pkcLockerBtn" type="button">MY LOCKER</button><button class="pkc-btn" id="pkcTrophyBtn" type="button">TROPHY ROOM</button><button class="pkc-btn" id="pkcShopBtn" type="button">CAREER SHOP</button><button class="pkc-btn" id="pkcRetireBtn" type="button">RETIRE & BECOME A COACH</button><button class="pkc-btn" id="pkcLogout" type="button" style="background:#142f4b;color:#d8efff;border-color:#39658b">LOG OUT</button><button class="pkc-btn" id="pkcDeleteAccount" type="button" style="background:linear-gradient(110deg,#7f1d1d,#dc2626);color:#fff;border-color:#f87171">DELETE ACCOUNT</button></div><div class="pkc-list" id="pkcScheduleList" style="margin-top:18px"></div><section class="pkc-subpanel" id="pkcLocker" hidden><h2>MY LOCKER</h2>
+<section id="pkCareerSchedule" hidden aria-label="Career schedule"><div class="pkc-panel pkc-schedule-panel"><div class="pkc-tag">PROKICK CAREER · MATCH CALENDAR</div><h1 class="pkc-title">YOUR SCHEDULE</h1><p class="pkc-sub" id="pkcWelcome"></p><div class="pkc-next" id="pkcNext"></div><div class="pkc-walletbar"><b>CAREER BALANCE: <span id="pkcMoney">$0</span></b><b>MY GOALS: <span id="pkcMyGoals">0</span></b><span id="pkcCareerRole">PLAYER CAREER</span></div><p class="pkc-refnote" id="pkcRefNote" aria-live="polite"></p><div class="pkc-schedule-actions"><button class="pkc-btn" id="pkcPlayNext" type="button">PLAY NEXT MATCH →</button><button class="pkc-btn" id="pkcRefBtn" type="button">REFEREE A GAME (QUIZ)</button><button class="pkc-btn" id="pkcLockerBtn" type="button">MY LOCKER</button><button class="pkc-btn" id="pkcTrophyBtn" type="button">TROPHY ROOM</button><button class="pkc-btn" id="pkcShopBtn" type="button">CAREER SHOP</button><button class="pkc-btn" id="pkcRetireBtn" type="button">RETIRE & BECOME A COACH</button><button class="pkc-btn" id="pkcLogout" type="button" style="background:#142f4b;color:#d8efff;border-color:#39658b">LOG OUT</button><button class="pkc-btn" id="pkcDeleteAccount" type="button" style="background:linear-gradient(110deg,#7f1d1d,#dc2626);color:#fff;border-color:#f87171">DELETE ACCOUNT</button></div><div class="pkc-list" id="pkcScheduleList" style="margin-top:18px"></div><section class="pkc-subpanel" id="pkcLocker" hidden><h2>MY LOCKER</h2>
 <div class="pkc-locker-top"><div id="pkcLockerKit"></div><div class="pkc-locker-info"><h3>JERSEY</h3><div id="pkcLockerKitName"></div><button class="pkc-btn" id="pkcEditKitBtn" type="button">EDIT JERSEY · $10,000</button><p class="pkc-fine">A new jersey design costs $10,000 each time you save it.</p></div></div>
 <div id="pkcKitEditor" class="pkc-kiteditor" hidden><h3>DESIGN YOUR JERSEY</h3><label class="pkc-lab" for="pkcKitNameIn">Jersey name</label><input id="pkcKitNameIn" maxlength="24" placeholder="My Kit"/><div class="pkc-lab">Shirt colour</div><div class="pkc-swatches" id="pkcKitColors"></div><div class="pkc-lab">Trim colour</div><div class="pkc-swatches" id="pkcKitTrims"></div><div class="pkc-editor-actions"><button class="pkc-btn" id="pkcSaveKitBtn" type="button">SAVE JERSEY · $10,000</button><button class="pkc-btn" id="pkcCancelKitBtn" type="button">CANCEL</button></div><p class="pkc-refnote" id="pkcKitNote"></p></div>
 <div class="pkc-locker-cols"><div><h3>JERSEYS YOU OWN</h3><div class="pkc-grid" id="pkcLockerJerseys"></div></div><div><h3>STADIUMS</h3><div class="pkc-grid" id="pkcLockerStadiums"></div></div><div><h3>OUTFITS</h3><div class="pkc-grid" id="pkcLockerOutfits"></div></div></div>
@@ -4616,7 +4616,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
      const price=item.kind==='season'?3000:5000,profileWallet=wallet();
      const key='cycle'+pr.cycle+':'+item.id;
      if(!profileWallet.purchases.includes(key)){
-       if(profileWallet.money<price){window.pkCareerActive=false;window.pkCoachMode={active:false};coachBar.hidden=true;document.body.classList.remove('pk-coach-mode');window.pkGameConfirm('KIT REQUIRED',`A ${item.kind==='season'?'season':'tournament'} jersey costs $${price.toLocaleString()} and you have $${profileWallet.money.toLocaleString()}. Referee a match to earn $1,000, then try again.`,'REF A GAME (+$1,000)','CLOSE',()=>{const rw=wallet();rw.money=Math.min(999999,rw.money+1000);saveWallet(rw);refreshCareerPanels();const n=$('pkcRefNote');if(n)n.textContent='You refereed a match and earned $1,000. Now you have $'+rw.money.toLocaleString()+'.';},()=>{});return;}
+       if(profileWallet.money<price){window.pkCareerActive=false;window.pkCoachMode={active:false};coachBar.hidden=true;document.body.classList.remove('pk-coach-mode');window.pkGameConfirm('KIT REQUIRED',`A ${item.kind==='season'?'season':'tournament'} jersey costs $${price.toLocaleString()} and you have $${profileWallet.money.toLocaleString()}. Pass the referee exam to earn up to $1,000, then try again.`,'REFEREE A GAME','CLOSE',()=>{refGame();},()=>{});return;}
        profileWallet.money-=price;profileWallet.purchases.push(key);profileWallet.outfits.push(`${item.label} Jersey · Cycle ${pr.cycle}`);saveWallet(profileWallet);
      }
      $('pkCareerSchedule').hidden=true;document.body.dataset.playerMode='1';document.body.classList.add('pk-career-match');
@@ -4645,13 +4645,13 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
   const WALLET='pkCareerWallet.v1';
   const CLUB_KITS={chicken:{color:'#ff941f',trim:'#c85a0a'},dragon:{color:'#2878ff',trim:'#1645ad'},bears:{color:'#8b4a2b',trim:'#5c2f1a'},arg:{color:'#ffffff',trim:'#94a3b8'},apu:{color:'#ef4444',trim:'#a82626'},irc:{color:'#94a3b8',trim:'#5b6673'},vgs:{color:'#7dd3fc',trim:'#3aa7d8'},cra:{color:'#111111',trim:'#3a3a3a'},vlr:{color:'#8b5cf6',trim:'#5b2ba8'},tns:{color:'#a855f7',trim:'#6b21a8'},rso:{color:'#16a34a',trim:'#0f6b30'},phx:{color:'#800000',trim:'#4d0000'},cookers:{color:'#d62839',trim:'#8f1420'}};
   const clubKit=id=>CLUB_KITS[id]||{color:'#22c55e',trim:'#f0fdf4'};
-  const defaultWallet=club=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:clubKit(club).color,trim:clubKit(club).trim}],stadiums:[],stadium:'',trophies:[],retired:false,coachTeam:'',kitId:'club-home'});
+  const defaultWallet=club=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:clubKit(club).color,trim:clubKit(club).trim}],stadiums:[],stadium:'',trophies:[],retired:false,coachTeam:'',kitId:'club-home',refZero:0,refBan:0});
   function wallet(){
     let w;try{w=JSON.parse(localStorage.getItem(WALLET+'_'+current())||'null')||{}}catch(_){w={}}
     const profile=getProfile()||{},kit=clubKit(profile.team);
     const d=defaultWallet(profile.team),out=Object.assign({},d,w);
     ['purchases','outfits','jerseys','stadiums','trophies'].forEach(k=>{if(!Array.isArray(out[k]))out[k]=d[k].slice()});
-    out.money=Number(out.money)||0;out.retired=!!out.retired;out.coachTeam=out.coachTeam||'';
+    out.money=Number(out.money)||0;out.retired=!!out.retired;out.coachTeam=out.coachTeam||'';out.refZero=Math.max(0,Number(out.refZero)||0);out.refBan=Math.max(0,Number(out.refBan)||0);
     // The old single "Champions Ground" became the day version.
     const legacyChamp=out.stadiums.includes('Champions Ground');
     if(legacyChamp){out.stadiums=out.stadiums.map(s=>s==='Champions Ground'?'Champions Ground — Day':s);if(out.stadium==='Champions Ground')out.stadium='Champions Ground — Day';}
@@ -4794,7 +4794,9 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
       const swatch=i.kind==='jersey'?'<span class="pkc-dot" style="background:'+i.color+'"></span>':'';
       return '<div class="pkc-shop-card"><div class="pkc-award">'+i.icon+'</div><b>'+swatch+esc(i.name)+'</b>'+(i.kind==='stadium'?'<div class="pkc-stadium-pic">'+pkStadiumArt(i.theme)+'</div>':'')+'<small>$'+i.price.toLocaleString()+' · '+(i.kind==='jersey'?'Jersey':i.kind==='outfit'?'Outfit':'Stadium')+'</small>'+(i.note?'<p class="pkc-fine">'+esc(i.note)+'</p>':'')+'<button class="pkc-buy" data-buy="'+i.id+'"'+(owned?' disabled':'')+'>'+(wearing?'WEARING':owned?'OWNED':'BUY')+'</button></div>';
     }).join('');
-    $('pkcRefBtn').hidden=!!w.retired;
+    const refBtn=$('pkcRefBtn');refBtn.hidden=!!w.retired;
+    refBtn.disabled=w.refBan>0;
+    refBtn.textContent=w.refBan>0?('REF BAN — '+w.refBan+' GAME'+(w.refBan===1?'':'S')+' LEFT'):'REFEREE A GAME (QUIZ)';
   }
   window.pkCareerRefreshPanels=refreshCareerPanels;
   window.pkCareerAddMyGoal=()=>{const w=wallet();w.myGoals=(w.myGoals||0)+1;saveWallet(w);};
@@ -4808,14 +4810,120 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
   $('pkcRetireBtn').addEventListener('click',()=>{const w=wallet();if(w.retired)return;$('pkcCoachTeam').value=w.coachTeam||getProfile().team;openPanel('pkcRetire')});
   document.querySelectorAll('[data-close-panel]').forEach(b=>b.addEventListener('click',closePanels));
 
-  // Refereeing is the fallback income when a jersey fee cannot be paid.
-  let refNoteTimer=0;
+  // Refereeing is the fallback income when a jersey fee cannot be paid: pass a five-question
+  // rules exam to get paid. Three blank exams in a row and the league bans you for five games.
+  const PK_REF_QUESTIONS=[
+    {q:'How long is a standard senior football match?',o:['60 minutes','80 minutes','90 minutes','100 minutes'],a:2},
+    {q:'How many players does each team have on the pitch at kick-off?',o:['9','10','11','12'],a:2},
+    {q:'An attacker is ahead of the last defender when the ball is played forward. What is it called?',o:['Offside','Handball','A foul throw','A corner'],a:0},
+    {q:'How far from the goal line is the penalty spot?',o:['6 yards','10 yards','12 yards','18 yards'],a:2},
+    {q:'Which card sends a player off the pitch?',o:['Yellow card','Red card','Blue card','Green card'],a:1},
+    {q:'A player receives a second yellow card in the same match. What happens?',o:['A warning','A penalty','They are sent off','They swap positions'],a:2},
+    {q:'The ball crosses the touchline. Who restarts play with a throw-in?',o:['The team that touched it last','The team that did not touch it last','The goalkeeper','The referee'],a:1},
+    {q:'What is a hat-trick?',o:['Three saves in a row','Three goals by one player in a match','Three corners in a row','Three fouls by one player'],a:1},
+    {q:'How does play restart after a goal is scored?',o:['A throw-in','A corner','A kick-off','A goal kick'],a:2},
+    {q:'How far must defending players stand from the ball at a free kick?',o:['5 yards','8 yards','10 yards','15 yards'],a:2},
+    {q:'How long is extra time in a knockout match?',o:['10 minutes','20 minutes','30 minutes','45 minutes'],a:2},
+    {q:'What does VAR stand for?',o:['Video Assistant Referee','Verified Attack Review','Video Action Replay','Virtual Assistant Referee'],a:0},
+    {q:'A defender deliberately handles the ball inside their own penalty area. What is awarded?',o:['A corner','A throw-in','A penalty','A drop ball'],a:2},
+    {q:'How many players from each team take the first five kicks of a penalty shootout?',o:['3','4','5','6'],a:2},
+    {q:'Where may a goalkeeper handle the ball?',o:['Anywhere on the pitch','Only inside their own penalty area','Only inside the centre circle','Only from a throw-in'],a:1},
+    {q:'An outfield player may not deliberately handle the ball. Which restart is awarded to the other team?',o:['A direct free kick','A goal kick','A corner','A kick-off'],a:0}
+  ];
+  const PK_REF_PRIZES=[0,1,1,100,500,1000];
+  let pkRefQuiz=null,refNoteTimer=0;
+
+  function pkRefQuizNode(){
+    let el=$('pkRefQuiz');if(el)return el;
+    document.body.insertAdjacentHTML('beforeend',
+      '<div id="pkRefQuiz" hidden><div class="pk-refquiz-card">'+
+      '<div class="pk-refquiz-kicker">PROKICK REFEREE EXAM</div>'+
+      '<div class="pk-refquiz-progress" id="pkRefQuizProg"></div>'+
+      '<h2 class="pk-refquiz-q" id="pkRefQuizQ"></h2>'+
+      '<div class="pk-refquiz-opts" id="pkRefQuizOpts"></div>'+
+      '<p class="pk-refquiz-feedback" id="pkRefQuizFeedback" aria-live="polite"></p>'+
+      '<div class="pk-refquiz-actions"><button type="button" class="pk-refquiz-next" id="pkRefQuizNext" hidden>NEXT QUESTION</button><button type="button" class="pk-refquiz-quit" id="pkRefQuizQuit">LEAVE</button></div>'+
+      '</div></div>');
+    el=$('pkRefQuiz');
+    $('pkRefQuizQuit').addEventListener('click',()=>{el.hidden=true;});
+    $('pkRefQuizNext').addEventListener('click',pkRefQuizNext);
+    $('pkRefQuizOpts').addEventListener('click',e=>{const b=e.target.closest('[data-opt]');if(b)pkRefQuizAnswer(Number(b.dataset.opt));});
+    return el;
+  }
+
+  function pkRefQuizStart(){
+    const el=pkRefQuizNode(),pool=PK_REF_QUESTIONS.slice();
+    for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+    pkRefQuiz={el:el,qs:pool.slice(0,5),i:0,right:0,answered:false,done:false};
+    el.hidden=false;
+    pkRefQuizPaint();
+  }
+
+  function pkRefQuizPaint(){
+    const st=pkRefQuiz;if(!st)return;
+    $('pkRefQuizProg').textContent='QUESTION '+(st.i+1)+' OF 5 · CORRECT '+st.right;
+    $('pkRefQuizQ').textContent=st.qs[st.i].q;
+    $('pkRefQuizOpts').innerHTML=st.qs[st.i].o.map((t,k)=>'<button type="button" class="pk-refquiz-opt" data-opt="'+k+'">'+esc(t)+'</button>').join('');
+    const f=$('pkRefQuizFeedback');f.textContent='';f.className='pk-refquiz-feedback';
+    const n=$('pkRefQuizNext');n.hidden=true;n.textContent='NEXT QUESTION';
+  }
+
+  function pkRefQuizAnswer(k){
+    const st=pkRefQuiz;if(!st||st.done||st.answered)return;
+    const q=st.qs[st.i],ok=k===q.a;st.answered=true;if(ok)st.right++;
+    Array.from($('pkRefQuizOpts').children).forEach((b,idx)=>{b.disabled=true;if(idx===q.a)b.classList.add('right');else if(idx===k)b.classList.add('wrong');});
+    const f=$('pkRefQuizFeedback');f.textContent=ok?'Correct.':'Not quite — the answer is: '+q.o[q.a];f.className='pk-refquiz-feedback '+(ok?'right':'wrong');
+    const n=$('pkRefQuizNext');n.hidden=false;n.textContent=st.i===4?'SEE MY RESULT':'NEXT QUESTION';
+  }
+
+  function pkRefQuizNext(){
+    const st=pkRefQuiz;if(!st)return;
+    if(st.done){st.el.hidden=true;return;}
+    if(!st.answered)return;
+    if(st.i<4){st.i++;st.answered=false;pkRefQuizPaint();return;}
+    pkRefQuizFinish();
+  }
+
+  function pkRefQuizFinish(){
+    const st=pkRefQuiz;if(!st)return;
+    const score=st.right,pay=PK_REF_PRIZES[score],w=wallet();
+    w.money=Math.min(999999,w.money+pay);
+    let banned=false;
+    if(score===0){w.refZero=(w.refZero||0)+1;if(w.refZero>=3){w.refBan=5;w.refZero=0;banned=true;}}
+    else w.refZero=0;
+    saveWallet(w);refreshCareerPanels();
+    st.done=true;
+    $('pkRefQuizProg').textContent='FINAL SCORE · '+score+' OUT OF 5';
+    $('pkRefQuizQ').textContent=banned?'THREE BLANK EXAMS IN A ROW':score===0?'ZERO CORRECT':'EXAM PASSED';
+    $('pkRefQuizOpts').innerHTML='';
+    const f=$('pkRefQuizFeedback');
+    f.textContent=banned
+      ?'You answered none correctly three times running, so the league has suspended you from refereeing until you play five more career games.'
+      :'You got '+score+' out of 5 and earned $'+pay+(score===0?' — no pay this time.':' — paid into your career balance.');
+    f.className='pk-refquiz-feedback '+(banned||score===0?'wrong':'right');
+    const n=$('pkRefQuizNext');n.hidden=false;n.textContent='BACK TO MY CAREER';
+    const note=$('pkcRefNote');
+    if(note){note.textContent='Referee exam: '+score+'/5 · earned $'+pay+'. Balance $'+w.money.toLocaleString()+(banned?' · banned for 5 games':'');clearTimeout(refNoteTimer);refNoteTimer=setTimeout(()=>{note.textContent='';},6000);}
+  }
+
   function refGame(){
     const w=wallet();if(w.retired)return false;
-    w.money=Math.min(999999,w.money+1000);saveWallet(w);refreshCareerPanels();
-    const n=$('pkcRefNote');if(n){n.textContent='You refereed a match and earned $1,000. Balance $'+w.money.toLocaleString()+'.';clearTimeout(refNoteTimer);refNoteTimer=setTimeout(()=>{n.textContent='';},4000);}
-    return true;
+    if(w.refBan>0){
+      window.pkGameConfirm('REFEREEING BANNED','You scored zero three exams in a row. You can referee again after '+w.refBan+' more career game'+(w.refBan===1?'':'s')+'.','OK','CLOSE',()=>{},()=>{});
+      return false;
+    }
+    pkRefQuizStart();return true;
   }
+
+  // Every completed career match counts towards a refereeing suspension.
+  function pkRefGamePlayed(){
+    const w=wallet();if(!w.refBan)return;
+    w.refBan=Math.max(0,w.refBan-1);if(!w.refBan)w.refZero=0;
+    saveWallet(w);refreshCareerPanels();
+    const note=$('pkcRefNote');
+    if(note){note.textContent=w.refBan?('Referee ban: '+w.refBan+' more game'+(w.refBan===1?'':'s')+' to serve.'):'Your refereeing ban is over — you can take the exam again.';clearTimeout(refNoteTimer);refNoteTimer=setTimeout(()=>{note.textContent='';},6000);}
+  }
+
   $('pkcRefBtn').addEventListener('click',refGame);
 
   $('pkcShopGrid').addEventListener('click',e=>{
@@ -4824,7 +4932,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     const owned=item.kind==='jersey'?w.jerseys.some(j=>j.id===item.id):item.kind==='outfit'?w.outfits.includes(item.name):w.stadiums.includes(item.name);
     if(owned)return;
     if(item.id==='pro-cleats'&&w.outfits.includes('Pro Boots')){w.outfits.push('Pro Soccer Cleats');saveWallet(w);refreshCareerPanels();return;}
-    if(w.money<item.price){window.pkGameConfirm('NOT ENOUGH MONEY','This '+item.kind+' costs $'+item.price.toLocaleString()+' and you have $'+w.money.toLocaleString()+'. Play matches or referee a game for $1,000.','OK','CLOSE',()=>{},()=>{});return;}
+    if(w.money<item.price){window.pkGameConfirm('NOT ENOUGH MONEY','This '+item.kind+' costs $'+item.price.toLocaleString()+' and you have $'+w.money.toLocaleString()+'. Play matches or pass the referee exam for up to $1,000.','OK','CLOSE',()=>{},()=>{});return;}
     w.money-=item.price;
     if(item.kind==='jersey'){w.jerseys.push({id:item.id,name:item.name,color:item.color,trim:item.trim});w.kitId=item.id;}
     else if(item.kind==='outfit')w.outfits.push(item.name);
@@ -4869,7 +4977,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
   $('pkcSaveKitBtn').addEventListener('click',()=>{
     const w=wallet();
     if(w.money<10000){
-      window.pkGameConfirm('NOT ENOUGH MONEY','Designing a jersey costs $10,000 and you have $'+w.money.toLocaleString()+'. Referee a game to earn $1,000.','REF A GAME (+$1,000)','CLOSE',()=>{refGame();},()=>{});
+      window.pkGameConfirm('NOT ENOUGH MONEY','Designing a jersey costs $10,000 and you have $'+w.money.toLocaleString()+'. Pass the referee exam to earn up to $1,000.','REFEREE A GAME','CLOSE',()=>{refGame();},()=>{});
       return;
     }
     const name=($('pkcKitNameIn').value||'').trim().slice(0,24)||'Custom Kit';
@@ -4908,6 +5016,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     if(finished){w.money=Math.min(999999,w.money+(pnum===1?3000:pnum===2?1800:pnum===3?1000:300));}
     saveWallet(w);
     if(item){pr.played.push({opponent:'',id:item.id,placement:pnum});pr.index++;saveProgress(pr);}
+    pkRefGamePlayed();
     window.pkCareerActive=false;window.pkCoachMode={active:false};
     setTimeout(()=>{document.body.classList.remove('pk-career-match','pk-fullscreen-p1','pk-coach-mode');openSchedule();},120);
   };
@@ -4919,6 +5028,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     let reward=forfeit?0:500+Math.max(0,score.a)*250+(score.a>score.b?1000:score.a===score.b?400:0);
     reward=Math.min(3000,reward);w.money+=reward;saveWallet(w);
     const pr=ensureProgress();pr.played.push({opponent:item.opponent[0],id:item.id,forfeit:!!forfeit,reward});pr.index++;saveProgress(pr);
+    if(!forfeit)pkRefGamePlayed();
     window.pkCareerActive=false;window.pkCoachMode={active:false};
     setTimeout(()=>{document.body.classList.remove('pk-career-match','pk-fullscreen-p1','pk-coach-mode');openSchedule();window.pkGameConfirm(forfeit?'MATCH FORFEITED':'MATCH COMPLETE',forfeit?'You forfeited this match and earned $0.':`You earned $${reward.toLocaleString()} for your performance. Your goals this match: ${window.pkCareerMyGoals||0}.`,'CONTINUE','CLOSE',()=>{},()=>{});},120);
   };
@@ -4929,6 +5039,27 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
 </script>
 
 
+<style id="pkRefQuizStyles">
+#pkRefQuiz{position:fixed;inset:0;z-index:2147482900;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,8,3,.86);backdrop-filter:blur(8px);font-family:Inter,system-ui,sans-serif;color:#effff3}
+#pkRefQuiz[hidden]{display:none}
+.pk-refquiz-card{width:min(560px,100%);max-height:92vh;overflow:auto;padding:clamp(18px,4vw,30px);border:1px solid #4ade80;border-radius:18px;background:radial-gradient(ellipse at 50% 0%,#14532d,#062814 70%,#03140b);box-shadow:0 24px 90px #000c,0 0 42px #22c55e30}
+.pk-refquiz-kicker{font-size:11px;font-weight:1000;letter-spacing:3px;color:#86efac;text-align:center}
+.pk-refquiz-progress{margin:8px 0 4px;font-size:11px;font-weight:950;letter-spacing:1.4px;color:#d9ff54;text-align:center}
+.pk-refquiz-q{margin:8px 0 16px;font-size:clamp(17px,3.2vw,22px);line-height:1.3;text-align:center}
+.pk-refquiz-opts{display:grid;gap:8px}
+.pk-refquiz-opt{padding:13px 14px;border:2px solid #356b47;border-radius:11px;background:#0c2a1a;color:#eafff0;font-size:14px;font-weight:900;text-align:left;cursor:pointer}
+.pk-refquiz-opt:hover:not(:disabled){border-color:#86efac;background:#124229}
+.pk-refquiz-opt:disabled{cursor:default;opacity:.85}
+.pk-refquiz-opt.right{border-color:#4ade80;background:#14532d;color:#eafff0}
+.pk-refquiz-opt.wrong{border-color:#f87171;background:#4c1414;color:#ffe4e4}
+.pk-refquiz-feedback{min-height:22px;margin:12px 0 4px;font-size:13px;font-weight:850;text-align:center;color:#b7d8c1}
+.pk-refquiz-feedback.right{color:#86efac}
+.pk-refquiz-feedback.wrong{color:#fca5a5}
+.pk-refquiz-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.pk-refquiz-next{padding:13px 22px;border:0;border-radius:11px;background:linear-gradient(135deg,#d9ff54,#7fc42c);color:#12200a;font-size:13px;font-weight:1000;letter-spacing:1px;cursor:pointer}
+.pk-refquiz-next[hidden]{display:none}
+.pk-refquiz-quit{padding:13px 18px;border:1px solid #356b47;border-radius:11px;background:transparent;color:#b7d8c1;font-size:12px;font-weight:900;cursor:pointer}
+</style>
 <style id="pkCareerInGameConfirmStyles">
 #pkGameConfirmLayer{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,8,3,.84);backdrop-filter:blur(8px);font-family:Inter,system-ui,sans-serif;color:#effff3}
 #pkGameConfirmLayer.show{display:flex}
