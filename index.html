@@ -64,9 +64,6 @@
 @media(max-width:390px){.action-pad{grid-template-columns:repeat(2,90px);grid-template-rows:repeat(2,90px);gap:5px}.action-btn{font-size:8px}.action-icon{font-size:17px}}
 </style>
 <style>.pk-resumebtn{margin-top:14px;padding:13px 26px;border-radius:12px;border:1px solid #d7b45a;background:linear-gradient(135deg,#2b3d2f,#16241b);color:#f8df91;font-size:13px;font-weight:1000;letter-spacing:1.2px;box-shadow:0 8px 22px #0006;cursor:pointer}.pk-resumebtn:hover{background:linear-gradient(135deg,#3a5340,#1d2f23)}.pk-resumebtn[hidden]{display:none}
-.pk-cancelbtn{margin-top:10px;padding:11px 22px;border-radius:12px;border:1px solid #7f2d2d;background:#261418;color:#fca5a5;font-size:12px;font-weight:950;letter-spacing:1.1px;cursor:pointer}
-.pk-cancelbtn:hover{background:#3a1c21}
-.pk-cancelbtn[hidden]{display:none}
 .pk-confirm{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:22px;background:#02100bcc;backdrop-filter:blur(3px)}
 .pk-confirm[hidden]{display:none}
 .pk-confirm-card{width:min(420px,94vw);background:linear-gradient(160deg,#12281d,#0a1710);border:1px solid #3f6b52;border-radius:16px;padding:22px;box-shadow:0 24px 60px #000a;text-align:center;color:#f0fdf4}
@@ -160,7 +157,7 @@
 <div class="pca-foot">Your career account is saved in this browser on this device.</div>
 </div>
 </section><div class="app" id="app">
-<section class="pk-screen" id="pkHome"><div class="pk-ball"><img alt="ProKick Career logo" class="pk-applogo" height="116" src="data:image/png;base64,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" width="116"/></div><div class="pk-eyebrow">THE COMPETITIVE FOOTBALL GAME</div><h1>ProKick Career</h1><p>Build your team. Own the pitch.</p><button class="pk-bigbtn" id="pkPlay">CONTINUE CAREER <span>▶</span></button><button class="pk-resumebtn" hidden="" id="pkResumeTournament" type="button">🏆 RESUME TOURNAMENT</button><button class="pk-cancelbtn" hidden="" id="pkCancelTournament" type="button">✕ CANCEL TOURNAMENT</button><div class="pk-copyright">© 2026 POWERPLAY Studios</div></section>
+<section class="pk-screen" id="pkHome"><div class="pk-ball"><img alt="ProKick Career logo" class="pk-applogo" height="116" src="data:image/png;base64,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" width="116"/></div><div class="pk-eyebrow">THE COMPETITIVE FOOTBALL GAME</div><h1>ProKick Career</h1><p>Build your team. Own the pitch.</p><button class="pk-bigbtn" id="pkPlay">CONTINUE CAREER <span>▶</span></button><button class="pk-resumebtn" hidden="" id="pkResumeTournament" type="button">🏆 RESUME TOURNAMENT</button><div class="pk-copyright">© 2026 POWERPLAY Studios</div></section>
 <section class="pk-screen" hidden="" id="pkLeagueSelect">
 <button class="pk-back pk-corner-back" id="pkLeagueBack">← Go Back</button>
 <div class="pk-eyebrow">CHOOSE YOUR COMPETITION</div>
@@ -4292,8 +4289,6 @@ window.pkSyncResume=function(){
   window.pkActiveTournament=active||null;
   const b=document.getElementById('pkResumeTournament');
   if(b)b.hidden=!active;
-  const c=document.getElementById('pkCancelTournament');
-  if(c)c.hidden=!active;
 };
 window.pkAsk=function(o){
   return new Promise(resolve=>{
@@ -4332,28 +4327,6 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(window.pkActiveTournament==='bazel'&&window.pkResumeBazel)window.pkResumeBazel();
     else if(window.pkActiveTournament==='twos'&&window.pkResumeTwos)window.pkResumeTwos();
     else if(window.pkResumeApex)window.pkResumeApex();
-  });
-  const c=document.getElementById('pkCancelTournament');
-  if(c)c.addEventListener('click',()=>{
-    const bazel=window.pkActiveTournament==='bazel';
-    const twos=window.pkActiveTournament==='twos';
-    window.pkAsk({
-      title:'Cancel tournament?',
-      text:bazel?'This ends your Bazel Tournament run and erases the progress you have made. You cannot resume it afterwards.'
-        :twos?'This ends your 2s Tournament run and erases the progress you have made. You cannot resume it afterwards.'
-        :'This ends your Apex Cup run and erases the progress you have made. You cannot resume it afterwards.',
-      yes:'CANCEL TOURNAMENT',
-      no:'KEEP PLAYING'
-    }).then(ok=>{
-      if(!ok)return;
-      if(bazel&&window.pkResetBazel)window.pkResetBazel();
-      else if(twos&&window.pkResetTwos)window.pkResetTwos();
-      else if(window.pkResetApex)window.pkResetApex();
-      window.pkApexInProgress=false;window.pkBazelInProgress=false;window.pkTwosInProgress=false;
-      window.pkSyncResume();
-      const home=document.getElementById('pkHome');
-      if(home){home.hidden=false;}
-    });
   });
   if(window.pkApexRestoreSaved)window.pkApexRestoreSaved();
   window.pkSyncResume();
@@ -4440,7 +4413,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='105';
+  const BUILD='106';
   let chip=null;
   function el(){
     if(chip)return chip;
