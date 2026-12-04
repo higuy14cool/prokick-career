@@ -909,17 +909,9 @@ function pkInMatchPenBegin(team,taker,spotX,spotY,dive,reason){
 function pkInMatchPenSetup(team,taker,spotX,spotY,dive){
  const isDive=!!dive;
  pkSetPiece={kind:'pen',team,taker,phase:'aim',mode:isDive?'dive':'shoot',spot:{x:spotX,y:spotY}};
- pkImOverlay.hidden=false;
- pkImOverlay.classList.remove('pk-im-shot','pk-im-saved');
- ['--ibx','--iby','--ibr','--ibs','--ikx','--ikr','--isx','--isy'].forEach(v=>pkImOverlay.style.removeProperty(v));
- const b=pkImOverlay.querySelector('.pk-im-ball');
- if(b){b.style.transition='none';void b.offsetWidth;b.style.transition='';}
- const callout=document.getElementById('pkImCallout');callout.className='pk-im-callout';callout.textContent='';
- document.getElementById('pkImAim').style.display='none';
- pkImOverlay.classList.toggle('pk-im-dive',isDive);
- const hint=document.getElementById('pkImHint');
- if(hint)hint.textContent=isDive?'TAP WHERE THE KEEPER SHOULD DIVE':'TAP ANYWHERE TO SHOOT THERE';
- document.getElementById('pkImTeam').textContent=(team===0?teams[home].name:teams[away].name)+(isDive?' · TAP TO DIVE':' · TAP TO SHOOT');
+ pkPenaltyState={mode:'match',team,isDive,shooterNumber:taker&&taker.n||9,turn:team,shots:[0,0],scores:[0,0],aimX:.5,aimY:.5,preset:null,phase:'aim',winner:null,message:'',flight:null,replayFlight:null,replayActive:false,lastKick:null,goalRect:null};
+ pkImOverlay.hidden=true;
+ pkPenaltyOverlay.hidden=false;pkPenaltyUi();pkPenaltyEnterCinema();
 }
 /* Opponent penalty: the player is the keeper and picks where to dive. */
 function pkInMatchPenDive(clientX,clientY){
@@ -1018,6 +1010,7 @@ function pkInMatchPenShoot(clientX,clientY){
 }
 function pkInMatchPenFinish(result){
  const s=pkSetPiece;pkSetPiece=null;
+ pkPenaltyState=null;pkPenaltyOverlay.hidden=true;pkPenaltyLeaveCinema();
  pkImOverlay.hidden=true;
  pkImOverlay.classList.remove('pk-im-shot','pk-im-saved','pk-im-dive');
  if(!s)return;
@@ -4590,7 +4583,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='108';
+  const BUILD='109';
   let chip=null;
   function el(){
     if(chip)return chip;
