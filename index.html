@@ -4583,7 +4583,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='112';
+  const BUILD='113';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4655,7 +4655,7 @@ body[data-player-mode="2"].pk-match #pkController2 .action-btn[hidden]{display:n
  const DB='pkCareerAccounts.v1', SESSION='pkCareerSession.v1', REMEMBER='pkCareerRemember.v1';
  let mode='login';
  const readUsers=()=>{try{return JSON.parse(localStorage.getItem(DB)||'{}')}catch(_){return {}}};
- const setMode=next=>{mode=next;const create=mode==='create';$('pcaLoginTab').classList.toggle('active',!create);$('pcaCreateTab').classList.toggle('active',create);$('pcaSubmit').innerHTML=(create?'CREATE ACCOUNT':'LOG IN')+' <span>→</span>';$('pcaPassword').autocomplete=create?'new-password':'current-password';$('pcaError').textContent='';};
+ const setMode=(next,clearError=true)=>{mode=next;const create=mode==='create';$('pcaLoginTab').classList.toggle('active',!create);$('pcaCreateTab').classList.toggle('active',create);$('pcaSubmit').innerHTML=(create?'CREATE ACCOUNT':'LOG IN')+' <span>→</span>';$('pcaPassword').autocomplete=create?'new-password':'current-password';if(clearError)$('pcaError').textContent='';};
  const showHome=()=>{gate.hidden=true;document.querySelectorAll('.pk-screen').forEach(el=>{if(el.id==='pkHome'){el.hidden=false;el.style.display='flex';}else if(el.id!=='pkHome')el.hidden=true;});};
  $('pcaLoginTab').addEventListener('click',()=>setMode('login'));
  $('pcaCreateTab').addEventListener('click',()=>setMode('create'));
@@ -4676,11 +4676,12 @@ body[data-player-mode="2"].pk-match #pkController2 .action-btn[hidden]{display:n
        localStorage.setItem(DB,JSON.stringify(users));
      }else{
        const account=users[username];
-       if(!account||await hash(password,account.salt)!==account.hash)throw Error('Incorrect username or password.');
+       if(!account)throw Error('No account with that username is saved in this browser. If you created it in the installed app or on another device, open that one. Otherwise tap CREATE ACCOUNT.');
+       if(await hash(password,account.salt)!==account.hash)throw Error('That password does not match this account on this device. Check capitals and symbols, then try again.');
      }
      sessionStorage.setItem(SESSION,username);localStorage.setItem(REMEMBER,username);showHome();
    }catch(err){$('pcaError').textContent=err.message||'Could not complete sign in. Please try again.';}
-   finally{submit.disabled=false;setMode(mode);}
+   finally{submit.disabled=false;setMode(mode,false);}
  });
  // Reopen a remembered login, but only when the player did not log out. Logging out clears the key.
  let remembered='';try{remembered=localStorage.getItem(REMEMBER)||''}catch(_){}
