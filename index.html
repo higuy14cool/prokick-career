@@ -4583,7 +4583,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='110';
+  const BUILD='111';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4733,6 +4733,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  'Defenders':['Center Back','Left Center Back','Right Center Back','Left Back','Right Back','Sweeper','Left Wing Back','Right Wing Back'],
  'Midfielders':['Central Defensive Midfielder','Left Defensive Midfielder','Right Defensive Midfielder','Central Midfielder','Left Central Midfielder','Right Central Midfielder','Central Attacking Midfielder','Left Attacking Midfielder','Right Attacking Midfielder','Left Midfielder','Right Midfielder'],
  'Forwards / Attackers':['Striker','Center Forward','Second Striker','Left Winger','Right Winger','Left Forward','Right Forward','Wide Forward','False Nine']};
+ window.pkCareerPositions=positions;
  const pos=$('pkcPosition');Object.entries(positions).forEach(([group,items])=>{const og=document.createElement('optgroup');og.label=group;items.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;og.appendChild(o)});pos.appendChild(og)});
  const teams=[['chicken','FC Chicken Wings'],['dragon','Dragonwolves FC'],['bears','Bears FC'],['arg','Argens'],['apu','Apex United'],['irc','Ironclad FC'],['vgs','Vanguard Strikers'],['cra','Crimson Athletic'],['vlr','Velocity Rovers'],['tns','Titan Sporting'],['rso','Real Sovereign'],['phx','Phantom XI'],['cookers','Cookers FC']];
  const teamSelect=$('pkcTeam');teams.forEach(([v,n])=>{let o=document.createElement('option');o.value=v;o.textContent=n;teamSelect.appendChild(o)});
@@ -5295,10 +5296,10 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
 #pkcAccountLock[hidden]{display:none}
 #pkcAccountForm{display:grid;gap:8px}
 #pkcAccountForm label{margin-top:6px;color:#c9f7d5;font-size:10px;font-weight:950;letter-spacing:1.2px}
-#pkcAccountForm input{border:1px solid #286b40;border-radius:10px;background:#04180b;color:#f0fff4;padding:12px 13px;font:inherit;font-size:14px}
-#pkcAccountForm input:disabled{opacity:.45;cursor:not-allowed}
-#pkcAccountGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#pkcAccountGrid>div{display:grid;gap:8px}
+#pkcAccountForm input,#pkcAccountForm select{border:1px solid #286b40;border-radius:10px;background:#04180b;color:#f0fff4;padding:12px 13px;font:inherit;font-size:14px}
+#pkcAccountForm input:disabled,#pkcAccountForm select:disabled{opacity:.45;cursor:not-allowed}
+#pkcAccountGrid,#pkcAccountForm .pkc-acc-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pkcAccountGrid>div,#pkcAccountForm .pkc-acc-row>div{display:grid;gap:8px}
 #pkcAccountMsg{min-height:18px;margin:8px 0 0;font-size:12px;font-weight:800;line-height:1.45;color:#fca5a5;text-align:center}
 #pkcAccountMsg.ok{color:#86efac}
 #pkcAccountActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
@@ -5306,16 +5307,17 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
 #pkcAccountSave{background:linear-gradient(110deg,#86efac,#22c55e,#15803d);color:#03210e}
 #pkcAccountSave:disabled{filter:grayscale(.8);opacity:.55;cursor:not-allowed}
 #pkcAccountCancel{background:#102719;color:#dcfce7;border-color:#4b7658}
-@media(max-width:420px){#pkcAccountGrid,#pkcAccountActions{grid-template-columns:1fr} }
+@media(max-width:420px){#pkcAccountGrid,#pkcAccountForm .pkc-acc-row,#pkcAccountActions{grid-template-columns:1fr} }
 </style>
 <div id="pkcAccountLayer" role="dialog" aria-modal="true" aria-labelledby="pkcAccountTitle">
  <div id="pkcAccountCard">
   <h2 id="pkcAccountTitle">ACCOUNT SETTINGS</h2>
-  <p id="pkcAccountIntro">Change your player name, username or password.</p>
+  <p id="pkcAccountIntro">Change your player name, number, position, username or password.</p>
   <p id="pkcAccountLock" hidden>A tournament or season is in progress. Finish it before you change your account details.</p>
   <form id="pkcAccountForm" novalidate>
    <label for="pkcAccName">PLAYER NAME</label>
    <input id="pkcAccName" maxlength="24" autocomplete="name" required/>
+   <div class="pkc-acc-row"><div><label for="pkcAccNumber">SHIRT NUMBER</label><input id="pkcAccNumber" type="number" min="1" max="99" autocomplete="off" required/></div><div><label for="pkcAccPosition">POSITION</label><select id="pkcAccPosition" required></select></div></div>
    <label for="pkcAccUser">USERNAME</label>
    <input id="pkcAccUser" maxlength="24" autocomplete="username" required/>
    <label for="pkcAccCurrent">CURRENT PASSWORD</label>
@@ -5350,9 +5352,9 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  ];
  function askDelete(i){const q=prompts[i];window.pkGameConfirm(q[0],q[1],q[2],q[3],()=>{if(i<3){askDelete(i+1);return;}const u=username();if(!u)return;try{const users=JSON.parse(localStorage.getItem(DB)||'{}');delete users[u];localStorage.setItem(DB,JSON.stringify(users));[PROFILE,PROGRESS,WALLET].forEach(k=>localStorage.removeItem(k+'_'+u));localStorage.removeItem('pkCareerRemember.v1');}catch(err){}sessionStorage.removeItem(SESSION);close();const auth=$('pkCareerAuth'),profile=$('pkCareerProfile'),schedule=$('pkCareerSchedule');if(schedule)schedule.hidden=true;if(profile)profile.hidden=true;if(auth)auth.hidden=false;const err=$('pcaError');if(err)err.textContent='Your account was deleted. You can create a new account at any time.';const form=$('pcaForm');if(form){const create=$('pcaCreateTab');if(create)create.click();}document.querySelectorAll('.pk-screen').forEach(el=>{el.hidden=el.id!=='pkHome';});},()=>{},'FINAL CONFIRMATION '+(i+1)+' OF 4');}
  const del=$('pkcDeleteAccount');if(del)del.addEventListener('click',()=>askDelete(0));
- // Player name, username and password changes. Account edits pause while a tournament or season is live.
- const accLayer=$('pkcAccountLayer'),accForm=$('pkcAccountForm'),accName=$('pkcAccName'),accUser=$('pkcAccUser'),accCurrent=$('pkcAccCurrent'),accNew=$('pkcAccNew'),accConfirm=$('pkcAccConfirm'),accMsg=$('pkcAccountMsg'),accSave=$('pkcAccountSave'),accLock=$('pkcAccountLock');
- const accFields=[accName,accUser,accCurrent,accNew,accConfirm];
+ // Player details and login changes. Account edits pause while a tournament or season is live.
+ const accLayer=$('pkcAccountLayer'),accForm=$('pkcAccountForm'),accName=$('pkcAccName'),accNumber=$('pkcAccNumber'),accPosition=$('pkcAccPosition'),accUser=$('pkcAccUser'),accCurrent=$('pkcAccCurrent'),accNew=$('pkcAccNew'),accConfirm=$('pkcAccConfirm'),accMsg=$('pkcAccountMsg'),accSave=$('pkcAccountSave'),accLock=$('pkcAccountLock');
+ const accFields=[accName,accNumber,accPosition,accUser,accCurrent,accNew,accConfirm];
  const accountInProgress=()=>{
   if(window.pkApexInProgress||window.pkBazelInProgress||window.pkTwosInProgress)return true;
   const u=username();if(!u)return false;
@@ -5366,11 +5368,17 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
   return btoa(String.fromCharCode(...new Uint8Array(bits)));
  };
  const accSalt=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+ function fillPositions(){
+  if(accPosition.options.length)return;
+  const blank=document.createElement('option');blank.value='';blank.textContent='Choose position';blank.disabled=true;accPosition.appendChild(blank);
+  Object.entries(window.pkCareerPositions||{}).forEach(([group,items])=>{const og=document.createElement('optgroup');og.label=group;items.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;og.appendChild(o)});accPosition.appendChild(og)});
+ }
  function closeAccount(){accLayer.classList.remove('show');accCurrent.value=accNew.value=accConfirm.value='';accMsg.textContent='';accMsg.classList.remove('ok');}
  function openAccount(){
   const u=username();if(!u)return;
   let p=null;try{p=JSON.parse(localStorage.getItem(PROFILE+'_'+u)||'null')}catch(err){}
-  accName.value=(p&&p.name)||'';accUser.value=u;accCurrent.value=accNew.value=accConfirm.value='';accMsg.textContent='';accMsg.classList.remove('ok');
+  fillPositions();
+  accName.value=(p&&p.name)||'';accNumber.value=(p&&p.number)||'';accPosition.value=(p&&p.position)||'';accUser.value=u;accCurrent.value=accNew.value=accConfirm.value='';accMsg.textContent='';accMsg.classList.remove('ok');
   const locked=accountInProgress();accFields.forEach(el=>{el.disabled=locked});accSave.disabled=locked;accLock.hidden=!locked;
   accLayer.classList.add('show');setTimeout(()=>{if(!locked)accName.focus();},30);
  }
@@ -5381,9 +5389,11 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  accForm.addEventListener('submit',async e=>{
   e.preventDefault();if(accountInProgress()){accError('Finish your tournament or season before changing your account.');return;}
   const oldUser=username();if(!oldUser)return;
-  const name=accName.value.trim(),newUser=accUser.value.trim().toLowerCase(),currentPw=accCurrent.value,newPw=accNew.value,confirmPw=accConfirm.value;
+  const name=accName.value.trim(),number=Number(accNumber.value),position=accPosition.value,newUser=accUser.value.trim().toLowerCase(),currentPw=accCurrent.value,newPw=accNew.value,confirmPw=accConfirm.value;
   if(!name){accError('Enter your player name.');return;}
   if(name.length>24){accError('Player names can be up to 24 characters.');return;}
+  if(!Number.isInteger(number)||number<1||number>99){accError('Choose a shirt number from 1 to 99.');return;}
+  if(!position){accError('Choose your position.');return;}
   if(!/^[a-z0-9_.-]{3,24}$/.test(newUser)){accError('Use 3–24 letters, numbers, dots, dashes, or underscores for the username.');return;}
   if(newPw&&newPw.length<6){accError('Your new password needs at least 6 characters.');return;}
   if(newPw!==confirmPw){accError('The new passwords do not match.');return;}
@@ -5406,7 +5416,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     [PROFILE,PROGRESS,WALLET].forEach(k=>{const v=localStorage.getItem(k+'_'+oldUser);if(v!==null){localStorage.setItem(k+'_'+newUser,v);localStorage.removeItem(k+'_'+oldUser);}});
    }
    let profile;try{profile=JSON.parse(localStorage.getItem(PROFILE+'_'+newUser)||'null')||{}}catch(err){profile={}}
-   profile.name=name;localStorage.setItem(PROFILE+'_'+newUser,JSON.stringify(profile));
+   profile.name=name;profile.number=number;profile.position=position;localStorage.setItem(PROFILE+'_'+newUser,JSON.stringify(profile));
    sessionStorage.setItem(SESSION,newUser);
    if(localStorage.getItem('pkCareerRemember.v1')===oldUser)localStorage.setItem('pkCareerRemember.v1',newUser);
    accUser.value=newUser;accCurrent.value=accNew.value=accConfirm.value='';
