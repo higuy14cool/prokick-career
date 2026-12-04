@@ -4400,7 +4400,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='100';
+  const BUILD='101';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4592,12 +4592,24 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  function progress(){try{return JSON.parse(localStorage.getItem(PROGRESS+'_'+current())||'null')}catch(_){return null}}
  function saveProgress(v){localStorage.setItem(PROGRESS+'_'+current(),JSON.stringify(v))}
  function ensureProgress(){let pr=progress();if(!pr){pr={cycle:1,index:0,items:buildCycle(),played:[]};saveProgress(pr)}return pr}
+ function careerTournamentInProgress(item){
+   if(!item)return false;
+   if(item.cup==='Apex Cup')return !!window.pkApexInProgress;
+   if(item.cup==='Bazel Tournament'||item.kind==='season')return !!window.pkBazelInProgress;
+   return false;
+ }
  function renderSchedule(){const p=getProfile(),pr=ensureProgress(),item=pr.items[pr.index];if(window.pkCareerRefreshPanels)window.pkCareerRefreshPanels();$('pkcWelcome').textContent=`${p.name} · #${p.number} · ${p.position} · ${teams.find(t=>t[0]===p.team)?.[1]||p.team}`;
  $('pkcNext').innerHTML=item?`<div><div class="pkc-tag">UP NEXT · CYCLE ${pr.cycle}</div><b>${item.label}</b><div style="color:#b7d9f6;margin-top:6px">${item.kind==='friendly'?'Friendly fixture · vs '+(item.opponent?.[1]||'TBA'):(item.kind==='season'?'Full league season':'Full tournament')}</div><small style="display:block;color:#9fc4e4;margin-top:6px">Your team: ${teams.find(t=>t[0]===p.team)?.[1]||p.team} · ${item.type}</small></div><div style="font-size:32px">${item.kind==='tournament'||item.kind==='season'?'🏆':item.type==='Futsal'?'⚡':'⚽'}</div>`:`<b>Schedule complete</b>`;
- $('pkcPlayNext').textContent=!item?'RESTART SCHEDULE':(wallet().retired?'COACH NEXT MATCH →':'PLAY NEXT MATCH →');$('pkcPlayNext').hidden=false;
- $('pkcScheduleList').innerHTML=pr.items.map((x,i)=>`<div class="pkc-item ${i===pr.index?'current':''} ${i<pr.index?'done':''}"><span class="pkc-num">${i<pr.index?'✓':i+1}</span><div><b>${x.label}</b><small>${x.kind==='friendly'?'vs '+(x.opponent?.[1]||'TBA'):x.kind==='season'?'League season':'Tournament entry'} · ${x.type}</small></div><span class="right">${i<pr.index?'PLAYED':i===pr.index?'NEXT':x.kind.toUpperCase()}</span></div>`).join('');
+ const inProgress=careerTournamentInProgress(item);
+ $('pkcPlayNext').textContent=!item?'RESTART SCHEDULE':inProgress?(item.kind==='season'?'RESUME SEASON →':'RESUME TOURNAMENT →'):(wallet().retired?'COACH NEXT MATCH →':'PLAY NEXT MATCH →');$('pkcPlayNext').hidden=false;
+ $('pkcScheduleList').innerHTML=pr.items.map((x,i)=>{const live=i===pr.index&&careerTournamentInProgress(x);return `<div class="pkc-item ${i===pr.index?'current':''} ${i<pr.index?'done':''}"><span class="pkc-num">${i<pr.index?'✓':i+1}</span><div><b>${x.label}</b><small>${x.kind==='friendly'?'vs '+(x.opponent?.[1]||'TBA'):x.kind==='season'?'League season':'Tournament entry'} · ${x.type}</small></div><span class="right">${i<pr.index?'PLAYED':live?'IN PROGRESS':i===pr.index?'NEXT':x.kind.toUpperCase()}</span></div>`;}).join('');
  }
  function openSchedule(){if(!current())return;window.pkCareerStadium='';if(window.pkApplyStadiumTheme)window.pkApplyStadiumTheme('');window.pkCoachMode={active:false};window.pkCareerJersey=null;window.pkCareerCleats=false;window.pkCareerMyNumber=0;window.pkMyPlayerIndex=-1;pkPaintMyGoals();const cb=$('pkCoachBar');if(cb)cb.hidden=true;document.body.classList.remove('pk-coach-mode');$('pkCareerSchedule').hidden=false;$('pkCareerProfile').hidden=true;renderSchedule();}
+ function primeCareerPlayer(p){
+   const cw=wallet();window.pkCareerStadium=cw.stadium||'';window.pkCareerJersey=(kitOf(cw)||{}).color||null;window.pkCareerMyNumber=Number(p&&p.number)||0;window.pkCareerMyGoals=0;window.pkCareerCleats=(cw.outfits||[]).some(o=>o==='Pro Soccer Cleats'||o==='Pro Boots');
+   if(cw.retired){window.pkCareerCleats=false;window.pkCoachMode={active:true};document.body.classList.add('pk-coach-mode');coachBar.hidden=false;setCoachTactic('control');}
+   else{window.pkCoachMode={active:false};document.body.classList.remove('pk-coach-mode');coachBar.hidden=true;}
+ }
  function setProfile(p){localStorage.setItem(PROFILE+'_'+current(),JSON.stringify(p));localStorage.removeItem(PROGRESS+'_'+current());gotoHome()}
  // Signed-in players land on the home screen with the big play button.
  const gotoHome=()=>{$('pkCareerProfile').hidden=true;$('pkCareerSchedule').hidden=true;document.querySelectorAll('.pk-screen').forEach(x=>{x.hidden=x.id!=='pkHome'});const h=$('pkHome');if(h)h.style.display='flex';document.body.classList.remove('pk-setup','pk-match','pk-coach-mode');};
@@ -4615,8 +4627,13 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  $('pkcProfileForm').addEventListener('submit',e=>{e.preventDefault();const n=$('pkcName').value.trim(),num=Number($('pkcNumber').value);if(!n||!Number.isInteger(num)||num<1||num>99){$('pkcProfileError').textContent='Enter a player name and a shirt number from 1 to 99.';return;}setProfile({team:teamSelect.value,name:n,number:num,position:pos.value});});
  $('pkcPlayNext').addEventListener('click',()=>{
    let pr=ensureProgress();if(pr.index>=pr.items.length){lastOpponent=pr.played.at(-1)?.opponent||'';pr={cycle:pr.cycle+1,index:0,items:buildCycle(lastOpponent),played:[],lastOpponent};saveProgress(pr);renderSchedule();return;}
-   const item=pr.items[pr.index],p=getProfile();window.pkCareerCurrentItem=item;window.pkCareerActive=true;window.pkDifficulty='hard';
-   const cw=wallet();window.pkCareerStadium=cw.stadium||'';window.pkCareerJersey=(kitOf(cw)||{}).color||null;window.pkCareerMyNumber=Number(p&&p.number)||0;window.pkCareerMyGoals=0;window.pkCareerCleats=(cw.outfits||[]).some(o=>o==='Pro Soccer Cleats'||o==='Pro Boots');if(cw.retired){window.pkCareerCleats=false;window.pkCoachMode={active:true};document.body.classList.add('pk-coach-mode');coachBar.hidden=false;setCoachTactic('control');}else{window.pkCoachMode={active:false};document.body.classList.remove('pk-coach-mode');coachBar.hidden=true;}
+   const item=pr.items[pr.index],p=getProfile();
+   if(careerTournamentInProgress(item)){
+     window.pkCareerCurrentItem=item;window.pkCareerActive=true;window.pkDifficulty='hard';primeCareerPlayer(p);$('pkCareerSchedule').hidden=true;
+     if(item.cup==='Apex Cup'){if(window.pkResumeApex)window.pkResumeApex();return;}
+     if(window.pkResumeBazel)window.pkResumeBazel();return;
+   }
+   window.pkCareerCurrentItem=item;window.pkCareerActive=true;window.pkDifficulty='hard';primeCareerPlayer(p);
    if(item.kind==='tournament'||item.kind==='season'){
      const price=item.kind==='season'?3000:5000,profileWallet=wallet();
      const key='cycle'+pr.cycle+':'+item.id;
@@ -5014,11 +5031,17 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
 
   window.pkCareerTournamentComplete=(name,place,finished)=>{
     if(!window.pkCareerActive)return;
-    const pr=ensureProgress(),item=pr.items[pr.index],w=wallet(),pnum=Number(place)||0;
-    if(finished&&pnum>=1&&pnum<=3&&!w.trophies.some(t=>t.id===item.id)){
+    const pr=ensureProgress(),item=pr.items[pr.index];
+    // Leaving a tournament or season early must not finish it. Keep the entry as NEXT so it can be resumed.
+    if(!finished){
+      setTimeout(()=>{document.body.classList.remove('pk-career-match','pk-fullscreen-p1','pk-coach-mode');openSchedule();},120);
+      return;
+    }
+    const w=wallet(),pnum=Number(place)||0;
+    if(pnum>=1&&pnum<=3&&item&&!w.trophies.some(t=>t.id===item.id)){
       w.trophies.push({id:item.id,label:item.label||name,name,place:pnum,cycle:pr.cycle});
     }
-    if(finished){w.money=Math.min(999999,w.money+(pnum===1?3000:pnum===2?1800:pnum===3?1000:300));}
+    w.money=Math.min(999999,w.money+(pnum===1?3000:pnum===2?1800:pnum===3?1000:300));
     saveWallet(w);
     if(item){pr.played.push({opponent:'',id:item.id,placement:pnum});pr.index++;saveProgress(pr);}
     pkRefGamePlayed();
