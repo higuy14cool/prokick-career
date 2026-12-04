@@ -287,11 +287,50 @@ function createStadiumCrowd(hx,hz){
   for(let row=0;row<(side>0?8:15);row++){const z=side*(hz+2.0+row*1.12);const bench=new THREE.Mesh(longBenchGeo,benchMat);bench.position.set(0,.64+row*.48,z);bench.receiveShadow=true;scene.add(bench);const riser=new THREE.Mesh(new THREE.BoxGeometry(2*hx+6,.46,.6),riserMat);riser.position.set(0,.4+row*.48,z+side*.52);riser.receiveShadow=true;scene.add(riser);}
   for(let row=0;row<12;row++){const x=side*(hx+2.2+row*1.05);const bench=new THREE.Mesh(shortBenchGeo,benchMat);bench.position.set(x,.64+row*.48,0);bench.receiveShadow=true;scene.add(bench);const riser=new THREE.Mesh(new THREE.BoxGeometry(.6,.46,2*hz+4),riserMat);riser.position.set(x+side*.52,.4+row*.48,0);riser.receiveShadow=true;scene.add(riser);}
  }
+ let lower=0,upper=0;
+ const addFan=(x,y,z,color,phase,isUpper)=>{crowdFans.push({x,y,z,color,phase,upper:!!isUpper});if(isUpper)upper++;else lower++;};
+ // Tightly packed lower bowl: shoulders touch, with no visible seat gaps.
+ const longCount=220,endCount=140;
  for(const side of [-1,1]){
-  for(let row=0;row<(side>0?8:15);row++)for(let i=0;i<61;i++){const x=-hx+3+(2*(hx-3))*i/60;crowdFans.push({x,y:.72+row*.48,z:side*(hz+2.0+row*1.12),color:shirtColors[(i*7+row*3+(side>0?2:0))%shirtColors.length],phase:(i*1.71+row*2.3)%6.28});}
-  for(let row=0;row<11;row++)for(let i=0;i<43;i++){const z=-hz+2+(2*(hz-2))*i/42;crowdFans.push({x:side*(hx+2.2+row*1.05),y:.72+row*.48,z,color:shirtColors[(i*5+row*4+(side>0?1:0))%shirtColors.length],phase:(i*1.31+row*2.07)%6.28});}
+  const rows=side>0?8:15;
+  for(let row=0;row<rows;row++){
+   const z=side*(hz+2.0+row*1.12),x0=-hx+2.4,x1=hx-2.4;
+   for(let i=0;i<longCount;i++){const x=x0+(x1-x0)*i/(longCount-1);addFan(x,.72+row*.48,z,shirtColors[(i*7+row*3+(side>0?2:0))%shirtColors.length],(i*1.71+row*2.3)%6.28,false);}
+  }
+  for(let row=0;row<11;row++){
+   const x=side*(hx+2.2+row*1.05),z0=-hz+2,z1=hz-2;
+   for(let i=0;i<endCount;i++){const z=z0+(z1-z0)*i/(endCount-1);addFan(x,.72+row*.48,z,shirtColors[(i*5+row*4+(side>0?1:0))%shirtColors.length],(i*1.31+row*2.07)%6.28,false);}
+  }
  }
- crowdFans.forEach((fan,i)=>{fan.wide=i%9===0;fan.sc=fan.wide?1.3:.86+((i*3)%4)*.035;});
+ // Upper balcony benches over the lower audience. The near side stays clear for the
+ // broadcast view and the team benches.
+ const upperLongCount=210,upperEndCount=130,upperFarFrontZ=-(hz+2.0+15*1.12);
+ addBox3D(2*hx+10,.4,6.4,0,7.6,upperFarFrontZ-1.35,riserMat);
+ for(let row=0;row<4;row++){
+  const z=upperFarFrontZ-row*.95,y=8.02+row*.44;
+  const bench=new THREE.Mesh(longBenchGeo,benchMat);bench.position.set(0,y-.08,z);bench.receiveShadow=true;scene.add(bench);
+  const riser=new THREE.Mesh(new THREE.BoxGeometry(2*hx+6,.46,.6),riserMat);riser.position.set(0,y-.32,z-.52);riser.receiveShadow=true;scene.add(riser);
+  for(let i=0;i<upperLongCount;i++){const x=-hx+2.6+(2*hx-5.2)*i/(upperLongCount-1);addFan(x,y,z,shirtColors[(i*9+row*5+3)%shirtColors.length],(i*1.53+row*2.9+1.2)%6.28,true);}
+ }
+ for(const side of [-1,1]){
+  const upperEndFrontX=side*(hx+2.2+12*1.05);
+  addBox3D(6.4,.4,2*hz+10,side*(Math.abs(upperEndFrontX)+1.35),6.7,0,riserMat);
+  for(let row=0;row<3;row++){
+   const x=upperEndFrontX+side*row*.95,y=7.12+row*.44;
+   const bench=new THREE.Mesh(shortBenchGeo,benchMat);bench.position.set(x,y-.08,0);bench.receiveShadow=true;scene.add(bench);
+   const riser=new THREE.Mesh(new THREE.BoxGeometry(.6,.46,2*hz+4),riserMat);riser.position.set(x+side*.52,y-.32,0);riser.receiveShadow=true;scene.add(riser);
+   for(let i=0;i<upperEndCount;i++){const z=-hz+2.4+(2*hz-4.8)*i/(upperEndCount-1);addFan(x,y,z,shirtColors[(i*6+row*7+5)%shirtColors.length],(i*1.37+row*2.6+2.1)%6.28,true);}
+  }
+ }
+ // White fascia lights in front of the top balcony, lit for the Champions Ground night.
+ const crownMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false});
+ const crownGlowMat=new THREE.SpriteMaterial({map:pkGlowTexture(),color:0xffffff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+ pkStadiumRefs.crownLights=[crownMat,crownGlowMat];
+ const addCrownLight=(x,y,z)=>{const bulb=new THREE.Mesh(new THREE.BoxGeometry(.62,.22,.18),crownMat);bulb.position.set(x,y,z);scene.add(bulb);const glow=new THREE.Sprite(crownGlowMat);glow.position.set(x,y,z+.12);glow.scale.set(2.7,1.9,1);scene.add(glow);};
+ for(let x=-hx+4;x<=hx-4;x+=6.2)addCrownLight(x,9.55,upperFarFrontZ+1.0);
+ for(const side of [-1,1]){const lx=side*(hx+2.2+11.2*1.05);for(let z=-hz+5;z<=hz-5;z+=6.2)addCrownLight(lx,8.25,z);}
+ pkStadiumRefs.crowdLower=lower;pkStadiumRefs.crowdUpper=upper;
+ crowdFans.forEach((fan,i)=>{fan.wide=i%11===0;fan.sc=fan.wide?1.58:1.36+((i*3)%5)*.026;});
  if(pkStadiumRefs)pkStadiumRefs.crowdBase=crowdFans.map(f=>f.color);
  const bodyGeo=new THREE.BoxGeometry(.30,.50,.18),headGeo=new THREE.SphereGeometry(.132,7,6),armGeo=new THREE.BoxGeometry(.066,.32,.066);
  const bodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96}),headMat=new THREE.MeshStandardMaterial({color:0xd3a17a,roughness:1}),armMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96});
@@ -405,7 +444,7 @@ const PK_STADIUM_THEMES={
      crowd:['#facc15','#f8fafc','#eab308','#fff7cc','#111827','#d4b45a','#fde68a','#e9e5d5','#a16207','#fef3c7'],lamp:1.4,glow:.35},
  'champions-night':{night:true,sky:'#07121f',fog:'#0a1626',fogNear:110,fogFar:360,hemi:.6,sun:.35,sunColor:'#9fc4ff',fill:.4,
      seats:['#24304a','#2b3a57','#1c2740','#334367'],bench:'#101a2b',riser:'#26334a',concrete:'#4a586c',concreteDark:'#232d3d',roof:'#121a27',
-     crowd:['#f8fafc','#dbeafe','#facc15','#93c5fd','#e2e8f0','#bfdbfe','#fde68a','#cbd5e1','#60a5fa','#f1f5f9'],lamp:2.9,glow:.95}
+     crowd:['#f8fafc','#dbeafe','#facc15','#93c5fd','#e2e8f0','#bfdbfe','#fde68a','#cbd5e1','#60a5fa','#f1f5f9'],lamp:2.9,glow:.95,crown:1}
 };
 function pkStadiumThemeKey(name){
  if(!name)return '';
@@ -430,10 +469,11 @@ function pkApplyStadiumTheme(name){
  }
  r.lamps.forEach(m=>{m.emissiveIntensity=T.lamp;});
  r.glows.forEach(g=>{g.material.opacity=T.glow;});
+ if(r.crownLights)r.crownLights.forEach(m=>{m.visible=!!T.crown;m.opacity=T.crown?(m.isSpriteMaterial?.72:1):0;});
 }
 window.pkApplyStadiumTheme=pkApplyStadiumTheme;
 // Read-only state, used to check that a ground really repainted the scene.
-window.pkStadiumInfo=()=>pkStadiumRefs?{theme:pkStadiumThemeName,sky:scene.background&&scene.background.isColor?'#'+scene.background.getHexString():'sky',fog:'#'+scene.fog.color.getHexString(),sun:pkStadiumRefs.sun.intensity,sunColor:'#'+pkStadiumRefs.sun.color.getHexString(),seats:pkStadiumRefs.standMats.filter(m=>m.userData.pkRole==='seats').map(m=>'#'+m.color.getHexString()),lamp:pkStadiumRefs.lamps.map(l=>l.emissiveIntensity),glow:pkStadiumRefs.glows.length?pkStadiumRefs.glows[0].material.opacity:null}:null;
+window.pkStadiumInfo=()=>pkStadiumRefs?{theme:pkStadiumThemeName,sky:scene.background&&scene.background.isColor?'#'+scene.background.getHexString():'sky',fog:'#'+scene.fog.color.getHexString(),sun:pkStadiumRefs.sun.intensity,sunColor:'#'+pkStadiumRefs.sun.color.getHexString(),seats:pkStadiumRefs.standMats.filter(m=>m.userData.pkRole==='seats').map(m=>'#'+m.color.getHexString()),lamp:pkStadiumRefs.lamps.map(l=>l.emissiveIntensity),glow:pkStadiumRefs.glows.length?pkStadiumRefs.glows[0].material.opacity:null,crowd:crowdFans.length,crowdLower:pkStadiumRefs.crowdLower||0,crowdUpper:pkStadiumRefs.crowdUpper||0,crownLights:pkStadiumRefs.crownLights?pkStadiumRefs.crownLights.filter(m=>m.visible).length:0}:null;
 
 /* Match audio. Goal = a big stadium roar; in between = a looping crowd bed at low volume.
    Local files take priority, so the app works offline: audio/stadium-roar.mp3 and
@@ -4400,7 +4440,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='101';
+  const BUILD='102';
   let chip=null;
   function el(){
     if(chip)return chip;
