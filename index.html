@@ -4400,7 +4400,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='99';
+  const BUILD='100';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4469,7 +4469,7 @@ body[data-player-mode="2"].pk-match #pkController2 .action-btn[hidden]{display:n
  const form=document.getElementById('pcaForm');
  if(!gate||!form)return;
  const $=id=>document.getElementById(id);
- const DB='pkCareerAccounts.v1', SESSION='pkCareerSession.v1';
+ const DB='pkCareerAccounts.v1', SESSION='pkCareerSession.v1', REMEMBER='pkCareerRemember.v1';
  let mode='login';
  const readUsers=()=>{try{return JSON.parse(localStorage.getItem(DB)||'{}')}catch(_){return {}}};
  const setMode=next=>{mode=next;const create=mode==='create';$('pcaLoginTab').classList.toggle('active',!create);$('pcaCreateTab').classList.toggle('active',create);$('pcaSubmit').innerHTML=(create?'CREATE ACCOUNT':'LOG IN')+' <span>→</span>';$('pcaPassword').autocomplete=create?'new-password':'current-password';$('pcaError').textContent='';};
@@ -4495,13 +4495,18 @@ body[data-player-mode="2"].pk-match #pkController2 .action-btn[hidden]{display:n
        const account=users[username];
        if(!account||await hash(password,account.salt)!==account.hash)throw Error('Incorrect username or password.');
      }
-     sessionStorage.setItem(SESSION,username);showHome();
+     sessionStorage.setItem(SESSION,username);localStorage.setItem(REMEMBER,username);showHome();
    }catch(err){$('pcaError').textContent=err.message||'Could not complete sign in. Please try again.';}
    finally{submit.disabled=false;setMode(mode);}
  });
- // Always require a fresh login when the page is opened. The signed-in session lasts for this tab.
- gate.hidden=false;
- document.querySelectorAll('.pk-screen').forEach(el=>{el.hidden=el.id!=='pkHome';});
+ // Reopen a remembered login, but only when the player did not log out. Logging out clears the key.
+ let remembered='';try{remembered=localStorage.getItem(REMEMBER)||''}catch(_){}
+ if(remembered&&readUsers()[remembered]){sessionStorage.setItem(SESSION,remembered);showHome();}
+ else{
+   if(remembered){try{localStorage.removeItem(REMEMBER)}catch(_){}}
+   gate.hidden=false;
+   document.querySelectorAll('.pk-screen').forEach(el=>{el.hidden=el.id!=='pkHome';});
+ }
  // Guard the original Play/Continue control as a second line of defense.
  document.addEventListener('click',e=>{if(e.target.closest('#pkPlay')&&!sessionStorage.getItem(SESSION)){e.preventDefault();e.stopImmediatePropagation();gate.hidden=false;}},true);
 })();</script>
@@ -4603,7 +4608,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
    if(!/^[a-z0-9_.-]{3,24}$/.test(u)||pw.length<6){err.textContent='Enter a valid username and a password of at least 6 characters.';return;}
    if(!crypto.subtle){err.textContent='Secure account creation is unavailable in this browser.';return;}
    const users=read();if(users[u]){err.textContent='That username already exists.';return;}
-   const salt=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:180000,hash:'SHA-256'},key,256);users[u]={salt,hash:btoa(String.fromCharCode(...new Uint8Array(bits))),createdAt:Date.now()};localStorage.setItem(DB,JSON.stringify(users));sessionStorage.setItem(SESSION,u);$('pkCareerAuth').hidden=true;$('pkCareerProfile').hidden=false;$('pkcName').value=$('pcaUsername').value.trim();
+   const salt=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:180000,hash:'SHA-256'},key,256);users[u]={salt,hash:btoa(String.fromCharCode(...new Uint8Array(bits))),createdAt:Date.now()};localStorage.setItem(DB,JSON.stringify(users));sessionStorage.setItem(SESSION,u);localStorage.setItem('pkCareerRemember.v1',u);$('pkCareerAuth').hidden=true;$('pkCareerProfile').hidden=false;$('pkcName').value=$('pcaUsername').value.trim();
  },true);
  // A successful login must also complete the player profile if this is a new career.
  const authObserver=new MutationObserver(()=>{if(!$('pkCareerAuth').hidden)return;const u=current();if(!u)return;const p=getProfile();if(!p){show('profile');$('pkcName').value=u;}else gotoHome();});authObserver.observe($('pkCareerAuth'),{attributes:true,attributeFilter:['hidden']});
@@ -4634,7 +4639,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
    const a=$('teamA'),b=$('teamB');if(a)a.value=p.team;if(b)b.value=item.opponent[0];
    setTimeout(()=>{const apply=$('applyBtn');if(apply)apply.click();window.pkDifficulty='hard';const startBtn=$('startBtn');if(startBtn)startBtn.click();document.body.classList.add('pk-match');setTimeout(()=>{document.body.classList.remove('pk-setup');document.querySelectorAll('.pk-screen').forEach(x=>x.hidden=true);},400);},120);
  });
- $('pkcLogout').addEventListener('click',()=>{sessionStorage.removeItem(SESSION);$('pkCareerSchedule').hidden=true;$('pkCareerAuth').hidden=false;});
+ $('pkcLogout').addEventListener('click',()=>{sessionStorage.removeItem(SESSION);localStorage.removeItem('pkCareerRemember.v1');$('pkCareerSchedule').hidden=true;$('pkCareerAuth').hidden=false;});
  // Replace the original Play button navigation with the career calendar.
  $('pkPlay').addEventListener('click',e=>{if(!current())return;e.preventDefault();e.stopImmediatePropagation();if(!getProfile())show('profile');else openSchedule();},true);
  window.pkCareerAdvanceForfeit=()=>{const item=window.pkCareerCurrentItem;if(item&&(item.kind==='tournament'||item.kind==='season'))return;window.pkCareerSettleFriendly(true);};
@@ -5095,7 +5100,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
   ['THIS CANNOT BE UNDONE','Deleting your account removes your player profile, schedule progress, money, outfits, stadiums and trophies from this browser. Are you absolutely sure?','CONTINUE TO FINAL STEP','KEEP ACCOUNT'],
   ['ARE YOU SURE YOU WANT TO DELETE YOUR ACCOUT?','This is the final confirmation. Your ProKick Career account and its locally saved career data will be permanently deleted.','DELETE MY ACCOUNT','DO NOT DELETE']
  ];
- function askDelete(i){const q=prompts[i];window.pkGameConfirm(q[0],q[1],q[2],q[3],()=>{if(i<3){askDelete(i+1);return;}const u=username();if(!u)return;try{const users=JSON.parse(localStorage.getItem(DB)||'{}');delete users[u];localStorage.setItem(DB,JSON.stringify(users));[PROFILE,PROGRESS,WALLET].forEach(k=>localStorage.removeItem(k+'_'+u));}catch(err){}sessionStorage.removeItem(SESSION);close();const auth=$('pkCareerAuth'),profile=$('pkCareerProfile'),schedule=$('pkCareerSchedule');if(schedule)schedule.hidden=true;if(profile)profile.hidden=true;if(auth)auth.hidden=false;const err=$('pcaError');if(err)err.textContent='Your account was deleted. You can create a new account at any time.';const form=$('pcaForm');if(form){const create=$('pcaCreateTab');if(create)create.click();}document.querySelectorAll('.pk-screen').forEach(el=>{el.hidden=el.id!=='pkHome';});},()=>{},'FINAL CONFIRMATION '+(i+1)+' OF 4');}
+ function askDelete(i){const q=prompts[i];window.pkGameConfirm(q[0],q[1],q[2],q[3],()=>{if(i<3){askDelete(i+1);return;}const u=username();if(!u)return;try{const users=JSON.parse(localStorage.getItem(DB)||'{}');delete users[u];localStorage.setItem(DB,JSON.stringify(users));[PROFILE,PROGRESS,WALLET].forEach(k=>localStorage.removeItem(k+'_'+u));localStorage.removeItem('pkCareerRemember.v1');}catch(err){}sessionStorage.removeItem(SESSION);close();const auth=$('pkCareerAuth'),profile=$('pkCareerProfile'),schedule=$('pkCareerSchedule');if(schedule)schedule.hidden=true;if(profile)profile.hidden=true;if(auth)auth.hidden=false;const err=$('pcaError');if(err)err.textContent='Your account was deleted. You can create a new account at any time.';const form=$('pcaForm');if(form){const create=$('pcaCreateTab');if(create)create.click();}document.querySelectorAll('.pk-screen').forEach(el=>{el.hidden=el.id!=='pkHome';});},()=>{},'FINAL CONFIRMATION '+(i+1)+' OF 4');}
  const del=$('pkcDeleteAccount');if(del)del.addEventListener('click',()=>askDelete(0));
 })();
 </script>
