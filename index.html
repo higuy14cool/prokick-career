@@ -4583,7 +4583,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='114';
+  const BUILD='115';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -4920,7 +4920,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
   const WALLET='pkCareerWallet.v1';
   const CLUB_KITS={chicken:{color:'#ff941f',trim:'#c85a0a'},dragon:{color:'#2878ff',trim:'#1645ad'},bears:{color:'#8b4a2b',trim:'#5c2f1a'},arg:{color:'#ffffff',trim:'#94a3b8'},apu:{color:'#ef4444',trim:'#a82626'},irc:{color:'#94a3b8',trim:'#5b6673'},vgs:{color:'#7dd3fc',trim:'#3aa7d8'},cra:{color:'#111111',trim:'#3a3a3a'},vlr:{color:'#8b5cf6',trim:'#5b2ba8'},tns:{color:'#a855f7',trim:'#6b21a8'},rso:{color:'#16a34a',trim:'#0f6b30'},phx:{color:'#800000',trim:'#4d0000'},cookers:{color:'#d62839',trim:'#8f1420'}};
   const clubKit=id=>CLUB_KITS[id]||{color:'#22c55e',trim:'#f0fdf4'};
-  const defaultWallet=club=>({money:0,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:clubKit(club).color,trim:clubKit(club).trim}],stadiums:[],stadium:'',trophies:[],retired:false,coachTeam:'',kitId:'club-home',refZero:0,refBan:0,champStreak:0});
+  const defaultWallet=club=>({money:500,purchases:[],outfits:['Starter Kit'],jerseys:[{id:'club-home',name:'Club Home Kit',color:clubKit(club).color,trim:clubKit(club).trim}],stadiums:[],stadium:'',trophies:[],retired:false,coachTeam:'',kitId:'club-home',refZero:0,refBan:0,champStreak:0});
   function wallet(){
     let w;try{w=JSON.parse(localStorage.getItem(WALLET+'_'+current())||'null')||{}}catch(_){w={}}
     const profile=getProfile()||{},kit=clubKit(profile.team);
