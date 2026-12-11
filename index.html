@@ -551,18 +551,7 @@ function draw(){if(!renderer||!scene||!camera)return;if(document.body.classList.
 const baseDraw=draw;
 let pkCelebToggle=false,pkBubblePool=null;
 const pkCelebDuration=()=>goalSequence&&goalSequence.celebStyle==='pile'?4.0:4.6;
-function pkMakeBubbles(){
- if(pkBubblePool)return pkBubblePool;
- pkBubblePool=["LET'S GO!","COME ON!","YEAHHH!","LET'S GO!"].map((txt,idx)=>{
-  const c=document.createElement('canvas');c.width=512;c.height=176;const g=c.getContext('2d');
-  g.font='bold 92px system-ui,-apple-system,Segoe UI,sans-serif';g.textAlign='center';g.textBaseline='middle';
-  g.lineWidth=16;g.strokeStyle='rgba(4,18,10,.9)';g.strokeText(txt,256,92);
-  g.fillStyle=idx===2?'#ffe680':'#ffffff';g.fillText(txt,256,92);
-  const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));
-  sp.scale.set(3.5,1.2,1);sp.renderOrder=999;sp.visible=false;scene.add(sp);return sp;});
- return pkBubblePool;
-}
+function pkMakeBubbles(){return [];}
 function pkHideBubbles(){if(pkBubblePool)pkBubblePool.forEach(sp=>sp.visible=false);}
 draw=function(){
  baseDraw();
@@ -627,17 +616,7 @@ draw=function(){
   obj.ring.visible=isScorer||team===p.team;
   obj.numberSprite.position.set(px,2.15+y,pz+1.03);
  });
- const bubbles=pkMakeBubbles();
- if(elapsed>runT+0.3){
-  const talkers=squad.filter(i=>i!==gs.scorerIndex).slice(0,4);
-  if(talkers.length<2)talkers.push(gs.scorerIndex);
-  bubbles.forEach((sp,n)=>{
-   const o=playerObjects[talkers[n%talkers.length]];
-   if(!o){sp.visible=false;return;}
-   sp.visible=true;
-   sp.position.set(o.group.position.x+((n%2)?0.55:-0.55),2.85+o.group.position.y+0.14*n+Math.sin(elapsed*2.6+n)*0.1,o.group.position.z+0.4);
-  });
- }else pkHideBubbles();
+ pkHideBubbles();
  const camT=style==='corner'?{x:cx*0.62,y:11.5,z:cz+20}:{x:bsx*0.5+(team===0?7:-7),y:9.5,z:bsz+17};
  camera.position.x+=(camT.x-camera.position.x)*0.09;
  camera.position.y+=(camT.y-camera.position.y)*0.09;
@@ -4605,7 +4584,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='117';
+  const BUILD='118';
   let chip=null;
   function el(){
     if(chip)return chip;
