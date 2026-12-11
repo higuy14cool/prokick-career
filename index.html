@@ -490,7 +490,7 @@ function pkAmbienceTick(){
  const el=pkAmbience.el;
  if(!el)return;
  // The goal roar takes over; the bed drops away underneath it and comes back after.
- const target=live?(goalSequence?0:.24):0;if(goalSequence&&goalSequence.stage==='replay'&&goalSequence.elapsed<pkReplayDuration()-.8)pkCheerLoopStart();
+ const target=live?(goalSequence?0:.24):0;if(goalSequence&&goalSequence.stage==='replay'&&goalSequence.elapsed<pkReplayDuration()-.8);
  if(target>0&&el.paused){
   const p=el.play();
   if(p&&p.catch)p.catch(()=>{if(pkAmbience.el===el){pkAmbience.el=null;pkAmbienceNext();}});
@@ -551,7 +551,18 @@ function draw(){if(!renderer||!scene||!camera)return;if(document.body.classList.
 const baseDraw=draw;
 let pkCelebToggle=false,pkBubblePool=null;
 const pkCelebDuration=()=>goalSequence&&goalSequence.celebStyle==='pile'?4.0:4.6;
-function pkMakeBubbles(){return [];}
+function pkMakeBubbles(){
+ if(pkBubblePool)return pkBubblePool;
+ pkBubblePool=["LET'S GO!","COME ON!","YEAHHH!","LET'S GO!"].map((txt,idx)=>{
+  const c=document.createElement('canvas');c.width=512;c.height=176;const g=c.getContext('2d');
+  g.font='bold 92px system-ui,-apple-system,Segoe UI,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=16;g.strokeStyle='rgba(4,18,10,.9)';g.strokeText(txt,256,92);
+  g.fillStyle=idx===2?'#ffe680':'#ffffff';g.fillText(txt,256,92);
+  const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));
+  sp.scale.set(3.5,1.2,1);sp.renderOrder=999;sp.visible=false;scene.add(sp);return sp;});
+ return pkBubblePool;
+}
 function pkHideBubbles(){if(pkBubblePool)pkBubblePool.forEach(sp=>sp.visible=false);}
 draw=function(){
  baseDraw();
@@ -603,9 +614,8 @@ draw=function(){
    ry=Math.atan2(bsx-px,0.0001);
    const settled=Math.max(0,elapsed-runT-0.15);
    if(isScorer){
-    // The scorer remains standing while teammates gather and jump around them.
-    y=Math.abs(Math.sin(settled*7))*0.24;
-    rx=0;rz=Math.sin(elapsed*2)*.04;
+    const lie=Math.min(1,settled/0.55);
+    y=-0.02*lie;rx=-1.25*lie;rz=Math.sin(elapsed*2)*.08*lie;
    }else{
     const arrive=Math.min(1,settled/0.6);
     y=arrive*(0.22*(1+((i*13)%5)*0.55))+Math.abs(Math.sin(settled*8+i))*0.12*arrive;
@@ -617,7 +627,17 @@ draw=function(){
   obj.ring.visible=isScorer||team===p.team;
   obj.numberSprite.position.set(px,2.15+y,pz+1.03);
  });
- pkHideBubbles();
+ const bubbles=pkMakeBubbles();
+ if(elapsed>runT+0.3){
+  const talkers=squad.filter(i=>i!==gs.scorerIndex).slice(0,4);
+  if(talkers.length<2)talkers.push(gs.scorerIndex);
+  bubbles.forEach((sp,n)=>{
+   const o=playerObjects[talkers[n%talkers.length]];
+   if(!o){sp.visible=false;return;}
+   sp.visible=true;
+   sp.position.set(o.group.position.x+((n%2)?0.55:-0.55),2.85+o.group.position.y+0.14*n+Math.sin(elapsed*2.6+n)*0.1,o.group.position.z+0.4);
+  });
+ }else pkHideBubbles();
  const camT=style==='corner'?{x:cx*0.62,y:11.5,z:cz+20}:{x:bsx*0.5+(team===0?7:-7),y:9.5,z:bsz+17};
  camera.position.x+=(camT.x-camera.position.x)*0.09;
  camera.position.y+=(camT.y-camera.position.y)*0.09;
@@ -1252,6 +1272,7 @@ pkPenaltyOverlay.querySelector('.pk-penalty-card').appendChild(pkPenaltyVictory)
 let pkPenaltyState=null;
 let pkPenaltyCanvasMarker=null;
 function pkPenaltyEnterCinema(){
+ if(playerObjects)playerObjects.forEach(o=>{if(o){o.group.visible=true;if(o.numberSprite)o.numberSprite.visible=true;}});
  if(!pkPenaltyCanvasMarker&&canvas.parentNode){
   pkPenaltyCanvasMarker=document.createComment('ProKick field canvas location');
   canvas.parentNode.insertBefore(pkPenaltyCanvasMarker,canvas);
@@ -1262,6 +1283,7 @@ function pkPenaltyEnterCinema(){
  requestAnimationFrame(()=>{resizeThree();drawPenaltyShootout3D();});
 }
 function pkPenaltyLeaveCinema(){
+ if(playerObjects)playerObjects.forEach(o=>{if(o){o.group.visible=true;if(o.numberSprite)o.numberSprite.visible=true;}});
  document.body.classList.remove('pk-penalty-live');
  if(ballMesh)ballMesh.scale.set(1,1,1);
  if(pkPenaltyCanvasMarker&&pkPenaltyCanvasMarker.parentNode){
@@ -4583,7 +4605,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='116';
+  const BUILD='117';
   let chip=null;
   function el(){
     if(chip)return chip;
