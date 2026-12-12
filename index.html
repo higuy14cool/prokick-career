@@ -1135,7 +1135,7 @@ if(ball.owner>=0&&ball.owner<11&&players[ball.owner]&&players[ball.owner].team==
 if(ball.owner<0){for(const p of players){const d=Math.hypot(p.x-ball.x,p.y-ball.y);if(ball.zM<1.4&&d<p.r+ball.r+3&&Math.hypot(ball.vx,ball.vy)<4.2){ball.owner=players.indexOf(p);lastTouchPlayerIndex=ball.owner;lastTouchTeam=p.team;ball.vx=0;ball.vy=0;ball.isShot=false;ball.flatShot=false;break}}}else{const p=players[ball.owner];if(p){ball.zM=0;ball.vzM=0;ball.flatShot=false;ball.x=p.x+(p.team===0?12:-12);ball.y=p.y+4;if(p.team===1&&p!==controlledP2&&Math.random()<dt*(window.pkDifficulty==='hard'?.12:window.pkDifficulty==='medium'?.3:.5)){const near=nearestPlayer(p.x,p.y,0);if(near&&Math.hypot(near.x-p.x,near.y-p.y)<55){ball.owner=-1;ball.vx=-6;ball.vy=(Math.random()-.5)*5}else if(p.x<180){ball.owner=-1;ball.vx=-8;ball.vy=(H/2-p.y)*.025}}}}
 if(ball.owner<0&&ball.passTarget>=0){const tp=players[ball.passTarget];ball.passT=(ball.passT||0)+dt;if(!tp||ball.passT>6){ball.passTarget=-1;}else if(ball.zM<3&&Math.hypot(tp.x-ball.x,tp.y-ball.y)<tp.r+ball.r+10){ball.owner=ball.passTarget;ball.vx=0;ball.vy=0;ball.zM=0;ball.vzM=0;ball.isShot=false;ball.flatShot=false;lastTouchPlayerIndex=ball.owner;lastTouchTeam=tp.team;ball.passTarget=-1;}}if(ball.owner<0){const pkPrevX=ball.x,pkPrevY=ball.y;ball.x+=ball.vx;ball.y+=ball.vy;ball.vx*=Math.pow(.986,dt*60);ball.vy*=Math.pow(.986,dt*60);if(ball.flatShot&&Math.hypot(ball.vx,ball.vy)<2.4)ball.flatShot=false;/* A level shot that has almost run out of pace drops under gravity. */if(ball.flatShot){/* quick rise, then level: no arc, no loop */if(ball.zM<.8){ball.zM=Math.min(.8,ball.zM+ball.vzM*dt);if(ball.zM>=.8)ball.vzM=0;}}else if(ball.zM>0||ball.vzM>0){ball.zM+=ball.vzM*dt;ball.vzM-=9.8*dt;if(ball.zM<=0){ball.zM=0;ball.vzM=0;}}if(futsalMode){const goalX=field.w*.52/2,halfGoal=30,halfY=field.h*.52/2,goalLine=W/2+goalX; if(ball.y<H/2-halfY+ball.r||ball.y>H/2+halfY-ball.r){ball.vy*=-.8;ball.flatShot=false;}if(ball.isShot&&!ball.keeperTried){for(const kp of players){if(kp.n!==0)continue;const defendsRight=kp.team===0;if(defendsRight?ball.vx>0:ball.vx<0)continue;if(ball.zM>1.7)continue;const reach=kp.r+ball.r+(futsalMode?11:18);if(Math.hypot(kp.x-ball.x,kp.y-ball.y)>reach)continue;ball.keeperTried=true;lastTouchPlayerIndex=players.indexOf(kp);lastTouchTeam=kp.team;if(Math.random()<Math.max(pkTwoVTwo?.52:.46,Math.min(window.pkDifficulty==='hard'?(kp.team===1?.9:.74):.8,(window.pkDifficulty==='hard'?(kp.team===1?.64:.46):.54)+(ball.shotRange||300)*.00045))){const dir=defendsRight?1:-1;ball.x=kp.x+dir*(kp.r+ball.r+2);ball.vx=dir*4.2;ball.vy=(Math.random()-.5)*6;ball.isShot=false;ball.flatShot=false;}break;}}if(ball.x<W/2-goalX&&Math.abs(ball.y-H/2)>halfGoal){ball.x=W/2-goalX+ball.r;ball.vx=Math.abs(ball.vx)*.8;ball.flatShot=false;}if(ball.x>W/2+goalX&&Math.abs(ball.y-H/2)>halfGoal){ball.x=W/2+goalX-ball.r;ball.vx=-Math.abs(ball.vx)*.8;ball.flatShot=false;}if(ball.x<W/2-goalX-5&&Math.abs(ball.y-H/2)<=halfGoal){if(ball.zM>PK_BAR_H)pkGoalKick(1);else goal(1);}if(ball.x>W/2+goalX+5&&Math.abs(ball.y-H/2)<=halfGoal){if(ball.zM>PK_BAR_H)pkGoalKick(0);else goal(0);}}else{if(ball.isShot&&!ball.keeperTried){for(const kp of players){if(kp.n!==0)continue;const defendsRight=kp.team===0;if(defendsRight?ball.vx>0:ball.vx<0)continue;if(ball.zM>1.7)continue;const reach=kp.r+ball.r+18;if(Math.hypot(kp.x-ball.x,kp.y-ball.y)>reach)continue;ball.keeperTried=true;lastTouchPlayerIndex=players.indexOf(kp);lastTouchTeam=kp.team;if(Math.random()<Math.max(.42,Math.min(window.pkDifficulty==='hard'?(kp.team===1?.88:.58):.78,(window.pkDifficulty==='hard'?(kp.team===1?.6:.44):.52)+(ball.shotRange||300)*.00045))){const dir=defendsRight?1:-1;ball.x=kp.x+dir*(kp.r+ball.r+2);ball.vx=dir*4.2;ball.vy=(Math.random()-.5)*6;ball.isShot=false;ball.flatShot=false;}break;}}if(ball.y<field.y+ball.r||ball.y>field.y+field.h-ball.r){ball.vy*=-.8;ball.flatShot=false;}const pkLine=ball.vx>0?field.x+field.w:field.x;const pkCrossY=ball.x!==pkPrevX?pkPrevY+(ball.y-pkPrevY)*((pkLine-pkPrevX)/(ball.x-pkPrevX)):ball.y;const GOAL_HALF=39,POST_R=2,dyGoal=Math.abs(pkCrossY-H/2),hitPost=Math.abs(dyGoal-GOAL_HALF)<=ball.r+POST_R;if(ball.x<=field.x+ball.r&&ball.vx<0&&(hitPost||dyGoal>GOAL_HALF)){ball.x=field.x+ball.r;ball.vx=Math.abs(ball.vx)*.85+2;ball.vy=(ball.y<H/2?-1:1)*5.5;ball.flatShot=false;}else if(ball.x>=field.x+field.w-ball.r&&ball.vx>0&&(hitPost||dyGoal>GOAL_HALF)){ball.x=field.x+field.w-ball.r;ball.vx=-Math.abs(ball.vx)*.85-2;ball.vy=(ball.y<H/2?-1:1)*5.5;ball.flatShot=false;}/* Over the crossbar is out of play: goal kick to the team defending that end. */if(ball.x<field.x-ball.r&&dyGoal<GOAL_HALF-POST_R-ball.r){if(ball.zM>PK_BAR_H)pkGoalKick(1);else goal(1);}if(ball.x>field.x+field.w+ball.r&&dyGoal<GOAL_HALF-POST_R-ball.r){if(ball.zM>PK_BAR_H)pkGoalKick(0);else goal(0);}}}
 // In 1-player mode, the computer builds attacks, passes to teammates, and shoots to score.
-if(ball.owner>=11&&players[ball.owner]!==controlledP2){const p=players[ball.owner];if(p){const baseLevel=(window.pkDifficulty==='hard'?2.4:window.pkDifficulty==='medium'?1:.55);const level=pkTwoVTwo?Math.max(baseLevel,1.1):baseLevel;const courtW=futsalMode?field.w*.52:field.w;const goalLine=futsalMode?W/2-courtW/2:field.x;const distGoal=p.x-goalLine;const shootDist=courtW*(futsalMode?.5:.4);const canShoot=distGoal<shootDist&&Math.abs(p.y-H/2)<Math.min(field.h*(futsalMode?.34:.28),distGoal*1.1);const pressure=nearestPlayer(p.x,p.y,0),distance=pressure?Math.hypot(pressure.x-p.x,pressure.y-p.y):Infinity;const teammates=players.filter(q=>q.team===1&&q!==p&&q.n!==0);const forward=teammates.filter(q=>q.x<p.x-55).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));if(p.n===0){const mate=teammates.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];const tx=mate?mate.x:W*.3,ty=mate?mate.y:H/2;const ddx=tx-p.x,ddy=ty-p.y,dd=Math.hypot(ddx,ddy)||1;lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=false;ball.vx=ddx/dd*9.4;ball.vy=ddy/dd*9.4;}else if(canShoot&&Math.random()<dt*(distGoal<shootDist*.45?5.6:2.8)*level){lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=true;ball.shotRange=Math.abs(p.x-goalLine);ball.vx=-10.5*(window.pkDifficulty==='hard'?1.28:1);const pkGk=players.find(q=>q.n===0&&q.team===0);const pkSide=(pkGk&&pkGk.y>H/2)?-1:1;const pkAimMax=(futsalMode?30:39)-16;const pkDist=Math.max(8,Math.abs(ball.x-goalLine));const pkCap=Math.min(pkAimMax,pkDist*.12);let pkAimY=H/2+pkSide*(pkAimMax-Math.random()*4)+(Math.random()-.5)*2;pkAimY=Math.max(H/2-pkCap,Math.min(H/2+pkCap,pkAimY));ball.vy=(pkAimY-ball.y)/Math.max(.5,pkDist/Math.abs(ball.vx));}else if(forward.length&&((pressure&&distance<105&&Math.random()<dt*1.9*level)||(!canShoot&&Math.random()<dt*.42*level))){const mate=forward[0];lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.x=p.x-18;ball.y=p.y;const dx=mate.x-p.x,dy=mate.y-p.y,d=Math.hypot(dx,dy)||1;ball.vx=dx/d*8.2;ball.vy=dy/d*8.2;ball.owner=-1;}else if(pressure&&distance<24&&Math.random()<dt*.18*level){ball.owner=players.indexOf(pressure);lastTouchPlayerIndex=ball.owner;lastTouchTeam=0;ball.x=pressure.x+19;ball.y=pressure.y+5;ball.vx=0;ball.vy=0;}else{p.x=Math.max(goalLine+26,p.x-(futsalMode?190:155)*dt*difficultySpeed);if(p.pkAimPhase===undefined)p.pkAimPhase=Math.random()*6.283;p.pkAimPhase+=dt*1.1;p.pkAimY=H/2+Math.sin(p.pkAimPhase)*Math.min(70,field.h*.18);p.y+=(p.pkAimY-p.y)*Math.min(1,3.4*dt);clampPlayer(p);}}}
+if(ball.owner>=11&&players[ball.owner]!==controlledP2){const p=players[ball.owner];if(p){const baseLevel=(window.pkDifficulty==='hard'?2.4:window.pkDifficulty==='medium'?1:.55);const level=pkTwoVTwo?Math.max(baseLevel,1.1):baseLevel;const courtW=futsalMode?field.w*.52:field.w;const goalLine=futsalMode?W/2-courtW/2:field.x;const distGoal=p.x-goalLine;const shootDist=courtW*(futsalMode?.5:.4);const canShoot=distGoal<shootDist&&Math.abs(p.y-H/2)<Math.min(field.h*(futsalMode?.34:.28),distGoal*1.1);const pressure=nearestPlayer(p.x,p.y,0),distance=pressure?Math.hypot(pressure.x-p.x,pressure.y-p.y):Infinity;const teammates=players.filter(q=>q.team===1&&q!==p&&q.n!==0);const forward=teammates.filter(q=>q.x<p.x-55).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));if(p.n===0){const mate=teammates.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];const tx=mate?mate.x:W*.3,ty=mate?mate.y:H/2;const ddx=tx-p.x,ddy=ty-p.y,dd=Math.hypot(ddx,ddy)||1;lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=false;ball.vx=ddx/dd*9.4;ball.vy=ddy/dd*9.4;}else if(canShoot&&Math.random()<dt*(distGoal<shootDist*.45?5.6:2.8)*level){lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=true;ball.shotRange=Math.abs(p.x-goalLine);ball.vx=-10.5*(window.pkDifficulty==='hard'?1.28:1);const pkGk=players.find(q=>q.n===0&&q.team===0);const pkSide=(pkGk&&pkGk.y>H/2)?-1:1;const pkDiff=window.pkDifficulty;let pkAimMax=(futsalMode?30:39)-16,pkAimErr=(Math.random()-.5)*28;if(pkDiff==='hard'){pkAimErr=(Math.random()-.5)*5;if(Math.random()<.08)pkAimErr+=pkSide*(14+Math.random()*10);}else if(pkDiff==='medium'){pkAimMax-=2;pkAimErr=(Math.random()-.5)*20;}const pkDist=Math.max(8,Math.abs(ball.x-goalLine));const pkCap=Math.min(pkAimMax,pkDist*.12);let pkAimY=H/2+pkSide*(pkAimMax-Math.random()*4);pkAimY=Math.max(H/2-pkCap,Math.min(H/2+pkCap,pkAimY));pkAimY+=pkAimErr;const pkMouth=(futsalMode?30:39)-2;pkAimY=Math.max(H/2-pkMouth,Math.min(H/2+pkMouth,pkAimY));ball.vy=(pkAimY-ball.y)/Math.max(.5,pkDist/Math.abs(ball.vx));}else if(forward.length&&((pressure&&distance<105&&Math.random()<dt*1.9*level)||(!canShoot&&Math.random()<dt*.42*level))){const mate=forward[0];lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.x=p.x-18;ball.y=p.y;const dx=mate.x-p.x,dy=mate.y-p.y,d=Math.hypot(dx,dy)||1;ball.vx=dx/d*8.2;ball.vy=dy/d*8.2;ball.owner=-1;}else if(pressure&&distance<24&&Math.random()<dt*.18*level){ball.owner=players.indexOf(pressure);lastTouchPlayerIndex=ball.owner;lastTouchTeam=0;ball.x=pressure.x+19;ball.y=pressure.y+5;ball.vx=0;ball.vy=0;}else{p.x=Math.max(goalLine+26,p.x-(futsalMode?190:155)*dt*difficultySpeed);if(p.pkAimPhase===undefined)p.pkAimPhase=Math.random()*6.283;p.pkAimPhase+=dt*1.1;p.pkAimY=H/2+Math.sin(p.pkAimPhase)*Math.min(70,field.h*.18);p.y+=(p.pkAimY-p.y)*Math.min(1,3.4*dt);clampPlayer(p);}}}
 if(ball.owner>=0&&players[ball.owner]&&players[ball.owner].team===0){const car=players[ball.owner];const mk=nearestPlayer(car.x,car.y,1);if(mk&&Math.hypot(mk.x-car.x,mk.y-car.y)<40&&Math.random()<dt*.02)pkAwardKick(0,car.x,car.y);}if(foulFreeze<=0)document.getElementById('possession').textContent=ball.owner>=0?(players[ball.owner].team===0?'YOUR POSSESSION':'OPPONENT POSSESSION'):'LOOSE BALL';if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').classList.remove('show');}}
 /* Read-only snapshot used by the automated checks to see what the 3D match is doing. */
 window.pkMatchDebug=()=>({running,owner:ball.owner,x:ball.x,y:ball.y,zM:ball.zM,vzM:ball.vzM,vx:ball.vx,vy:ball.vy,isShot:!!ball.isShot,legs:playerObjects.map(o=>!!o.legL),players:players.map(p=>({team:p.team,n:p.n,x:p.x,y:p.y}))});
@@ -3323,7 +3323,7 @@ function startTournament(){
   GROUPS.forEach(g=>{
     const grp=makeGroup(g,groups[g],g===state.group?me:null);
     state.groups[g]=grp;
-    if(g!==state.group)playGroupSilent(grp);
+    /* other groups stay unplayed: the player can play or simulate every match */
   });
   $('axpSetup').hidden=true;$('axpStage').hidden=false;
   renderStage();
@@ -3338,10 +3338,10 @@ function groupCard(g){
   }).join('');
   const games=g.matches.map((m,idx)=>{
     const A=byId(m.a),B=byId(m.b);
-    const involve=!m.played&&!g.done&&(m.a===g.meId||m.b===g.meId);
+    const involve=!m.played&&!g.done;
     const line='<div class="axp-fixture"><span class="axp-dot" style="background:'+A.color+';color:'+A.color+'"></span><span>'+A.short+'</span><span style="color:#5f8270">v</span><span class="axp-dot" style="background:'+B.color+';color:'+B.color+'"></span><span>'+B.short+'</span>'+
       (m.played?'<span class="axp-score">'+m.sa+' – '+m.sb+'</span>':'<span class="axp-score axp-pending">TO PLAY</span>')+'</div>';
-    return line+(involve?'<button type="button" class="axp-playbtn" data-gmatch="'+g.id+':'+idx+'">▶ PLAY · '+A.short+' vs '+B.short+'</button>':'');
+    return line+(involve?'<button type="button" class="axp-playbtn" data-gmatch="'+g.id+':'+idx+'">▶ PLAY · '+A.short+' vs '+B.short+'</button><button type="button" class="axp-simbtn" data-gmatchsim="'+g.id+':'+idx+'">SIMULATE</button>':'');
   }).join('');
   return '<div class="axp-group'+(g.meId?' axp-mine':'')+(g.done?' axp-done':'')+'">'+
     '<div class="axp-grouphead"><b>GROUP '+g.id+'</b><span class="axp-pill">'+(g.meId?'YOUR GROUP':(g.done?'COMPLETE':'IN PROGRESS'))+'</span></div>'+
@@ -3356,7 +3356,7 @@ function renderGroupStage(){
   if(allDone){
     html+='<div class="axp-continue"><button type="button" data-axp="to-qf">GO TO QUARTER-FINALS →</button></div>';
   }else{
-    html+='<p class="axp-note">Play your two group matches to complete the group stage. Draws are allowed here — no shootouts.</p>';
+    html+='<p class="axp-note">Play every group match yourself like a classic match, or tap SIMULATE on any tie. Draws are allowed here — a level score stands, no shootout.</p>';
   }
   $('axpStageBody').innerHTML=html;
   $('axpStageChip').textContent='GROUP STAGE';
@@ -3392,7 +3392,7 @@ function koMatchCard(m,ri,mi){
     const tpPending=state.rounds[ri].short==='F'&&state.rounds.some(r=>r.short==='TP'&&r.matches.some(x=>!x.played));
     foot=tpPending
       ? '<div class="axp-matchfoot"><span class="axp-hint">THIRD-PLACE PLAYOFF FIRST</span></div>'
-      : '<div class="axp-matchfoot"><button type="button" class="axp-simbtn" data-kmatch="'+ri+':'+mi+'">'+(mine?'▶ PLAY MATCH':'SIMULATE')+'</button></div>';
+      : '<div class="axp-matchfoot"><button type="button" class="axp-simbtn" data-kmatch="'+ri+':'+mi+'">▶ PLAY MATCH</button>'+(mine?'':'<button type="button" class="axp-simbtn" data-kmatchsim="'+ri+':'+mi+'">SIMULATE</button>')+'</div>';
   }else{
     foot='<div class="axp-matchfoot"><span class="axp-hint">'+(m.dq?'DISQUALIFIED · FORFEIT 0–3':(m.penA!=null?'WON ON PENALTIES':'FULL TIME'))+(m.winner?' · '+byId(m.winner).name+(state.rounds[ri]&&state.rounds[ri].short==='F'?' WIN THE CUP':' ADVANCE'):'')+'</span></div>';
   }
@@ -3426,7 +3426,7 @@ function renderKnockout(){
     '<p class="axp-sub">Every knockout tie must produce a winner. Level after extra time goes to a penalty shootout.</p>'+
     koBracketHTML();
   if(round&&round.matches.some(m=>!m.played)){
-    html+='<p class="axp-note">Press SIMULATE on any tie to play it out. The next round opens once every tie in this round is done.</p>';
+    html+='<p class="axp-note">Press PLAY MATCH on any tie to play it yourself — you control one side, just like a classic match. Level after extra time goes to a penalty shootout. Or tap SIMULATE to play it out instantly.</p>';
   }
   $('axpStageBody').innerHTML=html;
   $('axpStageChip').textContent=round?round.name.toUpperCase():'KNOCKOUTS';
@@ -3630,7 +3630,7 @@ async function playUserMatch(match,knockout,label){
   if(res.forfeit){
     // Quitting mid-match concedes: player 0, opponent 3, and the player's goals are wiped.
     // Knockout forfeits disqualify the manager outright; group forfeits are only a 0-3 loss.
-    return {forfeit:true, disqualified:!!knockout, sa:0, sb:3, penA:null, penB:null, winner:userIsHome?match.b:match.a};
+    return {forfeit:true, disqualified:!!knockout&&(match.a===state.selected||match.b===state.selected), sa:userIsHome?0:3, sb:userIsHome?3:0, penA:null, penB:null, winner:userIsHome?match.b:match.a};
   }
   const sa=userIsHome?res.sa:res.sb;
   const sb=userIsHome?res.sb:res.sa;
@@ -3638,8 +3638,7 @@ async function playUserMatch(match,knockout,label){
   if(res.penA!=null){
     penA=userIsHome?res.penA:res.penB;
     penB=userIsHome?res.penB:res.penA;
-    const userWon=(res.winner===0&&userIsHome)||(res.winner===1&&!userIsHome);
-    winner=userWon?state.selected:(match.a===state.selected?match.b:match.a);
+    winner=penA>penB?match.a:match.b;
   }else if(knockout&&sa!==sb){
     winner=sa>sb?match.a:match.b;
   }
@@ -3652,6 +3651,13 @@ async function playUserMatch(match,knockout,label){
   }
   return {sa,sb,penA,penB,winner};
 }
+function simGroupMatch(gid,idx){
+  const g=state.groups[gid];const m=g&&g.matches[idx];
+  if(!g||!m||m.played||g.done)return;
+  const [sa,sb]=simScore(byId(m.a),byId(m.b));m.sa=sa;m.sb=sb;m.played=true;
+  if(g.matches.every(x=>x.played))g.done=true;
+  renderStage();
+}
 async function playGroupMatch(gid,idx){
   if(state.busy)return;
   const g=state.groups[gid];const m=g&&g.matches[idx];
@@ -3663,12 +3669,7 @@ async function playGroupMatch(gid,idx){
     const res=await playUserMatch(m,false,'GROUP '+gid);
     if(res){
       m.sa=res.sa;m.sb=res.sb;m.played=true;
-      const um=g.matches.filter(x=>x.a===g.meId||x.b===g.meId);
-      if(um.every(x=>x.played)){
-        const third=g.matches.find(x=>!x.played);
-        if(third){const [sa,sb]=simScore(byId(third.a),byId(third.b));third.sa=sa;third.sb=sb;third.played=true;}
-        g.done=true;
-      }
+      if(g.matches.every(x=>x.played))g.done=true;
     }
   }catch(err){
     // A failure inside the match engine must never leave the tournament locked.
@@ -3701,8 +3702,9 @@ async function playKo(ri,mi){
   }
   if(res){
     m.sa=res.sa;m.sb=res.sb;m.penA=res.penA;m.penB=res.penB;m.winner=res.winner;m.played=true;
-    if(res.disqualified){m.dq=true;state.disqualified=true;}
-    if(res.winner&&res.winner!==state.selected)state.out=true;
+    const mine=m.a===state.selected||m.b===state.selected;
+    if(mine&&res.disqualified){m.dq=true;state.disqualified=true;}
+    if(mine&&res.winner&&res.winner!==state.selected)state.out=true;
     state.busy=false;
     afterMatch();
     if(state.phase!=='done')state.out=!pkUserInPlay();
@@ -3876,8 +3878,12 @@ function openApex(){
 
 /* ---------- EVENTS ---------- */
 function handleStageClick(e){
+  const gms=e.target.closest('[data-gmatchsim]');
+  if(gms){const parts=gms.dataset.gmatchsim.split(':');simGroupMatch(parts[0],parseInt(parts[1],10));return;}
   const gm=e.target.closest('[data-gmatch]');
   if(gm){const parts=gm.dataset.gmatch.split(':');playGroupMatch(parts[0],parseInt(parts[1],10));return;}
+  const kms=e.target.closest('[data-kmatchsim]');
+  if(kms){const parts=kms.dataset.kmatchsim.split(':').map(Number);const m=state.rounds[parts[0]]&&state.rounds[parts[0]].matches[parts[1]];if(m&&!m.played){simulateKo(m);afterMatch();}return;}
   const km=e.target.closest('[data-kmatch]');
   if(km){
     const parts=km.dataset.kmatch.split(':').map(Number);
@@ -3888,8 +3894,7 @@ function handleStageClick(e){
       if(window.pkToast)window.pkToast('PLAY THE THIRD-PLACE PLAYOFF FIRST');
       return;
     }
-    if(m.a===state.selected||m.b===state.selected)playKo(ri,mi);
-    else{simulateKo(m);afterMatch();}
+    playKo(ri,mi);
     return;
   }
   const axp=e.target.closest('[data-axp]');
@@ -3989,8 +3994,6 @@ function standings(g){
 }
 function finishGroup(){
   const g=state.group;
-  const rest=g.matches.find(m=>!m.played);
-  if(rest){const [sa,sb]=simScore(byId(rest.a),byId(rest.b));rest.sa=sa;rest.sb=sb;rest.played=true;}
   g.done=true;
   if(season)finishSeason();
 }
@@ -4027,8 +4030,8 @@ function tableHTML(g){
 function renderGroup(){
   const g=state.group;
   const games=g.matches.map((m,idx)=>{
-    const mine=!m.played&&!g.done&&(m.a===g.meId||m.b===g.meId);
-    return matchLine(m)+(mine?'<button type="button" class="axp-playbtn" data-tour="playg:'+idx+'">▶ PLAY · '+byId(m.a).short+' vs '+byId(m.b).short+'</button>':'');
+    const mine=!m.played&&!g.done;
+    return matchLine(m)+(mine?'<button type="button" class="axp-playbtn" data-tour="playg:'+idx+'">▶ PLAY · '+byId(m.a).short+' vs '+byId(m.b).short+'</button><button type="button" class="axp-simbtn" data-tour="simg:'+idx+'">SIMULATE</button>':'');
   }).join('');
   let html='<div class="axp-eyebrow">'+(season?'BAZEL LEAGUE · MATCHDAY':'GROUP STAGE · MATCHDAY')+'</div>'+
     '<h1 class="axp-title">'+(season?'Road to the title':'Road to the final')+'</h1>'+
@@ -4053,7 +4056,7 @@ function finalCard(){
   const mine=!m.played&&(m.a===state.selected||m.b===state.selected);
   const foot='<div class="axp-matchfoot">'+(m.played?
       '<span class="axp-hint">'+(m.penA!=null?'WON ON PENALTIES':'FULL TIME')+'</span>':
-      '<button type="button" class="axp-simbtn" data-tour="'+(mine?'playf':'simf')+'">'+(mine?'▶ PLAY MATCH':'SIMULATE')+'</button>')+'</div>';
+      '<button type="button" class="axp-simbtn" data-tour="playf">▶ PLAY MATCH</button>'+(mine?'':'<button type="button" class="axp-simbtn" data-tour="simf">SIMULATE</button>'))+'</div>';
   return '<div class="axp-bracket"><div class="axp-round"><div class="axp-roundhead">FINAL</div>'+
     '<div class="axp-match'+(m.played?' axp-finished':'')+'">'+row(A,scA,m.winner===m.a)+row(B,scB,m.winner===m.b)+foot+'</div></div></div>';
 }
@@ -4109,7 +4112,7 @@ function goToFinal(){
   state.fin=mkMatch(s[0].id,s[1].id);
   state.phase='final';
   renderStage();
-  if(state.out)setTimeout(()=>{if(state.phase==='final'&&state.fin&&!state.fin.played)simulateFinal();},900);
+  /* final stays unplayed until the player chooses PLAY MATCH or SIMULATE */
 }
 function simulateFinal(){
   const m=state.fin;
@@ -4144,7 +4147,7 @@ async function playUserMatch(match,knockout,label){
   });
   if(!res)return null;
   if(res.forfeit){
-    return {forfeit:true,disqualified:!!knockout,sa:0,sb:3,penA:null,penB:null,winner:userIsHome?match.b:match.a};
+    return {forfeit:true,disqualified:!!knockout&&(match.a===state.selected||match.b===state.selected),sa:userIsHome?0:3,sb:userIsHome?3:0,penA:null,penB:null,winner:userIsHome?match.b:match.a};
   }
   /* the engine always has the user as its home side, so res.sa / res.penA belong to the user */
   const sa=userIsHome?res.sa:res.sb;
@@ -4164,6 +4167,12 @@ async function playUserMatch(match,knockout,label){
   }
   return {sa,sb,penA,penB,winner};
 }
+function simGroupMatch(idx){
+  const g=state.group,m=g&&g.matches[idx];
+  if(!g||!m||m.played||g.done||state.busy)return;
+  const [sa,sb]=simScore(byId(m.a),byId(m.b));m.sa=sa;m.sb=sb;m.played=true;
+  if(g.matches.every(x=>x.played))finishGroup();else renderStage();
+}
 async function playGroupMatch(idx){
   if(state.busy)return;
   const g=state.group,m=g&&g.matches[idx];
@@ -4177,8 +4186,7 @@ async function playGroupMatch(idx){
     const res=await playUserMatch(m,false,'GROUP STAGE');
     if(res){
       m.sa=res.sa;m.sb=res.sb;m.played=true;
-      const mine=g.matches.filter(x=>x.a===g.meId||x.b===g.meId);
-      if(mine.every(x=>x.played))finishGroup();
+      if(g.matches.every(x=>x.played))finishGroup();
     }
   }catch(err){
     state.busy=false;renderStage();
@@ -4207,8 +4215,9 @@ async function playFinal(){
   state.busy=false;
   if(!res)return;
   m.sa=res.sa;m.sb=res.sb;m.penA=res.penA;m.penB=res.penB;m.winner=res.winner;m.played=true;
-  if(res.disqualified){m.dq=true;state.disqualified=true;state.out=true;}
-  if(res.winner&&res.winner!==state.selected)state.out=true;
+  const mine=m.a===state.selected||m.b===state.selected;
+  if(mine&&res.disqualified){m.dq=true;state.disqualified=true;state.out=true;}
+  if(mine&&res.winner&&res.winner!==state.selected)state.out=true;
   finishTournament();
 }
 
@@ -4343,6 +4352,7 @@ function handleStageClick(e){
   const parts=b.dataset.tour.split(':');
   const act=parts[0];
   if(act==='playg')playGroupMatch(parseInt(parts[1],10));
+  else if(act==='simg')simGroupMatch(parseInt(parts[1],10));
   else if(act==='to-final')goToFinal();
   else if(act==='playf')playFinal();
   else if(act==='simf')simulateFinal();
@@ -4638,7 +4648,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='121';
+  const BUILD='122';
   let chip=null;
   function el(){
     if(chip)return chip;
