@@ -628,7 +628,7 @@ function drawPenaltySpotCam(celebrate){
  if(!renderer||!scene||!camera)return;
  pkSetFov(12);
  const gs=goalSequence,p=gs.penaltySpot,dir=gs.scoringTeam===0?1:-1;
- const goalX=gs.scoringTeam===0?field.x+field.w:field.x;
+ const goalX=futsalMode?(gs.scoringTeam===0?W/2+field.w*.26:W/2-field.w*.26):(gs.scoringTeam===0?field.x+field.w:field.x);
  syncPlayerObjects();
  players.forEach((pl,i)=>{const o=playerObjects[i];if(!o)return;const cheer=!!(celebrate&&i===gs.scorerIndex);const jump=cheer?Math.abs(Math.sin(gs.elapsed*9))*.9:0;
   o.group.position.set(worldX(pl.x),jump,worldZ(pl.y));
@@ -649,7 +649,7 @@ function drawPenaltyReplay(){pkSetFov(12);
  if(!renderer||!scene||!camera)return;
  const gs=goalSequence,p=gs.penaltySpot,aim=gs.penaltyAim||{x:.5,y:.55},dir=gs.scoringTeam===0?1:-1;
  const dur=Math.max(.001,pkReplayDuration()),t=Math.min(1,gs.elapsed/dur);
- const goalX=gs.scoringTeam===0?field.x+field.w:field.x;
+ const goalX=futsalMode?(gs.scoringTeam===0?W/2+field.w*.26:W/2-field.w*.26):(gs.scoringTeam===0?field.x+field.w:field.x);
  syncPlayerObjects();
  players.forEach((pl,i)=>{const o=playerObjects[i];if(!o)return;
   o.group.position.set(worldX(pl.x),0,worldZ(pl.y));
@@ -657,7 +657,7 @@ function drawPenaltyReplay(){pkSetFov(12);
   o.group.rotation.z=0;
   o.ring.visible=i===gs.scorerIndex;
   o.numberSprite.position.set(worldX(pl.x),2.15,worldZ(pl.y)+1.03);});
- const startX=p.x+dir*12,startY=p.y,endX=goalX+dir*6,endY=H/2+(aim.y-.5)*124;
+ const startX=p.x+dir*12,startY=p.y,endX=goalX+dir*6,endY=H/2+(aim.y-.5)*(futsalMode?62:124);
  const k=Math.min(1,t/.78);
  const bx=startX+(endX-startX)*k,by=startY+(endY-startY)*k;
  if(ballMesh)ballMesh.position.set(worldX(bx),.36,worldZ(by));
@@ -1271,12 +1271,12 @@ function pkPenaltyLeaveCinema(){
  }
  resizeThree();
 }
-function pkPenaltyProjectedGoalRect(goalX){
+function pkPenaltyProjectedGoalRect(goalX,halfW,halfH){
  if(!camera)return null;
  camera.updateMatrixWorld(true);
- const r=canvas.getBoundingClientRect(),half=4.212;
+ const r=canvas.getBoundingClientRect(),half=halfW||4.212;
  const corners=[
-  [0.04,-half],[0.04,half],[2.84,-half],[2.84,half]
+  [0.04,-half],[0.04,half],[(halfH||2.84),-half],[(halfH||2.84),half]
  ];
  const pts=corners.map(([y,z])=>{
   const v=new THREE.Vector3(worldX(goalX),y,z);v.project(camera);
@@ -1295,8 +1295,9 @@ function pkPenaltyPlaceAimMarker(){
 function drawPenaltyShootout3D(){
  if(!renderer||!scene||!camera||!pkPenaltyState)return;
  const st=pkPenaltyState,team=st.mode==='match'?st.team:st.turn%2,dir=team===0?1:-1;
- const goalPixelX=team===0?field.x+field.w:field.x;
- const spotX=goalPixelX-dir*132,spotY=H/2;
+ const pkFut=!!futsalMode;
+ const goalPixelX=pkFut?W/2+dir*field.w*.26:(team===0?field.x+field.w:field.x);
+ const spotX=goalPixelX-dir*(pkFut?90:132),spotY=H/2;
  syncPlayerObjects();
  const shooterIndex=players.findIndex(p=>p.team===team&&p.n===(st.shooterNumber||9));
  const keeperIndex=players.findIndex(p=>p.team!==team&&p.n===0);
@@ -1310,7 +1311,7 @@ function drawPenaltyShootout3D(){
  camera.position.set(camX,5.0,worldZ(spotY)+dir*2.4);
  camera.lookAt(worldX(goalPixelX-dir*1.5),1.42,worldZ(spotY));
  camera.updateMatrixWorld(true);
- st.goalRect=pkPenaltyProjectedGoalRect(goalPixelX);
+ st.goalRect=pkPenaltyProjectedGoalRect(goalPixelX,pkFut?3.2:4.212,pkFut?2.8:2.84);
  players.forEach((pl,i)=>{
   const obj=playerObjects[i];if(!obj)return;
   const isShooter=i===shooterIndex,isKeeper=i===keeperIndex;
@@ -1333,7 +1334,7 @@ function drawPenaltyShootout3D(){
    obj.group.position.set(
     worldX(goalPixelX-dir*10),
     fl?Math.sin(dive*Math.PI)*.34+(1-keeperY)*.55*dive:0,
-    worldZ(H/2+(keeperX-.5)*74*dir*dive)
+    worldZ(H/2+(keeperX-.5)*(pkFut?44:74)*dir*dive)
    );
    obj.group.rotation.set(fl?side*.92*dive:0,dir>0?-Math.PI/2:Math.PI/2,fl?side*.12*dive:0);
    if(obj.armL)obj.armL.rotation.z=fl?-.75*dive:0;
@@ -1346,7 +1347,7 @@ function drawPenaltyShootout3D(){
  if(ballMesh){
   if(fl){
    const endX=worldX(goalPixelX+dir*2.8);
-   const endZ=worldZ(H/2+(fl.shot.x-.5)*92*dir);
+   const endZ=worldZ(H/2+(fl.shot.x-.5)*(pkFut?58:92)*dir);
    const endY=.16+(1-fl.shot.y)*2.84;
    const arc=Math.sin(Math.PI*t)*.82;
    ballMesh.position.set(startX+(endX-startX)*ease,.36+(endY-.36)*ease+arc,startZ+(endZ-startZ)*ease);
@@ -1741,7 +1742,7 @@ update=function(dt){
 };
 let futsalMarkGroup=null;
 const drawBeforeFutsalCamera=draw;
-draw=function(){drawBeforeFutsalCamera();if(futsalMode&&camera&&renderer){pkSetFov(30);camera.position.set(0,48,57);camera.lookAt(0,.7,0);renderer.render(scene,camera);}};
+draw=function(){drawBeforeFutsalCamera();if(futsalMode&&camera&&renderer&&!document.body.classList.contains('pk-penalty-live')&&!(goalSequence&&goalSequence.penalty)){pkSetFov(30);camera.position.set(0,48,57);camera.lookAt(0,.7,0);renderer.render(scene,camera);}};
 const originalMakePlayers=makePlayers;
 makePlayers=function(){
  originalMakePlayers();
@@ -4584,7 +4585,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='118';
+  const BUILD='119';
   let chip=null;
   function el(){
     if(chip)return chip;
