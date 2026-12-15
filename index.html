@@ -167,6 +167,7 @@
 <button class="pk-mode" id="pkBazelLeague"><span>⭐</span><b>Bazel League</b><small>Bazel League Teams</small></button>
 <button class="pk-mode" id="pkTwoVTwoLeague" type="button"><span>👥</span><b>2v2 Super League</b><small>Two players a side · FC Chicken Wings vs Cookers FC</small></button>
 <button class="pk-mode" id="pkApexCup" type="button"><span>🏆</span><b>The Apex Cup Tournament</b><small>12 teams · Group stage → Knockouts → Final</small></button>
+<button class="pk-mode" id="pkCustomLeague" type="button"><span>🛠️</span><b>Custom Tournament</b><small>Create your own · name it · up to 12 teams · your format</small></button>
 <button class="pk-mode" id="pkOtherLeague" type="button"><span>🌐</span><b>Other</b><small>Other modes</small></button>
 </div>
 </section>
@@ -2019,7 +2020,7 @@ window.pkEngine={
       document.querySelectorAll('.pk-screen').forEach(s=>{s.hidden=true;});
       const cd=document.getElementById('pkCountdown');if(cd)cd.hidden=true;
       /* The Apex and Bazel pages are opaque full-screen overlays: hide whichever one launched this tie. */
-      ['apexRoot','bzlRoot','twRoot'].forEach(id=>{const root=document.getElementById(id);if(!root)return;if(!root.hidden)pkTournamentCtx.root=id;root.hidden=true;});
+      ['ctRoot','apexRoot','bzlRoot','twRoot'].forEach(id=>{const root=document.getElementById(id);if(!root)return;if(!root.hidden)pkTournamentCtx.root=id;root.hidden=true;});
       const comp=document.querySelector('.matchhead .competition');if(comp)comp.textContent=opts.competition||'APEX CUP';
       const title=document.querySelector('.matchhead .matchtitle');if(title)title.textContent=opts.home.name+' vs '+opts.away.name;
       const quickEnd=document.getElementById('pkQuickEnd');if(quickEnd)quickEnd.style.display='none';
@@ -2901,8 +2902,8 @@ document.querySelectorAll('.crest img[alt="Dragonwolves FC logo"]').forEach(img=
 </style>
 <style>
 /* ===== THE APEX CUP ===== */
-#apexRoot,#bzlRoot,#twRoot{position:fixed;inset:0;z-index:3000;overflow-y:auto;background:radial-gradient(ellipse at 50% -10%,#1c5d38 0,#0b2417 45%,#050f0a 100%);color:#f0fdf4;font-family:var(--site-font-body)}
-#apexRoot[hidden],#bzlRoot[hidden],#twRoot[hidden]{display:none}
+#ctRoot,#apexRoot,#bzlRoot,#twRoot{position:fixed;inset:0;z-index:3000;overflow-y:auto;background:radial-gradient(ellipse at 50% -10%,#1c5d38 0,#0b2417 45%,#050f0a 100%);color:#f0fdf4;font-family:var(--site-font-body)}
+#ctRoot[hidden],#apexRoot[hidden],#bzlRoot[hidden],#twRoot[hidden]{display:none}
 .axp-topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;justify-content:space-between;padding:14px clamp(14px,3vw,30px);background:#08150fe8;border-bottom:1px solid #2b4f3a;backdrop-filter:blur(10px)}
 .axp-brand{display:flex;align-items:center;gap:11px;min-width:0}
 .axp-brand .axp-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#4ade80,#16a34a);font-size:22px;box-shadow:0 6px 18px #0006;flex:0 0 auto}
@@ -3063,7 +3064,7 @@ document.querySelectorAll('.crest img[alt="Dragonwolves FC logo"]').forEach(img=
 @keyframes axpLiftCycle{0%{transform:translateY(0)}12%{transform:translateY(-14px)}24%{transform:translateY(0)}29%{transform:translateY(4px)}34%{transform:translateY(0)}39%{transform:translateY(4px)}44%{transform:translateY(0)}49%{transform:translateY(4px)}54%{transform:translateY(0)}58%{transform:translateY(-30px)}96%{transform:translateY(-30px)}100%{transform:translateY(0)}}
 .axp-backbracket{position:absolute;left:clamp(10px,2.5vw,26px);bottom:clamp(10px,2.5vw,26px);z-index:20;padding:12px 18px;border-radius:12px;background:#07150fe0;border:1px solid #ffffff45;color:#eafff0;font-size:11px;font-weight:950;letter-spacing:1px;backdrop-filter:blur(8px);box-shadow:0 8px 24px #0009;cursor:pointer}
 .axp-backbracket:hover{background:#12291ce0}
-@media(max-width:620px){.axp-topbar{gap:8px;padding:10px 12px}.axp-brand small{display:none}.axp-brand b{font-size:12px;letter-spacing:1.6px}.axp-stagechip{font-size:8px;padding:5px 8px}.axp-homebtn{padding:8px 10px;font-size:10px}.axp-title{letter-spacing:-1px}.axp-group-pick{gap:8px}.axp-group-btn{width:66px;height:62px;font-size:20px}}
+.ct-locked{opacity:.85;cursor:default}.ct-fmtrow{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}.ct-fmt{flex:1 1 150px;text-align:left;padding:14px 16px;border-radius:14px;background:#0a1f14;border:1px solid #ffffff2e;color:#eafff0;cursor:pointer}.ct-fmt b{display:block;font-size:15px}.ct-fmt small{display:block;color:#9db8a8;font-size:11px;margin-top:3px;line-height:1.35}.ct-fmt.selected{background:#125c33;border-color:#7ee2a8;box-shadow:0 0 0 2px #7ee2a866}.ct-opt{display:inline-block;margin:0 8px 8px 0;padding:10px 16px;border-radius:999px;background:#0a1f14;border:1px solid #ffffff2e;color:#eafff0;font-weight:800;cursor:pointer}.ct-opt.selected{background:#125c33;border-color:#7ee2a8}.ct-name{width:min(560px,92%);padding:14px 18px;border-radius:14px;border:1px solid #ffffff45;background:#07150fe8;color:#fff;font-size:18px;font-weight:800;text-align:center}.ct-msg{color:#ffb4b4;font-size:13px;min-height:18px;margin:8px 0}.ct-saved{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#0a1f14cc;border:1px solid #ffffff30;border-radius:14px;padding:12px 16px;margin:0 auto 18px;max-width:760px}.ct-saved button{padding:10px 16px;border-radius:10px;border:1px solid #ffffff45;background:#125c33;color:#fff;font-weight:900;cursor:pointer}.ct-saved button.ct-danger{background:#5c1212}.ct-champ{display:flex;gap:16px;align-items:center;justify-content:center;margin:10px auto 20px;text-align:left}.ct-champ .axp-badge{width:64px;height:64px;font-size:20px}.ct-wide{max-width:860px;margin:0 auto 18px}@media(max-width:620px){.axp-topbar{gap:8px;padding:10px 12px}.axp-brand small{display:none}.axp-brand b{font-size:12px;letter-spacing:1.6px}.axp-stagechip{font-size:8px;padding:5px 8px}.axp-homebtn{padding:8px 10px;font-size:10px}.axp-title{letter-spacing:-1px}.axp-group-pick{gap:8px}.axp-group-btn{width:66px;height:62px;font-size:20px}}
 </style>
 <div hidden="" id="apexRoot">
 <div class="axp-topbar">
@@ -3106,6 +3107,47 @@ document.querySelectorAll('.crest img[alt="Dragonwolves FC logo"]').forEach(img=
 <button class="axp-skip" id="axpSkipBtn" type="button">SKIP CELEBRATION<small>Double-press to return home</small></button>
 </div>
 </div>
+<div id="ctRoot" hidden>
+  <div class="axp-topbar">
+    <div class="axp-brand"><div class="axp-mark">🛠️</div><div><b>CUSTOM TOURNAMENT</b><small>CREATE YOUR OWN</small></div></div>
+    <span id="ctStageChip" class="axp-stagechip">CREATOR</span>
+    <button type="button" id="ctHomeBtn" class="axp-homebtn">← Home</button>
+  </div>
+  <main class="axp-main">
+    <section id="ctSetup" class="axp-screen">
+      <div class="axp-eyebrow">YOUR TOURNAMENT · YOUR RULES · UP TO 12 TEAMS</div>
+      <h1 class="axp-title">Create your tournament</h1>
+      <p class="axp-sub">Name it, pick your team, choose which clubs take part (maximum 12), then organise it however you like.</p>
+      <div id="ctSavedBar" class="ct-saved" hidden><span id="ctSavedText"></span><button type="button" data-ctact="continue">CONTINUE</button><button type="button" class="ct-danger" data-ctact="discard">DISCARD</button></div>
+      <div class="axp-sectionhead"><h2>Tournament name</h2><div class="axp-line"></div></div>
+      <p style="text-align:center"><input id="ctName" class="ct-name" type="text" maxlength="40" placeholder="My Custom Tournament" autocomplete="off"></p>
+      <div class="axp-sectionhead"><h2>Your team</h2><div class="axp-line"></div><span class="axp-hint">THE TEAM YOU CONTROL</span></div>
+      <div id="ctYourGrid" class="axp-teamgrid"></div>
+      <div class="axp-sectionhead"><h2>Teams in the tournament</h2><div class="axp-line"></div><span id="ctTeamCount" class="axp-hint">0 / 12 SELECTED</span></div>
+      <div id="ctTeamGrid" class="axp-teamgrid"></div>
+      <div class="axp-sectionhead"><h2>Format</h2><div class="axp-line"></div></div>
+      <div class="ct-fmtrow">
+        <button type="button" class="ct-fmt" data-ctfmt="league"><b>League</b><small>Everyone plays everyone once. Draws stand. Top of the table wins.</small></button>
+        <button type="button" class="ct-fmt" data-ctfmt="groups"><b>Groups + Knockouts</b><small>Groups first, then the top teams go head-to-head in knockouts.</small></button>
+        <button type="button" class="ct-fmt" data-ctfmt="knockout"><b>Straight Knockout</b><small>One bad game and you are out. Draws go to extra time, then penalties.</small></button>
+      </div>
+      <div id="ctGroupOpts">
+        <div class="axp-sectionhead"><h2>Teams per group</h2><div class="axp-line"></div></div>
+        <p style="text-align:center"><button type="button" class="ct-opt" data-ctgsize="3">3 teams</button><button type="button" class="ct-opt" data-ctgsize="4">4 teams</button></p>
+        <div class="axp-sectionhead"><h2>Who reaches the knockouts?</h2><div class="axp-line"></div></div>
+        <p style="text-align:center"><button type="button" class="ct-opt" data-ctqual="1">Top 1 per group</button><button type="button" class="ct-opt" data-ctqual="2">Top 2 per group</button></p>
+      </div>
+      <p id="ctSummary" class="axp-note"></p>
+      <p id="ctMsg" class="ct-msg"></p>
+      <div class="axp-startwrap"><button type="button" id="ctStartBtn" class="axp-start" disabled>START TOURNAMENT ⚽</button></div>
+      <p class="axp-note">Every match can be PLAYED like a classic match or SIMULATE-d. Group and league draws stand with no shootout; drawn knockout ties go to extra time, then penalties.</p>
+    </section>
+    <section id="ctStage" class="axp-screen" hidden>
+      <div id="ctStageBody"></div>
+    </section>
+  </main>
+</div>
+
 <div hidden="" id="bzlRoot">
 <div class="axp-topbar">
 <div class="axp-brand"><div class="axp-mark">⭐</div><div><b>BAZEL LEAGUE</b><small>BAZEL TOURNAMENT</small></div></div>
@@ -3928,6 +3970,321 @@ else initApex();
 })();
 </script>
 <script>
+/* ===== CUSTOM TOURNAMENT: create your own tournament (name, up to 12 teams, your format) ===== */
+(function(){
+'use strict';
+var TEAMS=[
+ {id:'fcw',name:'FC Chicken Wings',short:'FCW',strength:82,color:'#f59e0b'},
+ {id:'dwf',name:'Dragonwolves FC',short:'DWF',strength:84,color:'#2878ff'},
+ {id:'arg',name:'Argens',short:'ARG',strength:72,color:'#ffffff'},
+ {id:'bfr',name:'Bears FC',short:'BRS',strength:76,color:'#8b4a2b'},
+ {id:'apu',name:'Apex United',short:'APX',strength:88,color:'#ef4444'},
+ {id:'irc',name:'Ironclad FC',short:'IRC',strength:80,color:'#94a3b8'},
+ {id:'vgs',name:'Vanguard Strikers',short:'VGS',strength:82,color:'#7dd3fc'},
+ {id:'cra',name:'Crimson Athletic',short:'CRA',strength:79,color:'#111111'},
+ {id:'vlr',name:'Velocity Rovers',short:'VLR',strength:75,color:'#8b5cf6'},
+ {id:'tns',name:'Titan Sporting',short:'TNS',strength:86,color:'#a855f7'},
+ {id:'rso',name:'Real Sovereign',short:'RSO',strength:83,color:'#16a34a'},
+ {id:'phx',name:'Phantom XI',short:'PHX',strength:77,color:'#800000'}
+];
+var SAVE_KEY='pkCustomSave.v1';
+function $(id){return document.getElementById(id);}
+function byId(id){for(var i=0;i<TEAMS.length;i++)if(TEAMS[i].id===id)return TEAMS[i];return TEAMS[0];}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function badgeText(c){var n=parseInt(String(c).replace('#',''),16);var r=(n>>16)&255,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#08150f':'#ffffff';}
+function badge(t){return '<span class="axp-badge" style="background:'+t.color+';color:'+badgeText(t.color)+'">'+t.short+'</span>';}
+function dot(t){return '<span class="axp-dot" style="background:'+t.color+';color:'+t.color+'"></span>';}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x;}return a;}
+function poisson(lambda){var L=Math.exp(-Math.max(.15,lambda));var k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
+function simScore(a,b){var diff=(a.strength-b.strength)/11;var la=Math.max(.3,1.3+diff*.55),lb=Math.max(.3,1.3-diff*.55);return [Math.min(poisson(la),5),Math.min(poisson(lb),5)];}
+function simPens(a,b){var edge=((a.strength-b.strength)/100)*.14;var pa=Math.min(.9,Math.max(.5,.68+edge)),pb=Math.min(.9,Math.max(.5,.68-edge));var sa=0,sb=0;for(var i=0;i<5;i++){if(Math.random()<pa)sa++;if(Math.random()<pb)sb++;}var g=0;while(sa===sb&&g++<20){if(Math.random()<pa)sa++;if(Math.random()<pb)sb++;}if(sa===sb)sa++;return {sa:sa,sb:sb};}
+function mkMatch(a,b){return {a:a,b:b,sa:null,sb:null,penA:null,penB:null,winner:null,played:false};}
+function pairSeq(ids){var out=[];for(var i=0;i+1<ids.length;i+=2)out.push(mkMatch(ids[i],ids[i+1]));return out;}
+function allPairs(ids){var out=[];for(var i=0;i<ids.length;i++)for(var j=i+1;j<ids.length;j++)out.push(mkMatch(ids[i],ids[j]));return out;}
+function pow2ceil(n){var p=1;while(p<n)p*=2;return p;}
+function nameForSize(n){if(n<=2)return 'Final';if(n===4)return 'Semi-Finals';if(n===8)return 'Quarter-Finals';return 'Round of '+n;}
+function buildKo(seeds){
+  var size=pow2ceil(seeds.length),byes=size-seeds.length;
+  if(!byes)return [{name:nameForSize(size),isFinal:size===2,matches:pairSeq(seeds)}];
+  return [{name:nameForSize(size),isFinal:false,byeIds:seeds.slice(0,byes),matches:pairSeq(seeds.slice(byes))}];
+}
+function standingsFor(teams,matches){
+  var st={};teams.forEach(function(id){st[id]={id:id,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};});
+  matches.forEach(function(m){if(!m.played)return;var A=st[m.a],B=st[m.b];if(!A||!B)return;A.p++;B.p++;A.gf+=m.sa;A.ga+=m.sb;B.gf+=m.sb;B.ga+=m.sa;
+    if(m.sa>m.sb){A.w++;B.l++;A.pts+=3;}else if(m.sb>m.sa){B.w++;A.l++;B.pts+=3;}else{A.d++;B.d++;A.pts++;B.pts++;}});
+  return Object.keys(st).map(function(k){return st[k];}).sort(function(x,y){return y.pts-x.pts||((y.gf-y.ga)-(x.gf-x.ga))||y.gf-x.gf||x.id.localeCompare(y.id);});
+}
+/* ---------- draft (creator) ---------- */
+var draft={yourId:null,included:[],format:'groups',groupSize:4,qualifiers:2};
+var tourn=null;
+function draftValid(){
+  var n=draft.included.length;
+  if(!draft.yourId)return {ok:false,msg:'Pick YOUR TEAM first — the team you will control.'};
+  if(n<2)return {ok:false,msg:'Include at least 2 teams (maximum 12).'};
+  if(draft.format==='groups'){
+    if(n%draft.groupSize!==0)return {ok:false,msg:'For groups of '+draft.groupSize+', the team count must divide evenly — you have '+n+' teams. Add or remove teams, or change the group size.'};
+    if(draft.qualifiers*(n/draft.groupSize)<2)return {ok:false,msg:'Those settings send fewer than 2 teams to the knockouts.'};
+  }
+  return {ok:true,msg:''};
+}
+function draftSummary(){
+  var n=draft.included.length;
+  if(draft.format==='league')return n+' team(s) · League — everyone plays everyone once ('+(n*(n-1)/2)+' matches) · draws stand · top of the table wins the trophy';
+  if(draft.format==='knockout')return n+' team(s) · Straight knockout ('+(n-1)+' ties) · draws go to extra time, then penalties';
+  var g=n/draft.groupSize;
+  return n+' teams · '+g+' group(s) of '+draft.groupSize+' · top '+draft.qualifiers+' per group reach the knockouts · group draws stand, knockout draws go to penalties';
+}
+function renderDraft(){
+  $('ctYourGrid').innerHTML=TEAMS.map(function(t){
+    return '<button type="button" class="axp-teambtn'+(draft.yourId===t.id?' selected':'')+'" data-ctyour="'+t.id+'">'+badge(t)+'<b>'+esc(t.name)+'</b><small>OVR '+t.strength+'</small></button>';
+  }).join('');
+  $('ctTeamGrid').innerHTML=TEAMS.map(function(t){
+    var inc=draft.included.indexOf(t.id)>=0,mine=draft.yourId===t.id;
+    return '<button type="button" class="axp-teambtn'+(inc?' selected':'')+(mine?' ct-locked':'')+'" data-ctteam="'+t.id+'">'+badge(t)+'<b>'+esc(t.name)+'</b><small>'+(mine?'YOUR TEAM':(inc?'IN · tap to remove':'TAP TO INCLUDE'))+'</small></button>';
+  }).join('');
+  $('ctTeamCount').textContent=draft.included.length+' / 12 SELECTED';
+  var fmts=document.querySelectorAll('[data-ctfmt]');
+  fmts.forEach(function(b){b.classList.toggle('selected',b.dataset.ctfmt===draft.format);});
+  $('ctGroupOpts').hidden=draft.format!=='groups';
+  var gs=document.querySelectorAll('[data-ctgsize]');
+  gs.forEach(function(b){b.classList.toggle('selected',+b.dataset.ctgsize===draft.groupSize);});
+  var q=document.querySelectorAll('[data-ctqual]');
+  q.forEach(function(b){b.classList.toggle('selected',+b.dataset.ctqual===draft.qualifiers);});
+  var v=draftValid();
+  $('ctSummary').textContent=draftSummary();
+  $('ctMsg').textContent=v.msg;
+  $('ctStartBtn').disabled=!v.ok;
+  var bar=$('ctSavedBar');
+  var saved=null;try{saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');}catch(e){}
+  if(saved&&saved.tourn){
+    bar.hidden=false;
+    $('ctSavedText').textContent='Saved tournament: '+saved.tourn.name+' ('+saved.tourn.teamIds.length+' teams · '+saved.tourn.format+')';
+  }else bar.hidden=true;
+}
+/* ---------- engine ---------- */
+function simResult(m,knockout){
+  var s=simScore(byId(m.a),byId(m.b));var res={sa:s[0],sb:s[1],penA:null,penB:null,winner:null};
+  if(knockout){if(s[0]===s[1]){var p=simPens(byId(m.a),byId(m.b));res.penA=p.sa;res.penB=p.sb;res.winner=p.sa>p.sb?m.a:m.b;}else res.winner=s[0]>s[1]?m.a:m.b;}
+  return res;
+}
+async function playEngine(m,knockout,label){
+  if(!window.pkEngine||typeof window.pkEngine.start!=='function')return simResult(m,knockout);
+  var A=byId(m.a),B=byId(m.b),uid=tourn.yourId;
+  var userIsHome=m.a===uid,userTeam=userIsHome?A:B,oppTeam=userIsHome?B:A;
+  var res=null;
+  try{res=await window.pkEngine.start({home:{name:userTeam.name,short:userTeam.short,color:userTeam.color,dark:userTeam.color},away:{name:oppTeam.name,short:oppTeam.short,color:oppTeam.color,dark:oppTeam.color},allowDraw:!knockout,tournament:true,competition:tourn.name.toUpperCase()+' · '+label+(knockout?' · KNOCKOUT':'')});}catch(e){return simResult(m,knockout);}
+  if(!res)return null;
+  if(res.forfeit){
+    return {forfeit:true,disqualified:!!knockout&&(m.a===uid||m.b===uid),sa:userIsHome?0:3,sb:userIsHome?3:0,penA:null,penB:null,winner:userIsHome?m.b:m.a};
+  }
+  var sa=userIsHome?res.sa:res.sb,sb=userIsHome?res.sb:res.sa,penA=null,penB=null,winner=null;
+  if(res.penA!=null){penA=userIsHome?res.penA:res.penB;penB=userIsHome?res.penB:res.penA;winner=penA>penB?m.a:m.b;}
+  else if(knockout&&sa!==sb)winner=sa>sb?m.a:m.b;
+  if(knockout&&!winner){var p=simPens(userTeam,oppTeam);penA=userIsHome?p.sa:p.sb;penB=userIsHome?p.sb:p.sa;winner=p.sa>p.sb?m.a:m.b;}
+  return {sa:sa,sb:sb,penA:penA,penB:penB,winner:winner,forfeit:false};
+}
+function applyResult(m,res){
+  m.sa=res.sa;m.sb=res.sb;m.penA=res.penA;m.penB=res.penB;m.winner=res.winner;m.played=true;
+  if(res.disqualified)m.dq=true;
+}
+function groupDone(g){return g.matches.every(function(m){return m.played;});}
+function advanceKo(){
+  var round=tourn.rounds[tourn.roundIndex];if(!round)return;
+  if(!round.matches.every(function(m){return m.played;}))return;
+  if(round.isFinal){tourn.champion=round.matches[0].winner;tourn.phase='done';return;}
+  var winners=round.matches.map(function(m){return m.winner||m.a;});
+  var teams=winners;
+  if(round.byeIds&&round.byeIds.length){
+    teams=[];var wi=0;
+    round.byeIds.forEach(function(bid){teams.push(bid);if(wi<winners.length)teams.push(winners[wi++]);});
+    while(wi<winners.length)teams.push(winners[wi++]);
+  }
+  tourn.rounds.push({name:nameForSize(teams.length),isFinal:teams.length===2,matches:pairSeq(teams)});
+  tourn.roundIndex++;
+}
+function afterPlayed(){
+  if(tourn.phase==='league'){
+    if(tourn.leagueMatches.every(function(m){return m.played;})){tourn.champion=standingsFor(tourn.teamIds,tourn.leagueMatches)[0].id;tourn.phase='done';}
+  }else if(tourn.phase==='group'){
+    tourn.groups.forEach(function(g){g.done=groupDone(g);});
+  }else if(tourn.phase==='ko'){advanceKo();}
+  ctSave();renderStage();
+}
+async function playCtMatch(m,knockout,label){
+  if(!tourn||tourn.busy||m.played)return;
+  tourn.busy=true;
+  var res=null;
+  try{res=await playEngine(m,knockout,label);}catch(e){res=simResult(m,knockout);}
+  tourn.busy=false;
+  if(!res){renderStage();return;}
+  applyResult(m,res);afterPlayed();
+}
+function simCtMatch(m,knockout){if(m.played)return;applyResult(m,simResult(m,knockout));afterPlayed();}
+/* ---------- rendering ---------- */
+function fixtureButtons(kind,idx,A,B){
+  return '<button type="button" class="axp-playbtn" data-ctplay="'+kind+':'+idx+'">▶ PLAY · '+A.short+' vs '+B.short+'</button><button type="button" class="axp-simbtn" data-ctsim="'+kind+':'+idx+'">SIMULATE</button>';
+}
+function tableHTML(teams,matches,highlightId){
+  var rows=standingsFor(teams,matches).map(function(r){
+    var t=byId(r.id);
+    return '<tr class="'+(r.id===highlightId?'axp-userrow':'')+'"><td class="axp-teamcol"><div class="axp-rowteam">'+dot(t)+'<span>'+esc(t.name)+'</span></div></td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td class="axp-pts">'+r.pts+'</td></tr>';
+  }).join('');
+  return '<table class="axp-table"><thead><tr><th class="axp-teamcol">TEAM</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>PTS</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function fixtureLine(m,buttons){
+  var A=byId(m.a),B=byId(m.b);
+  var line='<div class="axp-fixture">'+dot(A)+'<span>'+A.short+'</span><span style="color:#5f8270">v</span>'+dot(B)+'<span>'+B.short+'</span>'+(m.played?'<span class="axp-score">'+m.sa+' – '+m.sb+'</span>':'<span class="axp-score axp-pending">TO PLAY</span>')+'</div>';
+  return line+(m.played?'':buttons||'');
+}
+function doneButtons(){
+  return '<div class="axp-continue"><button type="button" data-ctact="new">CREATE NEW TOURNAMENT</button> <button type="button" class="axp-ghost" data-ctact="home">HOME</button></div>';
+}
+function champBanner(){
+  var c=byId(tourn.champion);
+  return '<div class="ct-champ">'+badge(c)+'<div><h1 class="axp-title" style="margin:0">'+esc(c.name)+'</h1><p class="axp-sub" style="margin:2px 0 0">'+(tourn.champion===tourn.yourId?'YOU WIN THE '+esc(tourn.name.toUpperCase())+'! 🏆':'WINNERS OF THE '+esc(tourn.name.toUpperCase())+' 🏆')+'</p></div></div>';
+}
+function renderStage(){
+  var body=$('ctStageBody');if(!body||!tourn)return;
+  var chip=$('ctStageChip');
+  var html='<div class="axp-eyebrow">'+esc(tourn.name.toUpperCase())+'</div>';
+  if(tourn.phase==='league'||(tourn.phase==='done'&&tourn.format==='league')){
+    chip.textContent='LEAGUE';
+    if(tourn.phase==='done')html+=champBanner();
+    else html+='<h1 class="axp-title">League table</h1><p class="axp-sub">Everyone plays everyone once. Draws stand — top of the table lifts the trophy.</p>';
+    html+='<div class="axp-group ct-wide">'+tableHTML(tourn.teamIds,tourn.leagueMatches,tourn.yourId)+'</div>';
+    html+='<div class="axp-groupgames ct-wide">'+tourn.leagueMatches.map(function(m,i){return fixtureLine(m,fixtureButtons('L',i,byId(m.a),byId(m.b)));}).join('')+'</div>';
+    if(tourn.phase==='done')html+=doneButtons();
+  }else if(tourn.phase==='group'){
+    chip.textContent='GROUP STAGE';
+    html+='<h1 class="axp-title">Group stage</h1><p class="axp-sub">Play any match yourself like a classic match, or SIMULATE it. Draws are allowed here — a level score stands, no shootout. Top '+tourn.qualifiers+' in each group reach the knockouts.</p>';
+    html+='<div class="axp-groups">'+tourn.groups.map(function(g,gi){
+      var games=g.matches.map(function(m,mi){
+        return fixtureLine(m,g.done?'':fixtureButtons('G'+gi,mi,byId(m.a),byId(m.b)));
+      }).join('');
+      return '<div class="axp-group'+(g.teams.indexOf(tourn.yourId)>=0?' axp-mine':'')+(g.done?' axp-done':'')+'"><div class="axp-grouphead"><b>GROUP '+g.id+'</b><span class="axp-pill">'+(g.teams.indexOf(tourn.yourId)>=0?'YOUR GROUP':(g.done?'COMPLETE':'IN PROGRESS'))+'</span></div>'+tableHTML(g.teams,g.matches,tourn.yourId)+'<div class="axp-groupgames">'+games+'</div></div>';
+    }).join('')+'</div>';
+    if(tourn.groups.every(groupDone))html+='<div class="axp-continue"><button type="button" data-ctact="to-ko">GO TO KNOCKOUTS →</button></div>';
+  }else{
+    var r=tourn.rounds[tourn.roundIndex];
+    chip.textContent=tourn.phase==='done'?'CHAMPIONS':(r?r.name.toUpperCase():'KNOCKOUTS');
+    if(tourn.phase==='done')html+=champBanner();
+    else html+='<h1 class="axp-title">Knockout stage</h1><p class="axp-sub">Win or go home. Drawn ties go to extra time, then a penalty shootout.</p>';
+    html+='<div class="axp-bracket">'+tourn.rounds.map(function(rd,ri){
+      return '<div class="axp-round"><div class="axp-roundhead">'+esc(rd.name.toUpperCase())+'</div>'+rd.matches.map(function(m,mi){
+        var A=byId(m.a),B=byId(m.b),mine=m.a===tourn.yourId||m.b===tourn.yourId;
+        function row(t,score,isW){return '<div class="axp-matchrow'+(isW?' axp-winner':'')+'">'+dot(t)+'<span class="axp-mname">'+esc(t.name)+'</span><span class="axp-mscore'+(m.played?'':' axp-pending')+'">'+(m.played?score:'–')+'</span></div>';}
+        var pen=m.penA!=null?' <span class="axp-tag">PENS '+m.penA+'–'+m.penB+'</span>':'';
+        var foot;
+        if(!m.played)foot='<div class="axp-matchfoot"><button type="button" class="axp-simbtn" data-ctplay="K'+ri+':'+mi+'">▶ PLAY MATCH</button>'+(mine?'':'<button type="button" class="axp-simbtn" data-ctsim="K'+ri+':'+mi+'">SIMULATE</button>')+'</div>';
+        else foot='<div class="axp-matchfoot"><span class="axp-hint">'+(m.dq?'DISQUALIFIED · FORFEIT 0–3':(m.penA!=null?'WON ON PENALTIES':'FULL TIME'))+(m.winner?' · '+esc(byId(m.winner).name)+' ADVANCE':'')+'</span></div>';
+        return '<div class="axp-match'+(mine?' axp-mine':'')+(m.played?' axp-finished':'')+'">'+row(A,m.sa+pen,m.winner===m.a)+row(B,m.sb+pen,m.winner===m.b)+foot+'</div>';
+      }).join('')+'</div>';
+    }).join('')+'</div>';
+    if(tourn.phase==='done')html+=doneButtons();
+  }
+  body.innerHTML=html;
+}
+/* ---------- start / save / open ---------- */
+function startCustom(){
+  var v=draftValid();if(!v.ok)return;
+  var name=($('ctName').value||'').trim()||'My Custom Tournament';
+  var teamIds=TEAMS.filter(function(t){return draft.included.indexOf(t.id)>=0;}).map(function(t){return t.id;});
+  var others=shuffle(teamIds.filter(function(id){return id!==draft.yourId;}));
+  tourn={name:name,yourId:draft.yourId,teamIds:teamIds,format:draft.format,groupSize:draft.groupSize,qualifiers:draft.qualifiers,phase:'group',groups:[],leagueMatches:[],rounds:[],roundIndex:0,champion:null,busy:false};
+  if(draft.format==='league'){tourn.phase='league';tourn.leagueMatches=allPairs(teamIds);}
+  else if(draft.format==='knockout'){tourn.phase='ko';tourn.rounds=buildKo([draft.yourId].concat(others));}
+  else{
+    var ng=teamIds.length/draft.groupSize,letters='ABCDEFGH';
+    for(var gi=0;gi<ng;gi++){
+      var gt=gi===0?[draft.yourId].concat(others.slice(0,draft.groupSize-1)):others.slice((gi-1)*draft.groupSize+draft.groupSize-1,gi*draft.groupSize+draft.groupSize-1);
+      tourn.groups.push({id:letters[gi],teams:gt,matches:allPairs(gt),done:false});
+    }
+  }
+  $('ctSetup').hidden=true;$('ctStage').hidden=false;
+  ctSave();renderStage();
+  var root=$('ctRoot');if(root)root.scrollTop=0;
+}
+function ctSave(){try{if(tourn)localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,tourn:tourn}));}catch(e){}}
+function ctLoadSaved(){
+  try{var d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(d&&d.tourn&&d.tourn.teamIds&&d.tourn.yourId){tourn=d.tourn;tourn.busy=false;return true;}}catch(e){}
+  return false;
+}
+function ctGoHome(){
+  ctSave();
+  $('ctRoot').hidden=true;
+  document.querySelectorAll('.pk-screen').forEach(function(s){s.hidden=s.id!=='pkHome';});
+  var home=document.getElementById('pkHome');
+  if(home){home.hidden=false;home.style.display='flex';home.style.visibility='visible';home.style.opacity='1';}
+  document.body.classList.remove('pk-match','pk-setup');
+  if(tourn)tourn.busy=false;
+}
+function openCustom(){
+  var league=document.getElementById('pkLeagueSelect');if(league)league.hidden=true;
+  var home=document.getElementById('pkHome');if(home){home.hidden=true;home.style.display='none';}
+  $('ctRoot').hidden=false;$('ctRoot').scrollTop=0;
+  $('ctSetup').hidden=false;$('ctStage').hidden=true;
+  renderDraft();
+}
+function initCustom(){
+  if(!$('ctRoot'))return;
+  var card=document.getElementById('pkCustomLeague');
+  if(card)card.addEventListener('click',openCustom);
+  $('ctHomeBtn').addEventListener('click',ctGoHome);
+  $('ctName').addEventListener('input',function(){});
+  $('ctYourGrid').addEventListener('click',function(e){
+    var b=e.target.closest('[data-ctyour]');if(!b)return;
+    draft.yourId=b.dataset.ctyour;
+    if(draft.included.indexOf(draft.yourId)<0)draft.included.push(draft.yourId);
+    renderDraft();
+  });
+  $('ctTeamGrid').addEventListener('click',function(e){
+    var b=e.target.closest('[data-ctteam]');if(!b)return;
+    var id=b.dataset.ctteam;
+    if(id===draft.yourId)return;
+    var i=draft.included.indexOf(id);
+    if(i>=0)draft.included.splice(i,1);else draft.included.push(id);
+    renderDraft();
+  });
+  $('ctSetup').addEventListener('click',function(e){
+    var f=e.target.closest('[data-ctfmt]');if(f){draft.format=f.dataset.ctfmt;renderDraft();return;}
+    var gs=e.target.closest('[data-ctgsize]');if(gs){draft.groupSize=+gs.dataset.ctgsize;renderDraft();return;}
+    var q=e.target.closest('[data-ctqual]');if(q){draft.qualifiers=+q.dataset.ctqual;renderDraft();return;}
+    var a=e.target.closest('[data-ctact]');if(!a)return;
+    if(a.dataset.ctact==='continue'){if(ctLoadSaved()){$('ctSetup').hidden=true;$('ctStage').hidden=false;renderStage();}}
+    else if(a.dataset.ctact==='discard'){try{localStorage.removeItem(SAVE_KEY);}catch(err){}tourn=null;renderDraft();}
+  });
+  $('ctStartBtn').addEventListener('click',startCustom);
+  $('ctStageBody').addEventListener('click',function(e){
+    if(!tourn)return;
+    var act=e.target.closest('[data-ctact]');
+    if(act){
+      var a=act.dataset.ctact;
+      if(a==='home')ctGoHome();
+      else if(a==='new'){$('ctStage').hidden=true;$('ctSetup').hidden=false;tourn=null;renderDraft();}
+      else if(a==='to-ko'){
+        var seeds=[];
+        for(var q=1;q<=tourn.qualifiers;q++)tourn.groups.forEach(function(g){seeds.push(standingsFor(g.teams,g.matches)[q-1].id);});
+        tourn.rounds=buildKo(seeds);tourn.roundIndex=0;tourn.phase='ko';ctSave();renderStage();
+      }
+      return;
+    }
+    var sim=e.target.closest('[data-ctsim]'),play=e.target.closest('[data-ctplay]');
+    var btn=play||sim;if(!btn)return;
+    var kind=btn.dataset.ctplay||btn.dataset.ctsim;
+    var parts=kind.split(':'),tag=parts[0],idx=+parts[1];
+    var m=null,knockout=false,label='';
+    if(tag==='L'){m=tourn.leagueMatches[idx];label='LEAGUE';}
+    else if(tag[0]==='G'){var g=tourn.groups[+tag.slice(1)];if(g&&!g.done)m=g.matches[idx];label='GROUP '+g.id;}
+    else if(tag[0]==='K'){var rd=tourn.rounds[+tag.slice(1)];if(rd){m=rd.matches[idx];knockout=true;label=rd.name;}}
+    if(!m||m.played)return;
+    if(sim)simCtMatch(m,knockout);else playCtMatch(m,knockout,label);
+  });
+  renderDraft();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCustom);else initCustom();
+})();
+</script>
+<script>
 /* ===== TOURNAMENT MODULE: one group of three, then the final =====
    Runs twice: the Bazel Tournament and the 2s Tournament (2v2 matches). */
 window.pkMakeTournament=function(cfg){
@@ -4648,7 +5005,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='122';
+  const BUILD='123';
   let chip=null;
   function el(){
     if(chip)return chip;
