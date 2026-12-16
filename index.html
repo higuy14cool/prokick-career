@@ -5006,7 +5006,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='124';
+  const BUILD='125';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -5365,9 +5365,10 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     }
     if(!out.jerseys.some(j=>j.id===out.kitId))out.kitId=out.jerseys[0].id;
     if(legacyChamp){try{localStorage.setItem(WALLET+'_'+current(),JSON.stringify(out));}catch(_){}}
-    // One-time correction for haidarkassir12, whose tournament win paid the old $3,000 prize.
-    if(current()==='haidarkassir12'&&!out.apexWinPrize){
-      out.money=Math.min(999999,out.money+10000);out.apexWinPrize=true;
+    // One-time corrections for haidarkassir12: the tournament win paid the old $3,000 prize, then a $1,000,000 owner grant.
+    if(current()==='haidarkassir12'&&(!out.apexWinPrize||!out.millionGrant)){
+      if(!out.apexWinPrize){out.money=out.money+10000;out.apexWinPrize=true;}
+      if(!out.millionGrant){out.money=out.money+1000000;out.millionGrant=true;}
       try{localStorage.setItem(WALLET+'_'+current(),JSON.stringify(out));}catch(_){}
     }
     return out;
@@ -5591,7 +5592,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
   function pkRefQuizFinish(){
     const st=pkRefQuiz;if(!st)return;
     const score=st.right,pay=PK_REF_PRIZES[score],w=wallet();
-    w.money=Math.min(999999,w.money+pay);
+    w.money=w.money+pay;
     let banned=false;
     if(score===0){w.refZero=(w.refZero||0)+1;if(w.refZero>=3){w.refBan=5;w.refZero=0;banned=true;}}
     else w.refZero=0;
@@ -5654,7 +5655,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     const s=e.target.closest('[data-sellkit]');
     if(s){const it=shopItems.find(x=>x.kind==='jersey'&&x.id===s.dataset.sellkit);if(!it)return;
       pkConfirmSell(it,'jersey',()=>{const w=wallet(),i=w.jerseys.findIndex(j=>j.id===it.id);if(i<0)return;
-        w.jerseys.splice(i,1);if(w.kitId===it.id)w.kitId='club-home';w.money=Math.min(999999,w.money+Math.floor(it.price/2));saveWallet(w);refreshCareerPanels();});
+        w.jerseys.splice(i,1);if(w.kitId===it.id)w.kitId='club-home';w.money=w.money+Math.floor(it.price/2);saveWallet(w);refreshCareerPanels();});
       return;}
     const b=e.target.closest('[data-wearkit]');if(!b)return;
     const w=wallet();if(!w.jerseys.some(j=>j.id===b.dataset.wearkit))return;
@@ -5666,13 +5667,13 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     const s=e.target.closest('[data-sellstadium]');if(!s)return;
     const it=shopItems.find(x=>x.name===s.dataset.sellstadium);if(!it)return;
     pkConfirmSell(it,'stadium',()=>{const w=wallet();if(!w.stadiums.includes(it.name))return;
-      w.stadiums=w.stadiums.filter(n=>n!==it.name);if(w.stadium===it.name)w.stadium='';w.money=Math.min(999999,w.money+Math.floor(it.price/2));saveWallet(w);refreshCareerPanels();});
+      w.stadiums=w.stadiums.filter(n=>n!==it.name);if(w.stadium===it.name)w.stadium='';w.money=w.money+Math.floor(it.price/2);saveWallet(w);refreshCareerPanels();});
   });
   $('pkcLockerOutfits').addEventListener('click',e=>{
     const s=e.target.closest('[data-selloutfit]');if(!s)return;
     const it=shopItems.find(x=>x.kind==='outfit'&&x.name===s.dataset.selloutfit);if(!it)return;
     pkConfirmSell(it,'outfit',()=>{const w=wallet(),i=w.outfits.indexOf(it.name);if(i<0)return;
-      w.outfits.splice(i,1);w.money=Math.min(999999,w.money+Math.floor(it.price/2));saveWallet(w);refreshCareerPanels();});
+      w.outfits.splice(i,1);w.money=w.money+Math.floor(it.price/2);saveWallet(w);refreshCareerPanels();});
   });
   $('pkcEditKitBtn').addEventListener('click',openKitEditor);
   $('pkcCancelKitBtn').addEventListener('click',closeKitEditor);
@@ -5729,7 +5730,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
     if(pnum>=1&&pnum<=3&&item&&!w.trophies.some(t=>t.id===item.id)){
       w.trophies.push({id:item.id,label:item.label||name,name,place:pnum,cycle:pr.cycle});
     }
-    w.money=Math.min(999999,w.money+prize+bonus);
+    w.money=w.money+prize+bonus;
     saveWallet(w);
     if(item){pr.played.push({opponent:'',id:item.id,placement:pnum});pr.index++;saveProgress(pr);}
     pkRefGamePlayed();
