@@ -298,7 +298,7 @@ function createStadiumCrowd(hx,hz){
  const longBenchGeo=new THREE.BoxGeometry(2*hx+6,.12,.42),shortBenchGeo=new THREE.BoxGeometry(.42,.12,2*hz+4);
  for(const side of [-1,1]){
   for(let row=0;row<(side>0?8:15);row++){const z=side*(hz+2.0+row*1.12);const bench=new THREE.Mesh(longBenchGeo,benchMat);bench.position.set(0,.64+row*.48,z);bench.receiveShadow=true;scene.add(bench);const riser=new THREE.Mesh(new THREE.BoxGeometry(2*hx+6,.46,.6),riserMat);riser.position.set(0,.4+row*.48,z+side*.52);riser.receiveShadow=true;scene.add(riser);}
-  for(let row=0;row<12;row++){const x=side*(hx+2.2+row*1.05);const bench=new THREE.Mesh(shortBenchGeo,benchMat);bench.position.set(x,.64+row*.48,0);bench.receiveShadow=true;scene.add(bench);const riser=new THREE.Mesh(new THREE.BoxGeometry(.6,.46,2*hz+4),riserMat);riser.position.set(x+side*.52,.4+row*.48,0);riser.receiveShadow=true;scene.add(riser);}
+  for(let row=0;row<12;row++){const x=side*(hx+3.9+row*1.05);const bench=new THREE.Mesh(shortBenchGeo,benchMat);bench.position.set(x,.64+row*.48,0);bench.receiveShadow=true;scene.add(bench);const riser=new THREE.Mesh(new THREE.BoxGeometry(.6,.46,2*hz+4),riserMat);riser.position.set(x+side*.52,.4+row*.48,0);riser.receiveShadow=true;scene.add(riser);}
  }
  let lower=0,upper=0;
  const addFan=(x,y,z,color,phase,isUpper)=>{crowdFans.push({x,y,z,color,phase,upper:!!isUpper});if(isUpper)upper++;else lower++;};
@@ -311,7 +311,7 @@ function createStadiumCrowd(hx,hz){
    for(let i=0;i<longCount;i++){const x=x0+(x1-x0)*i/(longCount-1);addFan(x,.72+row*.48,z,shirtColors[(i*7+row*3+(side>0?2:0))%shirtColors.length],(i*1.71+row*2.3)%6.28,false);}
   }
   for(let row=0;row<11;row++){
-   const x=side*(hx+2.2+row*1.05),z0=-hz+2,z1=hz-2;
+   const x=side*(hx+3.9+row*1.05),z0=-hz+2,z1=hz-2;
    for(let i=0;i<endCount;i++){const z=z0+(z1-z0)*i/(endCount-1);addFan(x,.72+row*.48,z,shirtColors[(i*5+row*4+(side>0?1:0))%shirtColors.length],(i*1.31+row*2.07)%6.28,false);}
   }
  }
@@ -406,7 +406,7 @@ function buildStadiumStructures(hx,hz){
  const adMats=[new THREE.MeshStandardMaterial({color:0x0f7a43,roughness:.55,emissive:0x0a3d24,emissiveIntensity:.9}),new THREE.MeshStandardMaterial({color:0x1553a8,roughness:.55,emissive:0x0b2a56,emissiveIntensity:.9}),new THREE.MeshStandardMaterial({color:0xe8eef2,roughness:.5,emissive:0x3a4247,emissiveIntensity:.6})];
  const flagPole=new THREE.MeshStandardMaterial({color:0xeef4f7,roughness:.8});
  const flagCloth=new THREE.MeshStandardMaterial({color:0xffcf3d,roughness:.72,side:THREE.DoubleSide});
- const zTop=hz+2.0+14*1.12,xTop=hx+2.2+11*1.05;
+ const zTop=hz+2.0+14*1.12,xTop=hx+3.9+11*1.05;
  // Far side (the side the camera looks at): full lower bowl, upper tier and a cantilever roof.
  addBox3D(2*hx+20,12,.7,0,6,-(zTop+1.7),conc);
  addBox3D(2*hx+22,7,10,0,11.4,-(zTop+7.4),concDark);
@@ -422,7 +422,7 @@ function buildStadiumStructures(hx,hz){
  // The near touchline is left open for the substitute benches.
  for(const side of [-1,1]){
   if(side<0)for(let i=0;i<10;i++){const w=(2*hx)/10;addBox3D(w-.4,.95,.16,-hx+w*(i+.5),.5,side*(hz+1.06),adMats[i%3]);}
-  for(let i=0;i<6;i++){const d=(2*hz)/6;addBox3D(.16,.95,d-.4,side*(hx+1.06),.5,-hz+d*(i+.5),adMats[(i+1)%3]);}
+  for(let i=0;i<6;i++){const d=(2*hz)/6;addBox3D(.16,.95,d-.4,side*(hx+3.15),.5,-hz+d*(i+.5),adMats[(i+1)%3]);}
  }
  /* Substitute benches: a few open benches behind the far touchline with seated
     players on them, in place of the old enclosed dugouts. */
@@ -531,7 +531,7 @@ pkStadiumRefs={hemi,sun,fill,standMats:[],glows:[],lamps:[],skyTex:scene.backgro
  const stripeCount=12;for(let i=0;i<stripeCount;i++){const width=field.w*SX/stripeCount;const mat=new THREE.MeshStandardMaterial({color:i%2?0x2c7a46:0x26703e,roughness:1,map:grassTex});const stripe=new THREE.Mesh(new THREE.PlaneGeometry(width+.025,hz*2),mat);stripe.userData.isFullSizePitchSurface=true;stripe.rotation.x=-Math.PI/2;stripe.position.set(-hx+width*(i+.5),0,0);stripe.receiveShadow=true;scene.add(stripe);}
  const lineMat=new THREE.LineBasicMaterial({color:0xe9f6e9});addPitchRect(-hx,-hz,hx,hz,lineMat);addLine3D([[0,.07,-hz],[0,.07,hz]],false,lineMat);addPitchCircle(0,0,9.15,lineMat);const centerSpot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.08,20),new THREE.MeshStandardMaterial({color:0xf5fff5}));centerSpot.position.set(0,.08,0);scene.add(centerSpot);
  for(const side of [-1,1]){addPitchRect(side*(hx-22),-24,side*hx,24,lineMat);addPitchRect(side*(hx-8),-13,side*hx,13,lineMat);const spot=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.07,16),new THREE.MeshStandardMaterial({color:0xf5fff5}));spot.position.set(side*(hx-13.5),.08,0);scene.add(spot);addPitchCircle(side*(hx-13.5),0,.18,lineMat);createGoal(side,hx,new THREE.MeshStandardMaterial({color:0xf4fff7,roughness:.35,metalness:.12}));}
- const standMats=[0x7a8892,0x84919a,0x707d87,0x88949d].map((c,i)=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.95});m.userData.pkRole='seats';m.userData.pkSeatIdx=i;pkStadiumRefs.standMats.push(m);return m;});for(const side of [-1,1]){for(let row=0;row<6;row++){addBox3D(111,.68,1.12,0,.38+row*.48,side*(hz+2.0+row*1.12),standMats[row%standMats.length]);}for(let row=0;row<5;row++){addBox3D(1.1,.68,73,side*(hx+2.2+row*1.05),.38+row*.48,0,standMats[(row+1)%standMats.length]);}}
+ const standMats=[0x7a8892,0x84919a,0x707d87,0x88949d].map((c,i)=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:.95});m.userData.pkRole='seats';m.userData.pkSeatIdx=i;pkStadiumRefs.standMats.push(m);return m;});for(const side of [-1,1]){for(let row=0;row<6;row++){addBox3D(111,.68,1.12,0,.38+row*.48,side*(hz+2.0+row*1.12),standMats[row%standMats.length]);}for(let row=0;row<5;row++){addBox3D(1.1,.68,73,side*(hx+3.9+row*1.05),.38+row*.48,0,standMats[(row+1)%standMats.length]);}}
  createStadiumCrowd(hx,hz);
  buildStadiumStructures(hx,hz);
  ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.36,24,18),new THREE.MeshStandardMaterial({color:0xf7f8f4,roughness:.42}));ballMesh.castShadow=true;scene.add(ballMesh);resizeThree();window.addEventListener('resize',resizeThree);
