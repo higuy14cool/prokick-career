@@ -441,6 +441,23 @@ function buildStadiumStructures(hx,hz){
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:pkGlowTexture(),color:0xdfefff,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));
   glow.position.set(x,34.4,z);glow.scale.set(26,17,1);scene.add(glow);pkStadiumRefs.glows.push(glow);
  }
+ // Overhead floodlight banks strung on cables above the pitch, lit only for
+ // the Champions Ground night so the field glows under white lights.
+ const roofLampMat=new THREE.MeshStandardMaterial({color:0xf7fbff,emissive:0xeaf5ff,emissiveIntensity:0,roughness:.4});
+ const roofGlowMat=new THREE.SpriteMaterial({map:pkGlowTexture(),color:0xf4faff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+ pkStadiumRefs.roofLamps=roofLampMat;pkStadiumRefs.roofGlows=roofGlowMat;
+ const cableMat=new THREE.MeshStandardMaterial({color:0x8a97a2,metalness:.5,roughness:.55});
+ const cableY=19.4,xEnd=hx+9.6;
+ for(const sz of [-1,1]){
+  const lz=sz*hz*.72;
+  addBox3D(2*xEnd,.16,.16,0,cableY,lz,cableMat);
+  for(const sx of [-1,1])addBox3D(.22,cableY-13.2,.22,sx*xEnd,13.2+(cableY-13.2)/2,lz,cableMat);
+  for(const bx of [-hx*.56,0,hx*.56]){
+   addBox3D(.12,.7,.12,bx,cableY-.35,lz,cableMat);
+   addBox3D(7.4,.48,1.7,bx,cableY-.9,lz,roofLampMat);
+   const g=new THREE.Sprite(roofGlowMat);g.position.set(bx,cableY-.9,lz);g.scale.set(15,8.5,1);scene.add(g);
+  }
+ }
 }
 /* Career stadiums: an owned ground repaints the stands, the crowd and the light.
    Champions Ground has a day and a floodlit night version; everything else keeps the sky. */
@@ -457,7 +474,7 @@ const PK_STADIUM_THEMES={
  'champions-day':{night:false,fog:'#cfd8d2',fogNear:150,fogFar:440,hemi:1.6,sun:3.2,sunColor:'#fff6de',fill:.75,
      seats:['#b99a3f','#d4b45a','#a8892f','#e6cb7a'],bench:'#3a2f16',riser:'#7a6428',concrete:'#b6ad91',concreteDark:'#6b6046',roof:'#3b3320',
      crowd:['#facc15','#f8fafc','#eab308','#fff7cc','#111827','#d4b45a','#fde68a','#e9e5d5','#a16207','#fef3c7'],lamp:1.4,glow:.35},
- 'champions-night':{night:true,sky:'#07121f',fog:'#0a1626',fogNear:110,fogFar:360,hemi:.6,sun:.35,sunColor:'#9fc4ff',fill:.4,
+ 'champions-night':{night:true,sky:'#07121f',fog:'#0a1626',fogNear:110,fogFar:360,hemi:.85,sun:.65,sunColor:'#dbe9ff',fill:.7,
      seats:['#24304a','#2b3a57','#1c2740','#334367'],bench:'#101a2b',riser:'#26334a',concrete:'#4a586c',concreteDark:'#232d3d',roof:'#121a27',
      crowd:['#f8fafc','#dbeafe','#facc15','#93c5fd','#e2e8f0','#bfdbfe','#fde68a','#cbd5e1','#60a5fa','#f1f5f9'],lamp:2.9,glow:.95,crown:1}
 };
@@ -484,11 +501,12 @@ function pkApplyStadiumTheme(name){
  }
  r.lamps.forEach(m=>{m.emissiveIntensity=T.lamp;});
  r.glows.forEach(g=>{g.material.opacity=T.glow;});
+ if(r.roofLamps){r.roofLamps.emissiveIntensity=T.crown?2.6:0;r.roofGlows.opacity=T.crown?.82:0;}
  if(r.crownLights)r.crownLights.forEach((m,i)=>{m.visible=!!T.crown;m.opacity=T.crown?(m.isSpriteMaterial?[1,.55][i-1]||1:1):0;});
 }
 window.pkApplyStadiumTheme=pkApplyStadiumTheme;
 // Read-only state, used to check that a ground really repainted the scene.
-window.pkStadiumInfo=()=>pkStadiumRefs?{theme:pkStadiumThemeName,sky:scene.background&&scene.background.isColor?'#'+scene.background.getHexString():'sky',fog:'#'+scene.fog.color.getHexString(),sun:pkStadiumRefs.sun.intensity,sunColor:'#'+pkStadiumRefs.sun.color.getHexString(),seats:pkStadiumRefs.standMats.filter(m=>m.userData.pkRole==='seats').map(m=>'#'+m.color.getHexString()),lamp:pkStadiumRefs.lamps.map(l=>l.emissiveIntensity),glow:pkStadiumRefs.glows.length?pkStadiumRefs.glows[0].material.opacity:null,crowd:crowdFans.length,crowdLower:pkStadiumRefs.crowdLower||0,crowdUpper:pkStadiumRefs.crowdUpper||0,crownLights:pkStadiumRefs.crownLights?pkStadiumRefs.crownLights.filter(m=>m.visible).length:0}:null;
+window.pkStadiumInfo=()=>pkStadiumRefs?{theme:pkStadiumThemeName,sky:scene.background&&scene.background.isColor?'#'+scene.background.getHexString():'sky',fog:'#'+scene.fog.color.getHexString(),sun:pkStadiumRefs.sun.intensity,sunColor:'#'+pkStadiumRefs.sun.color.getHexString(),seats:pkStadiumRefs.standMats.filter(m=>m.userData.pkRole==='seats').map(m=>'#'+m.color.getHexString()),lamp:pkStadiumRefs.lamps.map(l=>l.emissiveIntensity),glow:pkStadiumRefs.glows.length?pkStadiumRefs.glows[0].material.opacity:null,crowd:crowdFans.length,crowdLower:pkStadiumRefs.crowdLower||0,crowdUpper:pkStadiumRefs.crowdUpper||0,crownLights:pkStadiumRefs.crownLights?pkStadiumRefs.crownLights.filter(m=>m.visible).length:0,roofLamp:pkStadiumRefs.roofLamps?pkStadiumRefs.roofLamps.emissiveIntensity:null,roofGlow:pkStadiumRefs.roofGlows?pkStadiumRefs.roofGlows.opacity:null,hemi:pkStadiumRefs.hemi.intensity}:null;
 
 /* Match audio. Goal = a big stadium roar; in between = a looping crowd bed at low volume.
    Local files take priority, so the app works offline: audio/stadium-roar.mp3 and
@@ -5008,7 +5026,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='126';
+  const BUILD='127';
   let chip=null;
   function el(){
     if(chip)return chip;
