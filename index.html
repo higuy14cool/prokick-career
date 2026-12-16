@@ -338,8 +338,10 @@ function createStadiumCrowd(hx,hz){
  // White fascia lights in front of the top balcony, lit for the Champions Ground night.
  const crownMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false});
  const crownGlowMat=new THREE.SpriteMaterial({map:pkGlowTexture(),color:0xffffff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
- pkStadiumRefs.crownLights=[crownMat,crownGlowMat];
- const addCrownLight=(x,y,z)=>{const bulb=new THREE.Mesh(new THREE.BoxGeometry(.62,.22,.18),crownMat);bulb.position.set(x,y,z);scene.add(bulb);const glow=new THREE.Sprite(crownGlowMat);glow.position.set(x,y,z+.12);glow.scale.set(2.7,1.9,1);scene.add(glow);};
+ // Extra wide halo so the crown lights read three times brighter at night.
+ const crownHaloMat=new THREE.SpriteMaterial({map:pkGlowTexture(),color:0xf2f8ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+ pkStadiumRefs.crownLights=[crownMat,crownGlowMat,crownHaloMat];
+ const addCrownLight=(x,y,z)=>{const bulb=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,.22),crownMat);bulb.position.set(x,y,z);scene.add(bulb);const glow=new THREE.Sprite(crownGlowMat);glow.position.set(x,y,z+.12);glow.scale.set(4.6,3.25,1);scene.add(glow);const halo=new THREE.Sprite(crownHaloMat);halo.position.set(x,y,z+.16);halo.scale.set(8.4,5.8,1);scene.add(halo);};
  for(let x=-hx+4;x<=hx-4;x+=6.2)addCrownLight(x,9.55,upperFarFrontZ+1.0);
  for(const side of [-1,1]){const lx=side*(hx+2.2+11.2*1.05);for(let z=-hz+5;z<=hz-5;z+=6.2)addCrownLight(lx,8.25,z);}
  pkStadiumRefs.crowdLower=lower;pkStadiumRefs.crowdUpper=upper;
@@ -482,7 +484,7 @@ function pkApplyStadiumTheme(name){
  }
  r.lamps.forEach(m=>{m.emissiveIntensity=T.lamp;});
  r.glows.forEach(g=>{g.material.opacity=T.glow;});
- if(r.crownLights)r.crownLights.forEach(m=>{m.visible=!!T.crown;m.opacity=T.crown?(m.isSpriteMaterial?.72:1):0;});
+ if(r.crownLights)r.crownLights.forEach((m,i)=>{m.visible=!!T.crown;m.opacity=T.crown?(m.isSpriteMaterial?[1,.55][i-1]||1:1):0;});
 }
 window.pkApplyStadiumTheme=pkApplyStadiumTheme;
 // Read-only state, used to check that a ground really repainted the scene.
@@ -5006,7 +5008,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='125';
+  const BUILD='126';
   let chip=null;
   function el(){
     if(chip)return chip;
