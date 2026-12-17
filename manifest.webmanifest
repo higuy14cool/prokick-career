@@ -1,6 +1,6 @@
 {
-  "name": "Dearborn ProKick Career",
-  "short_name": "Dearborn ProKick",
+  "name": "ProKick Career",
+  "short_name": "ProKick",
   "description": "Build a footballer, sign for a club and play a full season. A free football career game.",
   "start_url": "./",
   "scope": "./",
