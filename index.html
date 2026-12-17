@@ -3178,7 +3178,7 @@ document.querySelectorAll('.crest img[alt="Dragonwolves FC logo"]').forEach(img=
       <p id="ctSummary" class="axp-note"></p>
       <p id="ctMsg" class="ct-msg"></p>
       <div class="axp-startwrap"><button type="button" id="ctStartBtn" class="axp-start" disabled>START TOURNAMENT ⚽</button></div>
-      <p class="axp-note">Every match can be PLAYED like a classic match or SIMULATE-d. Group and league draws stand with no shootout; drawn knockout ties go to extra time, then penalties.</p>
+      <p class="axp-note">Play your group matches like a classic match; group draws stand with no shootout. Knockout ties you are not in can be simulated; drawn knockout ties go to extra time, then penalties.</p>
     </section>
     <section id="ctStage" class="axp-screen" hidden>
       <div id="ctStageBody"></div>
@@ -3421,7 +3421,7 @@ function groupCard(g){
     const involve=!m.played&&!g.done&&(m.a===g.meId||m.b===g.meId);
     const line='<div class="axp-fixture"><span class="axp-dot" style="background:'+A.color+';color:'+A.color+'"></span><span>'+A.short+'</span><span style="color:#5f8270">v</span><span class="axp-dot" style="background:'+B.color+';color:'+B.color+'"></span><span>'+B.short+'</span>'+
       (m.played?'<span class="axp-score">'+m.sa+' – '+m.sb+'</span>':'<span class="axp-score axp-pending">TO PLAY</span>')+'</div>';
-    return line+(involve?'<button type="button" class="axp-playbtn" data-gmatch="'+g.id+':'+idx+'">▶ PLAY · '+A.short+' vs '+B.short+'</button><button type="button" class="axp-simbtn" data-gmatchsim="'+g.id+':'+idx+'">SIMULATE</button>':'');
+    return line+(involve?'<button type="button" class="axp-playbtn" data-gmatch="'+g.id+':'+idx+'">▶ PLAY · '+A.short+' vs '+B.short+'</button>':'');
   }).join('');
   return '<div class="axp-group'+(g.meId?' axp-mine':'')+(g.done?' axp-done':'')+'">'+
     '<div class="axp-grouphead"><b>GROUP '+g.id+'</b><span class="axp-pill">'+(g.meId?'YOUR GROUP':(g.done?'COMPLETE':'IN PROGRESS'))+'</span></div>'+
@@ -3506,7 +3506,7 @@ function renderKnockout(){
     '<p class="axp-sub">Every knockout tie must produce a winner. Level after extra time goes to a penalty shootout.</p>'+
     koBracketHTML();
   if(round&&round.matches.some(m=>!m.played)){
-    html+='<p class="axp-note">Press PLAY MATCH on any tie to play it yourself — you control one side, just like a classic match. Level after extra time goes to a penalty shootout. Or tap SIMULATE to play it out instantly.</p>';
+    html+='<p class="axp-note">Press PLAY MATCH on your tie to play it yourself — you control one side, just like a classic match. Level after extra time goes to a penalty shootout. Tap SIMULATE on the other ties to play them out instantly.</p>';
   }
   $('axpStageBody').innerHTML=html;
   $('axpStageChip').textContent=round?round.name.toUpperCase():'KNOCKOUTS';
@@ -4147,11 +4147,22 @@ function advanceKo(){
   tourn.rounds.push({name:nameForSize(teams.length),isFinal:teams.length===2,matches:pairSeq(teams)});
   tourn.roundIndex++;
 }
+function settleCustomGroups(){
+  if(!tourn||tourn.phase!=='group'||!tourn.groups)return;
+  tourn.groups.forEach(function(g){
+    if(g.done)return;
+    var own=g.matches.filter(function(m){return m.a===tourn.yourId||m.b===tourn.yourId;});
+    if(g.teams.indexOf(tourn.yourId)<0||own.every(function(m){return m.played;})){
+      g.matches.forEach(function(m){if(!m.played)applyResult(m,simResult(m,false));});
+      g.done=true;
+    }
+  });
+}
 function afterPlayed(){
   if(tourn.phase==='league'){
     if(tourn.leagueMatches.every(function(m){return m.played;})){tourn.champion=standingsFor(tourn.teamIds,tourn.leagueMatches)[0].id;tourn.phase='done';}
   }else if(tourn.phase==='group'){
-    tourn.groups.forEach(function(g){g.done=groupDone(g);});
+    settleCustomGroups();
   }else if(tourn.phase==='ko'){advanceKo();}
   ctSave();renderStage();
 }
@@ -4168,6 +4179,9 @@ function simCtMatch(m,knockout){if(m.played)return;applyResult(m,simResult(m,kno
 /* ---------- rendering ---------- */
 function fixtureButtons(kind,idx,A,B){
   return '<button type="button" class="axp-playbtn" data-ctplay="'+kind+':'+idx+'">▶ PLAY · '+A.short+' vs '+B.short+'</button><button type="button" class="axp-simbtn" data-ctsim="'+kind+':'+idx+'">SIMULATE</button>';
+}
+function fixturePlayButton(kind,idx,A,B){
+  return '<button type="button" class="axp-playbtn" data-ctplay="'+kind+':'+idx+'">▶ PLAY · '+A.short+' vs '+B.short+'</button>';
 }
 function tableHTML(teams,matches,highlightId){
   var rows=standingsFor(teams,matches).map(function(r){
@@ -4201,10 +4215,11 @@ function renderStage(){
     if(tourn.phase==='done')html+=doneButtons();
   }else if(tourn.phase==='group'){
     chip.textContent='GROUP STAGE';
-    html+='<h1 class="axp-title">Group stage</h1><p class="axp-sub">Play any match yourself like a classic match, or SIMULATE it. Draws are allowed here — a level score stands, no shootout. Top '+tourn.qualifiers+' in each group reach the knockouts.</p>';
+    html+='<h1 class="axp-title">Group stage</h1><p class="axp-sub">Play your matches in your group. Draws are allowed here — a level score stands, no shootout. Other group games are simulated for you. Top '+tourn.qualifiers+' in each group reach the knockouts.</p>';
     html+='<div class="axp-groups">'+tourn.groups.map(function(g,gi){
       var games=g.matches.map(function(m,mi){
-        return fixtureLine(m,g.done?'':fixtureButtons('G'+gi,mi,byId(m.a),byId(m.b)));
+        var playBtn=(!g.done&&(m.a===tourn.yourId||m.b===tourn.yourId))?fixturePlayButton('G'+gi,mi,byId(m.a),byId(m.b)):'';
+        return fixtureLine(m,playBtn);
       }).join('');
       return '<div class="axp-group'+(g.teams.indexOf(tourn.yourId)>=0?' axp-mine':'')+(g.done?' axp-done':'')+'"><div class="axp-grouphead"><b>GROUP '+g.id+'</b><span class="axp-pill">'+(g.teams.indexOf(tourn.yourId)>=0?'YOUR GROUP':(g.done?'COMPLETE':'IN PROGRESS'))+'</span></div>'+tableHTML(g.teams,g.matches,tourn.yourId)+'<div class="axp-groupgames">'+games+'</div></div>';
     }).join('')+'</div>';
@@ -4213,14 +4228,14 @@ function renderStage(){
     var r=tourn.rounds[tourn.roundIndex];
     chip.textContent=tourn.phase==='done'?'CHAMPIONS':(r?r.name.toUpperCase():'KNOCKOUTS');
     if(tourn.phase==='done')html+=champBanner();
-    else html+='<h1 class="axp-title">Knockout stage</h1><p class="axp-sub">Win or go home. Drawn ties go to extra time, then a penalty shootout.</p>';
+    else html+='<h1 class="axp-title">Knockout stage</h1><p class="axp-sub">Win or go home. Play your tie and simulate the others. Drawn ties go to extra time, then a penalty shootout.</p>';
     html+='<div class="axp-bracket">'+tourn.rounds.map(function(rd,ri){
       return '<div class="axp-round"><div class="axp-roundhead">'+esc(rd.name.toUpperCase())+'</div>'+rd.matches.map(function(m,mi){
         var A=byId(m.a),B=byId(m.b),mine=m.a===tourn.yourId||m.b===tourn.yourId;
         function row(t,score,isW){return '<div class="axp-matchrow'+(isW?' axp-winner':'')+'">'+dot(t)+'<span class="axp-mname">'+esc(t.name)+'</span><span class="axp-mscore'+(m.played?'':' axp-pending')+'">'+(m.played?score:'–')+'</span></div>';}
         var pen=m.penA!=null?' <span class="axp-tag">PENS '+m.penA+'–'+m.penB+'</span>':'';
         var foot;
-        if(!m.played)foot='<div class="axp-matchfoot"><button type="button" class="axp-simbtn" data-ctplay="K'+ri+':'+mi+'">▶ PLAY MATCH</button>'+(mine?'':'<button type="button" class="axp-simbtn" data-ctsim="K'+ri+':'+mi+'">SIMULATE</button>')+'</div>';
+        if(!m.played)foot='<div class="axp-matchfoot"><button type="button" class="axp-simbtn" data-ct'+(mine?'play':'sim')+'="K'+ri+':'+mi+'">'+(mine?'▶ PLAY MATCH':'SIMULATE')+'</button></div>';
         else foot='<div class="axp-matchfoot"><span class="axp-hint">'+(m.dq?'DISQUALIFIED · FORFEIT 0–3':(m.penA!=null?'WON ON PENALTIES':'FULL TIME'))+(m.winner?' · '+esc(byId(m.winner).name)+' ADVANCE':'')+'</span></div>';
         return '<div class="axp-match'+(mine?' axp-mine':'')+(m.played?' axp-finished':'')+'">'+row(A,m.sa+pen,m.winner===m.a)+row(B,m.sb+pen,m.winner===m.b)+foot+'</div>';
       }).join('')+'</div>';
@@ -4245,13 +4260,14 @@ function startCustom(){
       tourn.groups.push({id:letters[gi],teams:gt,matches:allPairs(gt),done:false});
     }
   }
+  settleCustomGroups();
   $('ctSetup').hidden=true;$('ctStage').hidden=false;
   ctSave();renderStage();
   var root=$('ctRoot');if(root)root.scrollTop=0;
 }
 function ctSave(){try{if(tourn)localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,tourn:tourn}));}catch(e){}}
 function ctLoadSaved(){
-  try{var d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(d&&d.tourn&&d.tourn.teamIds&&d.tourn.yourId){tourn=d.tourn;tourn.busy=false;return true;}}catch(e){}
+  try{var d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(d&&d.tourn&&d.tourn.teamIds&&d.tourn.yourId){tourn=d.tourn;tourn.busy=false;settleCustomGroups();ctSave();return true;}}catch(e){}
   return false;
 }
 function ctGoHome(){
@@ -4322,7 +4338,12 @@ function initCustom(){
     else if(tag[0]==='G'){var g=tourn.groups[+tag.slice(1)];if(g&&!g.done)m=g.matches[idx];label='GROUP '+g.id;}
     else if(tag[0]==='K'){var rd=tourn.rounds[+tag.slice(1)];if(rd){m=rd.matches[idx];knockout=true;label=rd.name;}}
     if(!m||m.played)return;
-    if(sim)simCtMatch(m,knockout);else playCtMatch(m,knockout,label);
+    if(sim){if(knockout||tag==='L')simCtMatch(m,knockout);}
+    else{
+      if(tag[0]==='G'&&m.a!==tourn.yourId&&m.b!==tourn.yourId)return;
+      if(knockout&&m.a!==tourn.yourId&&m.b!==tourn.yourId)return;
+      playCtMatch(m,knockout,label);
+    }
   });
   renderDraft();
 }
@@ -4433,7 +4454,7 @@ function renderGroup(){
   const g=state.group;
   const games=g.matches.map((m,idx)=>{
     const mine=!m.played&&!g.done&&(m.a===g.meId||m.b===g.meId);
-    return matchLine(m)+(mine?'<button type="button" class="axp-playbtn" data-tour="playg:'+idx+'">▶ PLAY · '+byId(m.a).short+' vs '+byId(m.b).short+'</button><button type="button" class="axp-simbtn" data-tour="simg:'+idx+'">SIMULATE</button>':'');
+    return matchLine(m)+(mine?'<button type="button" class="axp-playbtn" data-tour="playg:'+idx+'">▶ PLAY · '+byId(m.a).short+' vs '+byId(m.b).short+'</button>':'');
   }).join('');
   let html='<div class="axp-eyebrow">'+(season?'BAZEL LEAGUE · MATCHDAY':'GROUP STAGE · MATCHDAY')+'</div>'+
     '<h1 class="axp-title">'+(season?'Road to the title':'Road to the final')+'</h1>'+
@@ -5058,7 +5079,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='129';
+  const BUILD='130';
   let chip=null;
   function el(){
     if(chip)return chip;
