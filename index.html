@@ -3403,7 +3403,7 @@ function startTournament(){
   GROUPS.forEach(g=>{
     const grp=makeGroup(g,groups[g],g===state.group?me:null);
     state.groups[g]=grp;
-    /* other groups stay unplayed: the player can play or simulate every match */
+    if(g!==state.group)playGroupSilent(grp);
   });
   $('axpSetup').hidden=true;$('axpStage').hidden=false;
   renderStage();
@@ -3418,7 +3418,7 @@ function groupCard(g){
   }).join('');
   const games=g.matches.map((m,idx)=>{
     const A=byId(m.a),B=byId(m.b);
-    const involve=!m.played&&!g.done;
+    const involve=!m.played&&!g.done&&(m.a===g.meId||m.b===g.meId);
     const line='<div class="axp-fixture"><span class="axp-dot" style="background:'+A.color+';color:'+A.color+'"></span><span>'+A.short+'</span><span style="color:#5f8270">v</span><span class="axp-dot" style="background:'+B.color+';color:'+B.color+'"></span><span>'+B.short+'</span>'+
       (m.played?'<span class="axp-score">'+m.sa+' – '+m.sb+'</span>':'<span class="axp-score axp-pending">TO PLAY</span>')+'</div>';
     return line+(involve?'<button type="button" class="axp-playbtn" data-gmatch="'+g.id+':'+idx+'">▶ PLAY · '+A.short+' vs '+B.short+'</button><button type="button" class="axp-simbtn" data-gmatchsim="'+g.id+':'+idx+'">SIMULATE</button>':'');
@@ -3436,7 +3436,7 @@ function renderGroupStage(){
   if(allDone){
     html+='<div class="axp-continue"><button type="button" data-axp="to-qf">GO TO QUARTER-FINALS →</button></div>';
   }else{
-    html+='<p class="axp-note">Play every group match yourself like a classic match, or tap SIMULATE on any tie. Draws are allowed here — a level score stands, no shootout.</p>';
+    html+='<p class="axp-note">Play your two group matches against the teams in your group. Draws are allowed here — a level score stands, no shootout.</p>';
   }
   $('axpStageBody').innerHTML=html;
   $('axpStageChip').textContent='GROUP STAGE';
@@ -3472,7 +3472,7 @@ function koMatchCard(m,ri,mi){
     const tpPending=state.rounds[ri].short==='F'&&state.rounds.some(r=>r.short==='TP'&&r.matches.some(x=>!x.played));
     foot=tpPending
       ? '<div class="axp-matchfoot"><span class="axp-hint">THIRD-PLACE PLAYOFF FIRST</span></div>'
-      : '<div class="axp-matchfoot"><button type="button" class="axp-simbtn" data-kmatch="'+ri+':'+mi+'">▶ PLAY MATCH</button>'+(mine?'':'<button type="button" class="axp-simbtn" data-kmatchsim="'+ri+':'+mi+'">SIMULATE</button>')+'</div>';
+      : '<div class="axp-matchfoot"><button type="button" class="axp-simbtn" data-kmatch="'+ri+':'+mi+'">'+(mine?'▶ PLAY MATCH':'SIMULATE')+'</button></div>';
   }else{
     foot='<div class="axp-matchfoot"><span class="axp-hint">'+(m.dq?'DISQUALIFIED · FORFEIT 0–3':(m.penA!=null?'WON ON PENALTIES':'FULL TIME'))+(m.winner?' · '+byId(m.winner).name+(state.rounds[ri]&&state.rounds[ri].short==='F'?' WIN THE CUP':' ADVANCE'):'')+'</span></div>';
   }
@@ -3731,17 +3731,25 @@ async function playUserMatch(match,knockout,label){
   }
   return {sa,sb,penA,penB,winner};
 }
+function finishApexGroup(g){
+  g.matches.forEach(x=>{if(x.played)return;const [sa,sb]=simScore(byId(x.a),byId(x.b));x.sa=sa;x.sb=sb;x.played=true;});
+  g.done=true;
+  const k=standings(g).findIndex(r=>r.id===state.selected);
+  if(k>1)state.out=true;
+}
 function simGroupMatch(gid,idx){
   const g=state.groups[gid];const m=g&&g.matches[idx];
   if(!g||!m||m.played||g.done)return;
+  if(m.a!==g.meId&&m.b!==g.meId)return;
   const [sa,sb]=simScore(byId(m.a),byId(m.b));m.sa=sa;m.sb=sb;m.played=true;
-  if(g.matches.every(x=>x.played))g.done=true;
+  if(g.matches.filter(x=>x.a===g.meId||x.b===g.meId).every(x=>x.played))finishApexGroup(g);
   renderStage();
 }
 async function playGroupMatch(gid,idx){
   if(state.busy)return;
   const g=state.groups[gid];const m=g&&g.matches[idx];
   if(!g||!m||m.played||g.done)return;
+  if(m.a!==g.meId&&m.b!==g.meId)return;
   state.busy=true;
   try{
     // Group ties are final: the engine gets allowDraw, so a level score never
@@ -3749,7 +3757,7 @@ async function playGroupMatch(gid,idx){
     const res=await playUserMatch(m,false,'GROUP '+gid);
     if(res){
       m.sa=res.sa;m.sb=res.sb;m.played=true;
-      if(g.matches.every(x=>x.played))g.done=true;
+      if(g.matches.filter(x=>x.a===g.meId||x.b===g.meId).every(x=>x.played))finishApexGroup(g);
     }
   }catch(err){
     // A failure inside the match engine must never leave the tournament locked.
@@ -3962,8 +3970,6 @@ function handleStageClick(e){
   if(gms){const parts=gms.dataset.gmatchsim.split(':');simGroupMatch(parts[0],parseInt(parts[1],10));return;}
   const gm=e.target.closest('[data-gmatch]');
   if(gm){const parts=gm.dataset.gmatch.split(':');playGroupMatch(parts[0],parseInt(parts[1],10));return;}
-  const kms=e.target.closest('[data-kmatchsim]');
-  if(kms){const parts=kms.dataset.kmatchsim.split(':').map(Number);const m=state.rounds[parts[0]]&&state.rounds[parts[0]].matches[parts[1]];if(m&&!m.played){simulateKo(m);afterMatch();}return;}
   const km=e.target.closest('[data-kmatch]');
   if(km){
     const parts=km.dataset.kmatch.split(':').map(Number);
@@ -3974,7 +3980,8 @@ function handleStageClick(e){
       if(window.pkToast)window.pkToast('PLAY THE THIRD-PLACE PLAYOFF FIRST');
       return;
     }
-    playKo(ri,mi);
+    if(m.a===state.selected||m.b===state.selected)playKo(ri,mi);
+    else{simulateKo(m);afterMatch();}
     return;
   }
   const axp=e.target.closest('[data-axp]');
@@ -4390,7 +4397,7 @@ function standings(g){
 function finishGroup(){
   const g=state.group;
   g.done=true;
-  if(season)finishSeason();
+  if(season)finishSeason();else renderStage();
 }
 /* Season: no knockout — the club top of the table takes the title. */
 function finishSeason(){
@@ -4425,7 +4432,7 @@ function tableHTML(g){
 function renderGroup(){
   const g=state.group;
   const games=g.matches.map((m,idx)=>{
-    const mine=!m.played&&!g.done;
+    const mine=!m.played&&!g.done&&(m.a===g.meId||m.b===g.meId);
     return matchLine(m)+(mine?'<button type="button" class="axp-playbtn" data-tour="playg:'+idx+'">▶ PLAY · '+byId(m.a).short+' vs '+byId(m.b).short+'</button><button type="button" class="axp-simbtn" data-tour="simg:'+idx+'">SIMULATE</button>':'');
   }).join('');
   let html='<div class="axp-eyebrow">'+(season?'BAZEL LEAGUE · MATCHDAY':'GROUP STAGE · MATCHDAY')+'</div>'+
@@ -4451,7 +4458,7 @@ function finalCard(){
   const mine=!m.played&&(m.a===state.selected||m.b===state.selected);
   const foot='<div class="axp-matchfoot">'+(m.played?
       '<span class="axp-hint">'+(m.penA!=null?'WON ON PENALTIES':'FULL TIME')+'</span>':
-      '<button type="button" class="axp-simbtn" data-tour="playf">▶ PLAY MATCH</button>'+(mine?'':'<button type="button" class="axp-simbtn" data-tour="simf">SIMULATE</button>'))+'</div>';
+      '<button type="button" class="axp-simbtn" data-tour="'+(mine?'playf':'simf')+'">'+(mine?'▶ PLAY MATCH':'SIMULATE')+'</button>')+'</div>';
   return '<div class="axp-bracket"><div class="axp-round"><div class="axp-roundhead">FINAL</div>'+
     '<div class="axp-match'+(m.played?' axp-finished':'')+'">'+row(A,scA,m.winner===m.a)+row(B,scB,m.winner===m.b)+foot+'</div></div></div>';
 }
@@ -4562,16 +4569,24 @@ async function playUserMatch(match,knockout,label){
   }
   return {sa,sb,penA,penB,winner};
 }
+function finishBazelGroup(g){
+  if(!g.matches.filter(x=>x.a===g.meId||x.b===g.meId).every(x=>x.played))return false;
+  g.matches.forEach(x=>{if(x.played)return;const [sa,sb]=simScore(byId(x.a),byId(x.b));x.sa=sa;x.sb=sb;x.played=true;});
+  finishGroup();
+  return true;
+}
 function simGroupMatch(idx){
   const g=state.group,m=g&&g.matches[idx];
   if(!g||!m||m.played||g.done||state.busy)return;
+  if(m.a!==g.meId&&m.b!==g.meId)return;
   const [sa,sb]=simScore(byId(m.a),byId(m.b));m.sa=sa;m.sb=sb;m.played=true;
-  if(g.matches.every(x=>x.played))finishGroup();else renderStage();
+  if(!finishBazelGroup(g))renderStage();
 }
 async function playGroupMatch(idx){
   if(state.busy)return;
   const g=state.group,m=g&&g.matches[idx];
   if(!g||!m||m.played||g.done)return;
+  if(m.a!==g.meId&&m.b!==g.meId)return;
   if(!window.pkEngine||typeof window.pkEngine.start!=='function'){
     window.pkToast('STARTING MATCH ENGINE…');
     if(!await window.pkEngineWait(6000)){window.pkToast('MATCH ENGINE STILL LOADING — TAP PLAY AGAIN');return;}
@@ -4581,7 +4596,7 @@ async function playGroupMatch(idx){
     const res=await playUserMatch(m,false,'GROUP STAGE');
     if(res){
       m.sa=res.sa;m.sb=res.sb;m.played=true;
-      if(g.matches.every(x=>x.played))finishGroup();
+      finishBazelGroup(g);
     }
   }catch(err){
     state.busy=false;renderStage();
@@ -5043,7 +5058,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='128';
+  const BUILD='129';
   let chip=null;
   function el(){
     if(chip)return chip;
