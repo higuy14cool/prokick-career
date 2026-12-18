@@ -236,7 +236,7 @@ function pkBeginCharge(kind){if(pkCharge&&pkCharge.kind===kind)return;pkCharge={
 function pkPaintPower(){if(!pkPowerMeter)return;const on=!!pkCharge;pkPowerMeter.classList.toggle('show',on);if(!on)return;const power=pkChargePower();pkPowerFill.style.width=Math.round(power*100)+'%';pkPowerFill.style.background=power>.78?'linear-gradient(90deg,#ffd24a,#ff6a3d)':'linear-gradient(90deg,#9ae62b,#d9ff54)';}
 function pkReleaseCharge(kind){if(!(pkCharge&&pkCharge.kind===kind))return false;const power=pkChargePower();pkCharge=null;pkPaintPower();const p=getHumanPlayer();if(!p)return false;if(kind==='shot')shoot(p,power);else pass(p,power);return true;}
 function pkCancelCharge(){pkCharge=null;pkPaintPower();}
-let pkStealGuard=0,pkStealCd=0,pkCpuFoulCd=0,pkLastBallOwner=-1,pkChallengeT=0;
+let pkStealGuard=0,pkStealCd=0,pkCpuFoulCd=0,pkLastBallOwner=-1,pkChallengeT=0;let pkCpuMistakesLeft=2,pkCpuPasses=0,pkCpuShots=0,pkCpuPossT=0,pkCpuPassCd=0,pkCpuShootCd=0;
 const PK_STEAL_GUARD=.9;
 window.pkSetTeamColor=(team,color,dark)=>{const key=team===0?home:away;teams[key].color=color;teams[key].dark=dark;renderSignature='';updateTeams();draw();};
 const replayBanner=document.createElement('div');replayBanner.className='goal-replay-banner';replayBanner.innerHTML='<span class="replay-dot"></span><span id="replayBannerText">GOAL REPLAY</span>';document.querySelector('.field-wrap').appendChild(replayBanner);const skipReplayButton=document.createElement('button');skipReplayButton.type='button';skipReplayButton.className='skip-replay-btn';skipReplayButton.textContent='⏭ SKIP REPLAY';skipReplayButton.setAttribute('aria-label','Skip goal replay');skipReplayButton.addEventListener('click',()=>{
@@ -1160,7 +1160,7 @@ function update(dt){
  if(__pkHandshakeStep(realDt))return;
  if(!running||matchEnded)return;
  replayCapture+=dt;if(replayCapture>=.07){replayCapture=0;captureReplayFrame();}
- pkStealGuard=Math.max(0,pkStealGuard-dt);pkStealCd=Math.max(0,pkStealCd-dt);pkCpuFoulCd=Math.max(0,pkCpuFoulCd-dt);if(ball.owner!==pkLastBallOwner){if(ball.owner>=0&&ball.owner<11)pkStealGuard=PK_STEAL_GUARD;pkLastBallOwner=ball.owner;}
+ pkStealGuard=Math.max(0,pkStealGuard-dt);pkStealCd=Math.max(0,pkStealCd-dt);pkCpuFoulCd=Math.max(0,pkCpuFoulCd-dt);if(ball.owner!==pkLastBallOwner){if(ball.owner>=0&&ball.owner<11)pkStealGuard=PK_STEAL_GUARD;pkCpuPossT=0;for(const q of players){q.pkCpuPX=null;q.pkCpuPY=null;}pkLastBallOwner=ball.owner;}
  if(foulFreeze>0){foulFreeze=Math.max(0,foulFreeze-dt);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').classList.remove('show');}return;}const human=getHumanPlayer();let dx=0,dy=0;if(window.pkCoachMode&&window.pkCoachMode.active){const cc=pkCoachTick(human,dt)||{dx:0,dy:0};dx=cc.dx;dy=cc.dy;}else{if(keys.ArrowLeft||keys.KeyA)dx--;if(keys.ArrowRight||keys.KeyD)dx++;if(keys.ArrowUp||keys.KeyW)dy--;if(keys.ArrowDown||keys.KeyS)dy++;dx+=joystickInput.x;dy+=joystickInput.y;}const len=Math.hypot(dx,dy)||1;const moveSpeed=(runFastHeld||keys.ShiftLeft||keys.ShiftRight)?350:220;human.x+=dx/len*moveSpeed*dt;human.y+=dy/len*moveSpeed*dt;clampPlayer(human);
 // Teammates move into useful supporting positions.
 const pkPossTeam=ball.owner>=0&&players[ball.owner]?players[ball.owner].team:-1,pkAtkBox0=pkPossTeam===0&&ball.x>W/2,pkAtkBox1=pkPossTeam===1&&ball.x<W/2;
@@ -1169,17 +1169,154 @@ function pkBoxTarget(p){const right=p.team===0,goalX=right?field.x+field.w:field
 const pkStriker0=(()=>{let b=null,bx=-1e9;for(const q of players){if(q.team!==0||q.n===0||q===human)continue;if(q.homeX>bx){bx=q.homeX;b=q;}}return b;})();players.filter(p=>p.team===0&&p.n!==0&&p!==human).forEach(p=>{let targetX=p.homeX+(ball.x-500)*.22+(window.pkCoachShift||0)*(p.n>5?1:.55),targetY=p.homeY+(ball.y-300)*.16,pkSpd0=90;if(pkPossTeam===1&&ball.x<W/2&&p!==pkStriker0){const pkMark=players.filter(q=>q.team===1&&q.n!==0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(p.n<=3){targetX=Math.min(p.homeX,ball.x-120);targetY=pkMark?pkMark.y*.7+p.homeY*.3:ball.y*.5+p.homeY*.5;}else{targetX=Math.min(p.homeX,ball.x-40);targetY=ball.y*.5+p.homeY*.5;}pkSpd0=172;}targetX=Math.max(field.x+46,targetX);if(pkAtkBox0&&p.n>5){const t=pkBoxTarget(p);targetX=t.x;targetY=t.y;}const d=Math.hypot(targetX-p.x,targetY-p.y);if(d>3){p.x+=(targetX-p.x)/d*Math.min(d,pkSpd0*dt);p.y+=(targetY-p.y)/d*Math.min(d,pkSpd0*dt)}clampPlayer(p)});
 players.filter(p=>p.team===0&&p.n===0&&p!==human).forEach(p=>{const pkHard=window.pkDifficulty==='hard';const tx=field.x+34;let ty=ball.y+ball.vy*(pkHard?2:5);if(ball.x>field.x+field.w*.58)ty=H/2+(ball.y-H/2)*.18;const pkLim=pkHard?42:58;ty=Math.max(H/2-pkLim,Math.min(H/2+pkLim,ty));const d=Math.hypot(tx-p.x,ty-p.y);if(d>2){const pkSp=pkHard?185:210;p.x+=(tx-p.x)/d*Math.min(d,pkSp*dt);p.y+=(ty-p.y)/d*Math.min(d,pkSp*dt)}clampPlayer(p)});
 // In 2-player mode, Player 2 (the first away outfield player) is human-controlled, never CPU-driven.
-const controlledP2=document.body.dataset.playerMode==='2'?players[p2ControlledIndex]:null;const cpuOutfield=players.filter(p=>p.team===1&&p.n!==0&&p!==controlledP2),pressers=cpuOutfield.slice().sort((a,b)=>Math.hypot(a.x-ball.x,a.y-ball.y)-Math.hypot(b.x-ball.x,b.y-ball.y)).slice(0,1);const pkClassicTune=((!window.pkTournamentMatch&&!window.pkCareerActive&&document.body.dataset.gameType==='classic'&&document.body.dataset.playerMode!=='2'&&!document.body.classList.contains('pk-standalone-penalties'))||(!!window.pkCareerActive&&document.body.dataset.playerMode!=='2'&&!document.body.classList.contains('pk-standalone-penalties')));const difficultySpeed=window.pkDifficulty==='hard'?(pkClassicTune?1.9:1.5):window.pkDifficulty==='medium'?(pkClassicTune?1.5:1.08):.82;const ballCarrier=ball.owner>=0?players[ball.owner]:null;const pkCpuStriker=(()=>{let b=null,bx=1e9;for(const q of players){if(q.team!==1||q.n===0||q===controlledP2)continue;if(q.homeX<bx){bx=q.homeX;b=q;}}return b;})();players.filter(p=>p.team===1&&p!==controlledP2&&p!==ballCarrier).forEach(p=>{let tx=p.homeX+(ball.x-W/2)*.3,ty=p.homeY+(ball.y-H/2)*.24;if(p.n===0){tx=field.x+field.w-34;ty=ball.y+ball.vy*5;ty=Math.max(H/2-58,Math.min(H/2+58,ty));if(ball.x<field.x+field.w*.42)ty=H/2+(ball.y-H/2)*.18;}else if(pressers.includes(p)&&(ball.owner<0||ball.owner<11)&&ball.x>W*.35){tx=ball.x+26;ty=ball.y+(p.n%2?14:-14);}else if(ball.owner>=0&&ball.owner<11&&ball.x>W/2&&p!==pkCpuStriker){tx=Math.max(ball.x+34,p.homeX+36);ty=p.homeY+(ball.y-H/2)*.3;}else if(ball.owner>=11){tx=Math.max(field.x+65,p.homeX-(p.n>=7?90:28));ty=p.homeY+(ball.y-H/2)*.28;if(p.n>=7){tx=Math.max(field.x+78,ball.x-58);ty=p.homeY+(ball.y-H/2)*.18;}}if(pkAtkBox1&&p.n>5){const t=pkBoxTarget(p);tx=t.x;ty=t.y;}const d=Math.hypot(tx-p.x,ty-p.y),speed=(p.n===0?118:(pressers.includes(p)?205:155))*difficultySpeed*(pkTwoVTwo?1.15:1);if(d>2){p.x+=(tx-p.x)/d*Math.min(d,speed*dt);p.y+=(ty-p.y)/d*Math.min(d,speed*dt)}clampPlayer(p)});
+const controlledP2=document.body.dataset.playerMode==='2'?players[p2ControlledIndex]:null;const cpuOutfield=players.filter(p=>p.team===1&&p.n!==0&&p!==controlledP2),pressers=cpuOutfield.slice().sort((a,b)=>Math.hypot(a.x-ball.x,a.y-ball.y)-Math.hypot(b.x-ball.x,b.y-ball.y)).slice(0,1);const pkClassicTune=((!window.pkTournamentMatch&&!window.pkCareerActive&&document.body.dataset.gameType==='classic'&&document.body.dataset.playerMode!=='2'&&!document.body.classList.contains('pk-standalone-penalties'))||(!!window.pkCareerActive&&document.body.dataset.playerMode!=='2'&&!document.body.classList.contains('pk-standalone-penalties')));const difficultySpeed=window.pkDifficulty==='hard'?(pkClassicTune?1.9:1.5):window.pkDifficulty==='medium'?(pkClassicTune?1.5:1.08):.82;const ballCarrier=ball.owner>=0?players[ball.owner]:null;const pkCpuStriker=(()=>{let b=null,bx=1e9;for(const q of players){if(q.team!==1||q.n===0||q===controlledP2)continue;if(q.homeX<bx){bx=q.homeX;b=q;}}return b;})();players.filter(p=>p.team===1&&p!==controlledP2&&p!==ballCarrier).forEach(p=>{let tx=p.homeX+(ball.x-W/2)*.3,ty=p.homeY+(ball.y-H/2)*.24;if(p.n===0){tx=field.x+field.w-34;ty=ball.y+ball.vy*5;ty=Math.max(H/2-58,Math.min(H/2+58,ty));if(ball.x<field.x+field.w*.42)ty=H/2+(ball.y-H/2)*.18;}else if(pressers.includes(p)&&(ball.owner<0||ball.owner<11)&&ball.x>W*.35){tx=ball.x+26;ty=ball.y+(p.n%2?14:-14);}else if(ball.owner>=0&&ball.owner<11&&ball.x>W/2&&p!==pkCpuStriker){tx=Math.max(ball.x+34,p.homeX+36);ty=p.homeY+(ball.y-H/2)*.3;}else if(ball.owner>=11){tx=Math.max(field.x+65,p.homeX-(p.n>=7?90:28));ty=p.homeY+(ball.y-H/2)*.28;if(p.n>=7){tx=Math.max(field.x+78,ball.x-58);ty=p.homeY+(ball.y-H/2)*.18;}}if(pkAtkBox1&&p.n>5){const t=pkBoxTarget(p);tx=t.x;ty=t.y;}const recvCpu=ball.owner<0&&ball.passTarget>=0&&p===players[ball.passTarget];if(recvCpu){tx=ball.x+ball.vx*5;ty=ball.y+ball.vy*5;}const d=Math.hypot(tx-p.x,ty-p.y),speed=(p.n===0?118:(pressers.includes(p)||recvCpu?205:155))*difficultySpeed*(pkTwoVTwo?1.15:1);if(d>2){p.x+=(tx-p.x)/d*Math.min(d,speed*dt);p.y+=(ty-p.y)/d*Math.min(d,speed*dt)}clampPlayer(p)});
 // CPU defenders can nick the ball off the human carrier.
 if(ball.owner>=0&&ball.owner<11&&players[ball.owner]&&players[ball.owner].team===0){const pkCarrier=players[ball.owner];const pkStealer=players.filter(q=>q.team===1&&q.n!==0&&q!==controlledP2).sort((x,y)=>Math.hypot(x.x-pkCarrier.x,x.y-pkCarrier.y)-Math.hypot(y.x-pkCarrier.x,y.y-pkCarrier.y))[0];const pkNear=!!pkStealer&&Math.hypot(pkStealer.x-pkCarrier.x,pkStealer.y-pkCarrier.y)<52;const pkGap=window.pkDifficulty==='hard'?(pkClassicTune?.82:1):window.pkDifficulty==='medium'?(pkClassicTune?1.08:1.3):1.8;const pkWin=window.pkDifficulty==='hard'?(pkClassicTune?.56:.45):window.pkDifficulty==='medium'?(pkClassicTune?.35:.27):.16;const pkFoul=pkClassicTune?pkWin*.16:pkWin*.25;/* The CPU challenges in bursts instead of winning the ball on every touch: a fresh touch is shielded briefly, and each challenge can be won, missed, or given away as a foul. */if(pkNear&&pkStealGuard<=0&&pkStealCd<=0){pkChallengeT+=dt;if(pkChallengeT>=pkGap){pkChallengeT=0;const pkRoll=Math.random();if(pkCpuFoulCd<=0&&pkRoll<pkFoul){pkCpuFoulCd=20;pkStealCd=1.2;pkAwardKick(0,pkCarrier.x,pkCarrier.y);}else if(pkRoll<pkFoul+pkWin){pkStealCd=1.2;ball.owner=players.indexOf(pkStealer);lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.vx=0;ball.vy=0;ball.isShot=false;}}}else pkChallengeT=0;}
 // Nearby players can win a loose ball.
-if(ball.owner<0){for(const p of players){const d=Math.hypot(p.x-ball.x,p.y-ball.y);if(ball.zM<1.4&&d<p.r+ball.r+3&&Math.hypot(ball.vx,ball.vy)<4.2){ball.owner=players.indexOf(p);lastTouchPlayerIndex=ball.owner;lastTouchTeam=p.team;ball.vx=0;ball.vy=0;ball.isShot=false;ball.flatShot=false;break}}}else{const p=players[ball.owner];if(p){ball.zM=0;ball.vzM=0;ball.flatShot=false;ball.x=p.x+(p.team===0?12:-12);ball.y=p.y+4;if(p.team===1&&p!==controlledP2&&Math.random()<dt*(window.pkDifficulty==='hard'?(pkClassicTune?.07:.12):window.pkDifficulty==='medium'?(pkClassicTune?.18:.3):.5)){const near=nearestPlayer(p.x,p.y,0);if(near&&Math.hypot(near.x-p.x,near.y-p.y)<55){ball.owner=-1;ball.vx=-6;ball.vy=(Math.random()-.5)*5}else if(p.x<180){ball.owner=-1;ball.vx=-8;ball.vy=(H/2-p.y)*.025}}}}
+if(ball.owner<0){for(const p of players){const d=Math.hypot(p.x-ball.x,p.y-ball.y);if(ball.zM<1.4&&d<p.r+ball.r+3&&Math.hypot(ball.vx,ball.vy)<4.2){ball.owner=players.indexOf(p);lastTouchPlayerIndex=ball.owner;lastTouchTeam=p.team;ball.vx=0;ball.vy=0;ball.isShot=false;break}}}else{const p=players[ball.owner];if(p){ball.zM=0;ball.vzM=0;ball.flatShot=false;ball.x=p.x+(p.team===0?12:-12);ball.y=p.y+4;}}
 if(ball.owner<0&&ball.passTarget>=0){const tp=players[ball.passTarget];ball.passT=(ball.passT||0)+dt;if(!tp||ball.passT>6){ball.passTarget=-1;}else if(ball.zM<3&&Math.hypot(tp.x-ball.x,tp.y-ball.y)<tp.r+ball.r+10){ball.owner=ball.passTarget;ball.vx=0;ball.vy=0;ball.zM=0;ball.vzM=0;ball.isShot=false;ball.flatShot=false;lastTouchPlayerIndex=ball.owner;lastTouchTeam=tp.team;ball.passTarget=-1;}}if(ball.owner<0){const pkPrevX=ball.x,pkPrevY=ball.y;ball.x+=ball.vx;ball.y+=ball.vy;ball.vx*=Math.pow(.986,dt*60);ball.vy*=Math.pow(.986,dt*60);if(ball.flatShot&&Math.hypot(ball.vx,ball.vy)<2.4)ball.flatShot=false;/* A level shot that has almost run out of pace drops under gravity. */if(ball.flatShot){/* quick rise, then level: no arc, no loop */if(ball.zM<.8){ball.zM=Math.min(.8,ball.zM+ball.vzM*dt);if(ball.zM>=.8)ball.vzM=0;}}else if(ball.zM>0||ball.vzM>0){ball.zM+=ball.vzM*dt;ball.vzM-=9.8*dt;if(ball.zM<=0){ball.zM=0;ball.vzM=0;}}if(futsalMode){const goalX=field.w*.52/2,halfGoal=30,halfY=field.h*.52/2,goalLine=W/2+goalX; if(ball.y<H/2-halfY+ball.r||ball.y>H/2+halfY-ball.r){ball.vy*=-.8;ball.flatShot=false;}if(ball.isShot&&!ball.keeperTried){for(const kp of players){if(kp.n!==0)continue;const defendsRight=kp.team===0;if(defendsRight?ball.vx>0:ball.vx<0)continue;if(ball.zM>1.7)continue;const reach=kp.r+ball.r+(futsalMode?11:18);if(Math.hypot(kp.x-ball.x,kp.y-ball.y)>reach)continue;ball.keeperTried=true;lastTouchPlayerIndex=players.indexOf(kp);lastTouchTeam=kp.team;if(Math.random()<Math.max(pkTwoVTwo?.52:.46,Math.min(window.pkDifficulty==='hard'?(kp.team===1?.9:.74):.8,(window.pkDifficulty==='hard'?(kp.team===1?.64:.46):.54)+(ball.shotRange||300)*.00045))){const dir=defendsRight?1:-1;ball.x=kp.x+dir*(kp.r+ball.r+2);ball.vx=dir*4.2;ball.vy=(Math.random()-.5)*6;ball.isShot=false;ball.flatShot=false;}break;}}if(ball.x<W/2-goalX&&Math.abs(ball.y-H/2)>halfGoal){ball.x=W/2-goalX+ball.r;ball.vx=Math.abs(ball.vx)*.8;ball.flatShot=false;}if(ball.x>W/2+goalX&&Math.abs(ball.y-H/2)>halfGoal){ball.x=W/2+goalX-ball.r;ball.vx=-Math.abs(ball.vx)*.8;ball.flatShot=false;}if(ball.x<W/2-goalX-5&&Math.abs(ball.y-H/2)<=halfGoal){if(ball.zM>PK_BAR_H)pkGoalKick(1);else goal(1);}if(ball.x>W/2+goalX+5&&Math.abs(ball.y-H/2)<=halfGoal){if(ball.zM>PK_BAR_H)pkGoalKick(0);else goal(0);}}else{if(ball.isShot&&!ball.keeperTried){for(const kp of players){if(kp.n!==0)continue;const defendsRight=kp.team===0;if(defendsRight?ball.vx>0:ball.vx<0)continue;if(ball.zM>1.7)continue;const reach=kp.r+ball.r+18;if(Math.hypot(kp.x-ball.x,kp.y-ball.y)>reach)continue;ball.keeperTried=true;lastTouchPlayerIndex=players.indexOf(kp);lastTouchTeam=kp.team;const pkGkCap=window.pkDifficulty==='hard'?(pkClassicTune?(kp.team===1?.92:.52):(kp.team===1?.88:.58)):(window.pkDifficulty==='medium'&&pkClassicTune)?(kp.team===1?.84:.68):.78;const pkGkBase=window.pkDifficulty==='hard'?(pkClassicTune?(kp.team===1?.66:.34):(kp.team===1?.6:.44)):(window.pkDifficulty==='medium'&&pkClassicTune)?(kp.team===1?.57:.42):.52;if(Math.random()<Math.max(.32,Math.min(pkGkCap,pkGkBase+(ball.shotRange||300)*.00045))){const dir=defendsRight?1:-1;ball.x=kp.x+dir*(kp.r+ball.r+2);ball.vx=dir*4.2;ball.vy=(Math.random()-.5)*6;ball.isShot=false;ball.flatShot=false;}break;}}if(ball.y<field.y+ball.r||ball.y>field.y+field.h-ball.r){ball.vy*=-.8;ball.flatShot=false;}const pkLine=ball.vx>0?field.x+field.w:field.x;const pkCrossY=ball.x!==pkPrevX?pkPrevY+(ball.y-pkPrevY)*((pkLine-pkPrevX)/(ball.x-pkPrevX)):ball.y;const GOAL_HALF=39,POST_R=2,dyGoal=Math.abs(pkCrossY-H/2),hitPost=Math.abs(dyGoal-GOAL_HALF)<=ball.r+POST_R;if(ball.x<=field.x+ball.r&&ball.vx<0&&(hitPost||dyGoal>GOAL_HALF)){ball.x=field.x+ball.r;ball.vx=Math.abs(ball.vx)*.85+2;ball.vy=(ball.y<H/2?-1:1)*5.5;ball.flatShot=false;}else if(ball.x>=field.x+field.w-ball.r&&ball.vx>0&&(hitPost||dyGoal>GOAL_HALF)){ball.x=field.x+field.w-ball.r;ball.vx=-Math.abs(ball.vx)*.85-2;ball.vy=(ball.y<H/2?-1:1)*5.5;ball.flatShot=false;}/* Over the crossbar is out of play: goal kick to the team defending that end. */if(ball.x<field.x-ball.r&&dyGoal<GOAL_HALF-POST_R-ball.r){if(ball.zM>PK_BAR_H)pkGoalKick(1);else goal(1);}if(ball.x>field.x+field.w+ball.r&&dyGoal<GOAL_HALF-POST_R-ball.r){if(ball.zM>PK_BAR_H)pkGoalKick(0);else goal(0);}}}
 // In 1-player mode, the computer builds attacks, passes to teammates, and shoots to score.
-if(ball.owner>=11&&players[ball.owner]!==controlledP2){const p=players[ball.owner];if(p){const baseLevel=(window.pkDifficulty==='hard'?(pkClassicTune?2.8:2.4):window.pkDifficulty==='medium'?(pkClassicTune?1.55:1):.55);const level=pkTwoVTwo?Math.max(baseLevel,1.1):baseLevel;const courtW=futsalMode?field.w*.52:field.w;const goalLine=futsalMode?W/2-courtW/2:field.x;const distGoal=p.x-goalLine;const shootDist=courtW*(futsalMode?.5:.4);const canShoot=distGoal<shootDist&&Math.abs(p.y-H/2)<Math.min(field.h*(futsalMode?.34:.28),distGoal*1.1);const pressure=nearestPlayer(p.x,p.y,0),distance=pressure?Math.hypot(pressure.x-p.x,pressure.y-p.y):Infinity;const teammates=players.filter(q=>q.team===1&&q!==p&&q.n!==0);const forward=teammates.filter(q=>q.x<p.x-55).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));if(p.n===0){const mate=teammates.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];const tx=mate?mate.x:W*.3,ty=mate?mate.y:H/2;const ddx=tx-p.x,ddy=ty-p.y,dd=Math.hypot(ddx,ddy)||1;lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=false;ball.vx=ddx/dd*9.4;ball.vy=ddy/dd*9.4;}else if(canShoot&&Math.random()<dt*(distGoal<shootDist*.45?5.6:2.8)*level){lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.owner=-1;ball.x=p.x-20;ball.y=p.y;ball.keeperTried=false;ball.isShot=true;ball.shotRange=Math.abs(p.x-goalLine);ball.vx=-10.5*(window.pkDifficulty==='hard'?(pkClassicTune?1.4:1.28):(window.pkDifficulty==='medium'&&pkClassicTune?1.12:1));const pkGk=players.find(q=>q.n===0&&q.team===0);const pkSide=(pkGk&&pkGk.y>H/2)?-1:1;const pkDiff=window.pkDifficulty;let pkAimMax=(futsalMode?30:39)-16,pkAimErr=(Math.random()-.5)*28;if(pkDiff==='hard'){pkAimErr=(Math.random()-.5)*5;if(Math.random()<.08)pkAimErr+=pkSide*(14+Math.random()*10);}else if(pkDiff==='medium'){pkAimMax-=2;pkAimErr=(Math.random()-.5)*(pkClassicTune?14:20);}const pkDist=Math.max(8,Math.abs(ball.x-goalLine));const pkCap=Math.min(pkAimMax,pkDist*.12);let pkAimY=H/2+pkSide*(pkAimMax-Math.random()*4);pkAimY=Math.max(H/2-pkCap,Math.min(H/2+pkCap,pkAimY));pkAimY+=pkAimErr;const pkMouth=(futsalMode?30:39)-2;pkAimY=Math.max(H/2-pkMouth,Math.min(H/2+pkMouth,pkAimY));ball.vy=(pkAimY-ball.y)/Math.max(.5,pkDist/Math.abs(ball.vx));}else if(forward.length&&((pressure&&distance<105&&Math.random()<dt*1.9*level)||(!canShoot&&Math.random()<dt*.42*level))){const mate=forward[0];lastTouchPlayerIndex=ball.owner;lastTouchTeam=1;ball.x=p.x-18;ball.y=p.y;const dx=mate.x-p.x,dy=mate.y-p.y,d=Math.hypot(dx,dy)||1;ball.vx=dx/d*8.2;ball.vy=dy/d*8.2;ball.owner=-1;}else if(pressure&&distance<24&&Math.random()<dt*.18*level*(pkClassicTune?.45:1)){ball.owner=players.indexOf(pressure);lastTouchPlayerIndex=ball.owner;lastTouchTeam=0;ball.x=pressure.x+19;ball.y=pressure.y+5;ball.vx=0;ball.vy=0;}else{p.x=Math.max(goalLine+26,p.x-(futsalMode?190:155)*dt*difficultySpeed);if(p.pkAimPhase===undefined)p.pkAimPhase=Math.random()*6.283;p.pkAimPhase+=dt*1.1;p.pkAimY=H/2+Math.sin(p.pkAimPhase)*Math.min(70,field.h*.18);p.y+=(p.pkAimY-p.y)*Math.min(1,3.4*dt);clampPlayer(p);}}}
+if(ball.owner>=11&&players[ball.owner]!==controlledP2){pkCpuAttack(dt,controlledP2,false,pkClassicTune,difficultySpeed);}
 if(ball.owner>=0&&players[ball.owner]&&players[ball.owner].team===0){const car=players[ball.owner];const mk=nearestPlayer(car.x,car.y,1);if(mk&&Math.hypot(mk.x-car.x,mk.y-car.y)<40&&Math.random()<dt*.02)pkAwardKick(0,car.x,car.y);}if(foulFreeze<=0)document.getElementById('possession').textContent=ball.owner>=0?(players[ball.owner].team===0?'YOUR POSSESSION':'OPPONENT POSSESSION'):'LOOSE BALL';if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').classList.remove('show');}}
 /* Read-only snapshot used by the automated checks to see what the 3D match is doing. */
-window.pkMatchDebug=()=>({running,owner:ball.owner,x:ball.x,y:ball.y,zM:ball.zM,vzM:ball.vzM,vx:ball.vx,vy:ball.vy,isShot:!!ball.isShot,legs:playerObjects.map(o=>!!o.legL),players:players.map(p=>({team:p.team,n:p.n,x:p.x,y:p.y}))});
+window.pkMatchDebug=()=>({running,owner:ball.owner,x:ball.x,y:ball.y,zM:ball.zM,vzM:ball.vzM,vx:ball.vx,vy:ball.vy,isShot:!!ball.isShot,legs:playerObjects.map(o=>!!o.legL),players:players.map(p=>({team:p.team,n:p.n,x:p.x,y:p.y})),cpuMistakesLeft:pkCpuMistakesLeft,cpuPasses:pkCpuPasses,cpuShots:pkCpuShots,passTarget:ball.passTarget,passT:ball.passT});
+/* CPU attack AI: keeps possession, passes accurately and shoots at the player's goal. */
+function pkCpuRememberPositions(){for(const q of players){q.pkCpuPX=q.x;q.pkCpuPY=q.y;}}
+function pkCpuErrorScale(champ,classic){
+ const d=window.pkDifficulty;
+ if(d==='hard')return champ ? 0.65 : (classic ? 0.95 : 1.6);
+ if(d==='medium')return classic ? 2.2 : 3;
+ return 4.5;
+}
+function pkCpuTakeMistake(champ){
+ if(pkCpuMistakesLeft<=0)return false;
+ const d=window.pkDifficulty;
+ const chance=d==='hard'?(champ ? 0.1 : 0.14):(d==='medium' ? 0.18 : 0.24);
+ if(Math.random()<chance){pkCpuMistakesLeft--;return true;}
+ return false;
+}
+function pkCpuBestPass(p){
+ const mates=players.filter(q=>q.team===1&&q!==p&&q.n!==0);
+ const opps=players.filter(q=>q.team===0&&q.n!==0);
+ let best=null;
+ for(const m of mates){
+  const dx=m.x-p.x,dy=m.y-p.y,dist=Math.hypot(dx,dy);
+  if(dist<45||dist>560)continue;
+  const ux=dx/dist,uy=dy/dist;
+  let risk=0;
+  for(const o of opps){
+   const rx=o.x-p.x,ry=o.y-p.y;
+   const along=rx*ux+ry*uy;
+   if(along<18||along>dist-8)continue;
+   const perp=Math.abs(rx*uy-ry*ux);
+   const clear=perp-(o.r+ball.r+10);
+   if(clear<0)risk+=Math.min(2,1+(-clear)/40);
+   else if(clear<22)risk+=0.35;
+  }
+  let open=999;
+  for(const o of opps){const od=Math.hypot(o.x-m.x,o.y-m.y);if(od<open)open=od;}
+  if(open<28)risk+=0.8;
+  const forward=p.x-m.x;
+  const score=forward*0.95-dist*0.16-risk*85+Math.min(open,70)*0.35;
+  if(!best||score>best.score)best={mate:m,score,risk,forward,dist,open};
+ }
+ return best;
+}
+function pkCpuPassTo(p,m,errScale,mistake,dt,champ,classic){
+ const idx=players.indexOf(m);
+ const fallbackVx=-(futsalMode ? 175 : 140)*(window.pkDifficulty==='hard'?(champ ? 1.5 : classic ? 1.25 : 1):0.9);
+ const mvx=m.pkCpuPX!=null?Math.max(-380,Math.min(380,(m.x-m.pkCpuPX)/Math.max(.001,dt))):fallbackVx;
+ const mvy=m.pkCpuPY!=null?Math.max(-260,Math.min(260,(m.y-m.pkCpuPY)/Math.max(.001,dt))):0;
+ const dx=m.x-p.x,dy=m.y-p.y,dist=Math.hypot(dx,dy)||1;
+ const flight=Math.max(12,Math.min(72,dist/9));
+ const leadT=(flight/60)*0.22;
+ let tx=m.x+mvx*leadT,ty=m.y+mvy*leadT;
+ const tdx=tx-p.x,tdy=ty-p.y,tdist=Math.hypot(tdx,tdy)||1;
+ const ux=tdx/tdist,uy=tdy/tdist;
+ let off=(Math.random()*2-1)*errScale;
+ if(mistake)off=(Math.random()<.5?-1:1)*(30+errScale*7)*(0.75+Math.random()*0.55);
+ tx+=-uy*off;ty+=ux*off;
+ const adx=tx-p.x,ady=ty-p.y,adist=Math.hypot(adx,ady)||1;
+ const R=0.986,frames=flight;
+ let speed=adist*(1-R)/(1-Math.pow(R,frames));
+ if(mistake)speed*=.62+Math.random()*0.16;
+ speed=Math.max(6.5,Math.min(18,speed));
+ ball.owner=-1;ball.isShot=false;ball.flatShot=false;ball.passTarget=mistake?-1:idx;ball.passT=0;
+ ball.x=p.x-8;ball.y=p.y;ball.zM=0;ball.vzM=0;
+ ball.vx=(adx/adist)*speed;ball.vy=(ady/adist)*speed;
+ lastTouchPlayerIndex=players.indexOf(p);lastTouchTeam=p.team;
+ pkKick(lastTouchPlayerIndex);pkCpuPasses++;
+ pkCpuPassCd=.32;pkCpuRememberPositions();
+}
+function pkCpuShootAtGoal(p,errScale,mistake,champ,classic){
+ const goalX=futsalMode ? W/2-(field.w*0.52/2) : field.x;
+ const goalHalf=futsalMode ? 30 : 39;
+ const gk=players.find(q=>q.team===0&&q.n===0);
+ let side=(Math.random()<.5?-1:1);
+ if(gk){if(gk.y>H/2+5)side=-1;else if(gk.y<H/2-5)side=1;}
+ const off=Math.max(6,goalHalf-(ball.r+5));
+ let aimY=H/2+side*off;
+ if(mistake){aimY+=side*(18+errScale*6)*(0.9+Math.random()*0.5);}
+ else{aimY+=(Math.random()*2-1)*errScale;const safe=goalHalf-(ball.r+4);aimY=Math.max(H/2-safe,Math.min(H/2+safe,aimY));}
+ const speed=(futsalMode ? 12.5 : 12.8)*(champ ? 1.14 : classic ? 1.06 : 1);
+ ball.owner=-1;ball.isShot=true;ball.flatShot=false;ball.keeperTried=false;ball.passTarget=-1;ball.passT=0;
+ ball.x=p.x-18;ball.y=p.y;ball.zM=0;ball.vzM=0;
+ ball.vx=-speed;
+ ball.vy=(aimY-ball.y)*speed/Math.max(14,ball.x-goalX);
+ ball.shotRange=Math.max(1,p.x-goalX);
+ lastTouchPlayerIndex=players.indexOf(p);lastTouchTeam=p.team;
+ pkKick(lastTouchPlayerIndex);pkCpuShots++;
+ pkCpuShootCd=.85;pkCpuRememberPositions();
+}
+function pkCpuAttack(dt,controlledP2,champ,classic,difficultySpeed){
+ const idx=ball.owner,p=players[idx];
+ if(!p)return;
+ pkCpuPossT+=dt;pkCpuPassCd=Math.max(0,pkCpuPassCd-dt);pkCpuShootCd=Math.max(0,pkCpuShootCd-dt);
+ const errScale=pkCpuErrorScale(champ,classic);
+ const courtW=futsalMode ? field.w*0.52 : field.w;
+ const goalLine=futsalMode ? W/2-courtW/2 : field.x;
+ const distGoal=Math.max(0,p.x-goalLine);
+ const yOff=Math.abs(p.y-H/2);
+ const shootRange=courtW*(futsalMode ? 0.56 : 0.38);
+ const canShoot=(distGoal<shootRange&&yOff<field.h*(futsalMode ? 0.34 : 0.3))||distGoal<shootRange*0.36;
+ const nearOpp=nearestPlayer(p.x,p.y,0);
+ const pressure=nearOpp?Math.hypot(nearOpp.x-p.x,nearOpp.y-p.y):9999;
+ const best=pkCpuBestPass(p);
+ if(canShoot&&pkCpuShootCd<=0){
+  const close=distGoal<shootRange*0.55;
+  const outlet=best&&best.risk<0.7&&best.score>-15&&best.open>35;
+  if(!(pressure<72&&outlet&&pkCpuPassCd<=0&&distGoal>shootRange*0.28)){
+   const rate=close?(champ ? 5.2 : 4.4):(champ ? 2.3 : 1.8);
+   if(Math.random()<dt*rate){const mistake=pkCpuTakeMistake(champ);pkCpuShootAtGoal(p,errScale,mistake,champ,classic);return;}
+  }
+ }
+ if(best&&pkCpuPassCd<=0){
+  const urgent=pressure<88&&best.risk<1.1&&best.score>-35;
+  const progressive=pkCpuPossT>0.3&&best.risk<0.35&&best.forward>50&&best.score>18;
+  const resetPass=pkCpuPossT>0.75&&best.forward>-45&&best.risk<0.25&&best.score>42;
+  const rate=urgent?9:(progressive?(champ ? 2.6 : 1.8):(resetPass ? 1.0 : 0.4));
+  if((urgent||progressive||resetPass)&&Math.random()<dt*rate){
+   const mistake=pkCpuTakeMistake(champ);
+   pkCpuPassTo(p,best.mate,errScale,mistake,dt,champ,classic);return;
+  }
+ }
+ const speed=(futsalMode ? 188 : 155)*difficultySpeed;
+ let targetY=H/2+(p.y-H/2)*0.28;
+ if(nearOpp&&pressure<125){
+  const away=Math.abs(nearOpp.y-p.y)<2?(Math.random()<.5?-1:1):(p.y>=nearOpp.y?1:-1);
+  targetY=p.y+away*Math.min(95,140-pressure*0.55);
+ }
+ if(distGoal<shootRange*0.75){
+  const gk=players.find(q=>q.team===0&&q.n===0);
+  if(gk&&Math.abs(gk.y-H/2)>4)targetY=H/2+(gk.y>H/2?-1:1)*Math.min(24,(futsalMode ? 30 : 39)-12);
+ }
+ const minX=goalLine+(futsalMode ? 26 : 30);
+ if(p.x>minX)p.x=Math.max(minX,p.x-speed*dt);
+ const sy=targetY-p.y;
+ if(Math.abs(sy)>1)p.y+=Math.sign(sy)*Math.min(Math.abs(sy),speed*0.85*dt);
+ clampPlayer(p);
+ pkCpuRememberPositions();
+}
 function syncControllerShootButtons(){const owner=ball.owner>=0?players[ball.owner]:null;const playerOneHasBall=!!owner&&owner.team===0;const playerTwoHasBall=!!owner&&owner.team===1;if(playerTwoHasBall&&document.body.dataset.playerMode==='2')p2ControlledIndex=ball.owner;const p1Shoot=document.querySelector('.gamepad [data-action="shoot"]');const p2Shoot=document.querySelector('#pkController2 [data-p2="shoot"]');const p2Switch=document.querySelector('#pkController2 [data-p2="switch"]');if(p1Shoot)p1Shoot.hidden=!playerOneHasBall;if(p2Shoot)p2Shoot.hidden=document.body.dataset.playerMode!=='2';if(p2Switch){p2Switch.hidden=document.body.dataset.playerMode!=='2'||playerTwoHasBall;p2Switch.disabled=playerTwoHasBall;}}
 function loop(ts){const dt=Math.min(.04,(ts-(lastTime||ts))/1000);lastTime=ts;update(dt);if(pkCharge)pkPaintPower();if(goalSequence&&goalSequence.stage==='replay')goalSequence.elapsed+=dt*(futsalMode?1:.5);syncControllerShootButtons();draw();requestAnimationFrame(loop)}
 // Futsal mode keeps the existing match engine but limits each side to five active players.
@@ -5082,7 +5219,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='134';
+  const BUILD='135';
   let chip=null;
   function el(){
     if(chip)return chip;
