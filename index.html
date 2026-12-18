@@ -171,7 +171,7 @@
 <button class="pk-mode" id="pkTwoVTwoLeague" type="button"><span>👥</span><b>2v2 Super League</b><small>Two players a side · FC Chicken Wings vs Cookers FC</small></button>
 <button class="pk-mode" id="pkApexCup" type="button"><span>🏆</span><b>The Apex Cup Tournament</b><small>12 teams · Group stage → Knockouts → Final</small></button>
 <button class="pk-mode" id="pkCustomLeague" type="button"><span>🛠️</span><b>Custom Tournament</b><small>Create your own · name it · up to 12 teams · your format</small></button>
-<button class="pk-mode" id="pkOtherLeague" type="button"><span>🌐</span><b>Other</b><small>Other modes</small></button>
+<button class="pk-mode" id="pkOtherLeague" type="button"><span>🌐</span><b>More</b><small>More modes</small></button>
 </div>
 </section>
 <section id="pkSettings" class="pk-screen" hidden>
@@ -191,7 +191,7 @@
 </section>
 <section class="pk-screen" hidden="" id="pkGameTypes"><button class="pk-back pk-corner-back" id="pkGameTypesBack">← Go Back</button><div class="pk-eyebrow">CHOOSE YOUR GAME</div><h1>Pick a game mode</h1><p>Choose how you want to play ProKick.</p><div class="pk-modecards pk-game-type-cards"><button class="pk-mode" id="pkClassicMatch"><span>🏟️</span><b>Classic Match</b><small>Play a full soccer match</small></button><button class="pk-mode" id="pkFutsal"><span>⚡</span><b>Futsal</b><small>Fast indoor soccer</small></button><button class="pk-mode" id="pkPenalties"><span>🥅</span><b>Penalties</b><small>Test your penalty skills</small></button></div></section>
 <section class="pk-screen" hidden="" id="pkModes"><button class="pk-back pk-corner-back" id="pkModesBack">← Go Back</button><div class="pk-eyebrow">CHOOSE YOUR MATCH</div><h1>How do you want to play?</h1><div class="pk-modecards"><button class="pk-mode selected" data-mode="1"><span>🧤</span><b>1 Player</b><small>Play against the computer</small></button><button class="pk-mode" data-mode="2"><span>🎮</span><b>2 Players</b><small>Play with a friend</small></button></div><button class="pk-bigbtn" id="pkContinue">CONTINUE →</button></section>
-<section class="pk-screen" hidden="" id="pkOtherOptions"><button class="pk-back pk-corner-back" id="pkOtherBack">← Go Back</button><div class="pk-eyebrow">OTHER</div><h1>Choose your match</h1><p>Friendly matches with any club, or a two-a-side tournament.</p><div class="pk-modecards pk-game-type-cards"><button class="pk-mode" id="pkFriendlyMatch" type="button"><span>🤝</span><b>Friendly Match</b><small>Classic Match, Futsal, or Penalties · all 13 clubs</small></button><button class="pk-mode" id="pkTwosTournament" type="button"><span>👥</span><b>2s Tournament</b><small>Elks, FC Chicken Wings and Argens · every tie 2v2 · drawn final goes to penalties</small></button></div></section>
+<section class="pk-screen" hidden="" id="pkOtherOptions"><button class="pk-back pk-corner-back" id="pkOtherBack">← Go Back</button><div class="pk-eyebrow">MORE</div><h1>Choose your match</h1><p>Friendly matches with any club, or a two-a-side tournament.</p><div class="pk-modecards pk-game-type-cards"><button class="pk-mode" id="pkFriendlyMatch" type="button"><span>🤝</span><b>Friendly Match</b><small>Classic Match, Futsal, or Penalties · all 13 clubs</small></button><button class="pk-mode" id="pkTwosTournament" type="button"><span>👥</span><b>2s Tournament</b><small>Elks, FC Chicken Wings and Argens · every tie 2v2 · drawn final goes to penalties</small></button></div></section>
 <section class="pk-screen" hidden="" id="pkBazelOptions"><button class="pk-back pk-corner-back" id="pkBazelBack">← Go Back</button><div class="pk-eyebrow">BAZEL LEAGUE</div><h1>Choose your competition</h1><p>Bazel League teams: FC Chicken Wings, Dragonwolves FC, Bears FC.</p><div class="pk-modecards pk-game-type-cards"><button class="pk-mode" id="pkSeasonMatch" type="button"><span>📅</span><b>Season</b><small>League season — most points wins</small></button><button class="pk-mode" id="pkBazelTournament" type="button"><span>🏆</span><b>Bazel Tournament</b><small>Group stage, then the final</small></button></div></section>
 <section class="pk-screen" hidden="" id="pkSetup"><button class="pk-back pk-corner-back" id="pkBack">← Go Back</button><button class="pk-mode-start" id="pkSetupStartMatch">▶ START MATCH</button><div class="pk-eyebrow">MATCH DAY</div><h1>Set up your match</h1><p>Pick your teams, then kick off.</p><div id="pkSetupPanel"></div><button class="pk-bigbtn" id="pkStart">START GAME ⚽</button></section>
 <section class="pk-countdown" hidden="" id="pkCountdown"><div class="pk-eyebrow">GET READY</div><div id="pkCountNum">3</div><p>Kick-off is coming...</p></section>
@@ -5219,7 +5219,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='135';
+  const BUILD='136';
   let chip=null;
   function el(){
     if(chip)return chip;
