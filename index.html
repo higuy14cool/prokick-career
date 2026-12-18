@@ -678,7 +678,7 @@ function draw(){if(!renderer||!scene||!camera)return;if(document.body.classList.
  camera.position.x+=(camX-camera.position.x)*followSpeed;camera.position.y+=(camY-camera.position.y)*followSpeed;camera.position.z+=(camZ-camera.position.z)*followSpeed;const cf=window.pkCamFocus||(window.pkCamFocus={x:focusX,z:focusZ});if(Math.abs(cf.x-focusX)+Math.abs(cf.z-focusZ)>400){cf.x=focusX;cf.z=focusZ}cf.x+=(focusX-cf.x)*.16;cf.z+=(focusZ-cf.z)*.16;camera.lookAt(cf.x,1.6,cf.z);camera.lookAt(cf.x,.7,cf.z);renderer.render(scene,camera);}
 const baseDraw=draw;
 let pkCelebToggle=false,pkBubblePool=null;
-const pkCelebDuration=()=>goalSequence&&goalSequence.celebStyle==='pile'?4.0:4.6;
+const pkCelebDuration=()=>goalSequence&&goalSequence.celebStyle==='huddle'?4.4:4.6;
 function pkMakeBubbles(){return [];}
 function pkHideBubbles(){if(pkBubblePool)pkBubblePool.forEach(sp=>sp.visible=false);}
 draw=function(){
@@ -716,8 +716,14 @@ draw=function(){
     tx=cx+Math.cos(a)*r;tz=cz+Math.sin(a)*r*.75;
    }
   }else{
-   const a=(mates++%7)*0.95,r=isScorer?0:1.0+((i*29)%11)/11*1.7;
-   tx=bsx+Math.cos(a)*r;tz=bsz+Math.sin(a)*r*.8;
+   if(isScorer){tx=bsx;tz=bsz;}
+   else{
+    const k=mates++,per=6,ring=Math.floor(k/per),slot=k%per;
+    const inRing=Math.min(per,Math.max(1,squad.length-1-ring*per));
+    const a=slot/inRing*Math.PI*2+ring*.52;
+    const r=1.45+ring*1.15+((i*7)%5)*.035;
+    tx=bsx+Math.cos(a)*r;tz=bsz+Math.sin(a)*r*.86;
+   }
   }
   const q=Math.min(1,Math.max(0,(elapsed-0.15)/runT)),e=1-Math.pow(1-q,3);
   const px=sx+(tx-sx)*e,pz=sz+(tz-sz)*e;
@@ -728,15 +734,15 @@ draw=function(){
    rz=q>=1?Math.sin(settled*7+i)*.45:0;
    rx=-0.12;
   }else{
-   ry=Math.atan2(bsx-px,0.0001);
    const settled=Math.max(0,elapsed-runT-0.15);
-   if(isScorer){
-    const lie=Math.min(1,settled/0.55);
-    y=-0.02*lie;rx=-1.25*lie;rz=Math.sin(elapsed*2)*.08*lie;
-   }else{
-    const arrive=Math.min(1,settled/0.6);
-    y=arrive*(0.22*(1+((i*13)%5)*0.55))+Math.abs(Math.sin(settled*8+i))*0.12*arrive;
-    rz=arrive*Math.sin((elapsed+i*1.3)*3)*.4;
+   ry=isScorer?0:Math.atan2(bsx-px,bsz-pz);
+   const arrive=Math.min(1,settled/0.6);
+   y=Math.abs(Math.sin(settled*6+i*.7))*(isScorer?.26:.19)*arrive;
+   rz=Math.sin((elapsed+i*.9)*3)*.16*arrive;
+   if(obj.armL&&obj.armR){
+    const wave=Math.sin(settled*7+i)*.18;
+    obj.armL.rotation.x=-2.45+wave;
+    obj.armR.rotation.x=-2.45-wave;
    }
   }
   obj.group.position.set(px,y,pz);
@@ -806,7 +812,7 @@ function captureReplayFrame(){replayFrames.push({players:players.map(p=>({x:p.x,
 function restartAfterGoal(kickoffTeam){foulFreeze=0;ball.zM=0;ball.vzM=0;pkCancelCharge();makePlayers();const kicker=players.find(p=>p.team===kickoffTeam&&p.n===7)||players.find(p=>p.team===kickoffTeam);kicker.x=W/2+(kickoffTeam===0?-19:19);kicker.y=H/2-5;kicker.homeX=kicker.x;kicker.homeY=kicker.y;ball={x:W/2,y:H/2,vx:0,vy:0,r:9,owner:players.indexOf(kicker),zM:0,vzM:0};lastTouchPlayerIndex=players.indexOf(kicker);lastTouchTeam=kickoffTeam;}
 function pkGoalKick(kickTeam){if(!running||matchEnded||goalSequence)return;const dir=kickTeam===0?1:-1;const spot=kickTeam===0?field.x+field.w*.13:field.x+field.w*.87;const gk=players.find(q=>q.team===kickTeam&&q.n===0);ball.passTarget=-1;ball.passT=0;ball.isShot=false;ball.flatShot=false;ball.zM=0;ball.vzM=0;ball.vx=0;ball.vy=0;ball.x=spot;ball.y=H/2+(Math.random()<.5?-1:1)*12;lastTouchTeam=kickTeam;if(gk){gk.x=spot-dir*24;gk.y=ball.y;ball.owner=players.indexOf(gk);lastTouchPlayerIndex=ball.owner;const gkIdx=ball.owner;setTimeout(()=>{if(running&&!matchEnded&&!goalSequence&&ball.owner===gkIdx&&players[gkIdx]){pkKick(gkIdx);pass(players[gkIdx],.6);}},1300);}else{ball.owner=-1;ball.vx=dir*3.2;ball.vy=0;}const posEl=document.getElementById('possession');if(posEl)posEl.textContent='GOAL KICK';window.pkLastEvent={type:'goalKick',team:kickTeam,x:+ball.x.toFixed(1),y:+ball.y.toFixed(1)};}
 function goal(team){if(goalSequence||matchEnded)return;window.pkLastEvent={type:'goal',team,x:+ball.x.toFixed(1),y:+ball.y.toFixed(1),zM:+ball.zM.toFixed(2)};if(team===0)goalsA++;else goalsB++;updateTeams();let scorerIndex=lastTouchPlayerIndex;if(scorerIndex<0||!players[scorerIndex]||players[scorerIndex].team!==team){const candidates=players.map((p,i)=>({p,i})).filter(o=>o.p.team===team).sort((a,b)=>team===0?b.p.x-a.p.x:a.p.x-b.p.x);scorerIndex=candidates.length?candidates[0].i:(team===0?9:20);}if(team===0&&window.pkMyPlayerIndex>=0&&players[scorerIndex]===players[window.pkMyPlayerIndex]){window.pkCareerMyGoals=(window.pkCareerMyGoals||0)+1;pkPaintMyGoals();if(window.pkCareerAddMyGoal)window.pkCareerAddMyGoal();if(window.pkSideNote)window.pkSideNote('PERSONAL GOAL #'+window.pkCareerMyNumber+' · '+(window.pkCareerMyGoals||0));}
-if(replayFrames.length<3)captureReplayFrame();const pkStyle=(pkCelebToggle=!pkCelebToggle)?'corner':'pile';goalSequence={stage:'celebration',celebStyle:pkStyle,elapsed:futsalMode?0:0.1,scoringTeam:team,scorerIndex,frames:replayFrames.slice(-36),replayCount:futsalMode?1:3,replayDuration:futsalMode?10:21};if(pkPenGoalCtx&&pkPenGoalCtx.team===team){goalSequence.penalty=true;goalSequence.penaltySpot=pkPenGoalCtx.spot;goalSequence.penaltyAim=pkPenGoalCtx.aim;if(pkPenGoalCtx.takerIndex>=0)goalSequence.scorerIndex=pkPenGoalCtx.takerIndex;goalSequence.frames=[];goalSequence.replayCount=1;goalSequence.replayDuration=4;}pkPenGoalCtx=null;document.getElementById('replayBannerText').textContent='GOAL! CELEBRATION';replayBanner.classList.add('show');skipCelebButton.classList.add('show');document.getElementById('toast').classList.remove('show');toastTimer=0;playStadiumCheer();}
+if(replayFrames.length<3)captureReplayFrame();const pkStyle=(pkCelebToggle=!pkCelebToggle)?'corner':'huddle';goalSequence={stage:'celebration',celebStyle:pkStyle,elapsed:futsalMode?0:0.1,scoringTeam:team,scorerIndex,frames:replayFrames.slice(-36),replayCount:futsalMode?1:3,replayDuration:futsalMode?10:21};if(pkPenGoalCtx&&pkPenGoalCtx.team===team){goalSequence.penalty=true;goalSequence.penaltySpot=pkPenGoalCtx.spot;goalSequence.penaltyAim=pkPenGoalCtx.aim;if(pkPenGoalCtx.takerIndex>=0)goalSequence.scorerIndex=pkPenGoalCtx.takerIndex;goalSequence.frames=[];goalSequence.replayCount=1;goalSequence.replayDuration=4;}pkPenGoalCtx=null;document.getElementById('replayBannerText').textContent='GOAL! CELEBRATION';replayBanner.classList.add('show');skipCelebButton.classList.add('show');document.getElementById('toast').classList.remove('show');toastTimer=0;playStadiumCheer();}
 function pkGoalMouthHalf(){return futsalMode?30:62;}
 /* Nobody may stand in the goal mouth: the mouth area is off limits so a player (or the
    ball they are carrying) can never cross the goal line — goals only come from a shot. */
@@ -5337,7 +5343,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='137';
+  const BUILD='138';
   let chip=null;
   function el(){
     if(chip)return chip;
