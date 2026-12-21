@@ -98,7 +98,7 @@
 </style>
 <style id="pkFancyTitleStyles">
 @keyframes pkLogoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-#pkHome > h1.pk-fancy-title{position:relative;display:inline-block;margin:12px 0 24px;padding:0 .08em;font-family:Impact,"Arial Black","Trebuchet MS",var(--site-font-heading);font-size:clamp(46px,10vw,96px);line-height:.95;letter-spacing:.02em;font-style:italic;font-weight:1000;text-transform:uppercase;color:#7fe7d0;-webkit-text-stroke:1.5px rgba(3,30,17,.92);filter:drop-shadow(0 3px 0 #062014) drop-shadow(0 8px 16px rgba(0,0,0,.5))}
+#pkHome > h1.pk-fancy-title{position:relative;display:inline-block;margin:12px 0 24px;padding:0 .08em;font-family:Impact,"Arial Black","Trebuchet MS",var(--site-font-heading);font-size:clamp(46px,10vw,96px);line-height:.95;letter-spacing:.02em;font-style:italic;font-weight:1000;text-transform:uppercase;background:linear-gradient(100deg,#a7f3d0 0%,#22c55e 28%,#2dd4bf 52%,#38bdf8 76%,#4ade80 100%);-webkit-background-clip:text;background-clip:text;color:#7fe7d0;-webkit-text-fill-color:transparent;-webkit-text-stroke:1.5px rgba(3,30,17,.92);filter:drop-shadow(0 3px 0 #062014) drop-shadow(0 8px 16px rgba(0,0,0,.5))}
 #pkHome .pk-ball{position:relative;isolation:isolate;animation:pkLogoFloat 5.5s ease-in-out infinite;filter:drop-shadow(0 18px 36px rgba(0,0,0,.45))!important}
 @media(prefers-reduced-motion:reduce){#pkHome > h1.pk-fancy-title,#pkHome .pk-ball{animation:none!important}}
 </style>
@@ -5701,7 +5701,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='143';
+  const BUILD='144';
   let chip=null;
   function el(){
     if(chip)return chip;
