@@ -5646,7 +5646,12 @@ window.addEventListener('DOMContentLoaded',()=>{
       if(i===1&&sel.value===el('teamA').value){const alt=list.find(([v])=>v!==el('teamA').value);if(alt)sel.value=alt[0];}
     });
   }
-  function applyTeamList(){setTeamOptions(window.pkFriendly?FRIENDLY:BAZEL);}
+  // Career matches use their own club and scheduled opponent, so never narrow the list to the Bazel three for them.
+  function applyTeamList(){
+    const career=!!window.pkCareerActive||document.body.classList.contains('pk-career-match');
+    setTeamOptions(window.pkFriendly||career?FRIENDLY:BAZEL);
+    if(career&&window.pkCareerApplyTeams)window.pkCareerApplyTeams();
+  }
   window.pkApplyFriendlyTeams=applyTeamList;
 
   // Bazel League asks "Season Match or Bazel Tournament" before the game modes.
@@ -5701,7 +5706,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='144';
+  const BUILD='145';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -5947,8 +5952,9 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
      let idx=bag.findIndex(t=>t[0]!==last);if(idx<0)idx=0;
      const t=bag.splice(idx,1)[0];last=t[0];return t;
    };
-   let list=[];const elite=isChampionsTeam();
+   let list=[];const elite=isChampionsTeam(),bazel=isBazelTeam();
    for(const st of stages){
+     if(isBazelItem(st)&&!bazel)continue;
      if(st.kind==='tournament'||st.kind==='season'){
        list.push({...st,opponent:null,phase:st.kind==='season'?'League season':'Tournament',id:crypto.randomUUID()});
      } else list.push({...st,opponent:take(),id:crypto.randomUUID()});
@@ -5971,7 +5977,19 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
    while(added<2){out.push(championsItem());added++;}
    pr.items=out;return true;
  }
- function ensureProgress(){let pr=progress();if(!pr){pr={cycle:1,index:0,items:buildCycle(),played:[]};saveProgress(pr);return pr}if(injectChampions(pr))saveProgress(pr);return pr}
+ // The Bazel League season and tournament belong to the three original clubs only.
+ const BAZEL_TEAMS=['chicken','bears','dragon'];
+ const isBazelTeam=()=>{const p=getProfile();return !!p&&BAZEL_TEAMS.includes(p.team)};
+ const isBazelItem=x=>!!x&&(x.cup==='Bazel Season'||x.cup==='Bazel Tournament'||x.kind==='season');
+ // Existing mid-cycle saves for any other club lose their Bazel entries; the current entry stays the same.
+ function dropBazel(pr){
+   if(!pr||!Array.isArray(pr.items)||isBazelTeam()||!pr.items.some(isBazelItem))return false;
+   const idx=Math.min(Math.max(pr.index||0,0),pr.items.length);
+   pr.index=pr.items.slice(0,idx).filter(x=>!isBazelItem(x)).length;
+   pr.items=pr.items.filter(x=>!isBazelItem(x));
+   return true;
+ }
+ function ensureProgress(){let pr=progress();if(!pr){pr={cycle:1,index:0,items:buildCycle(),played:[]};saveProgress(pr);return pr}if(dropBazel(pr))saveProgress(pr);if(injectChampions(pr))saveProgress(pr);return pr}
  function careerTournamentInProgress(item){
    if(!item)return false;
    if(item.cup==='Apex Cup'||item.cup===CHAMPIONS_CUP)return !!window.pkApexInProgress;
@@ -6009,6 +6027,8 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  // A successful login must also complete the player profile if this is a new career.
  const authObserver=new MutationObserver(()=>{if(!$('pkCareerAuth').hidden)return;const u=current();if(!u)return;const p=getProfile();if(!p){show('profile');$('pkcName').value=u;}else gotoHome();});authObserver.observe($('pkCareerAuth'),{attributes:true,attributeFilter:['hidden']});
  $('pkcProfileForm').addEventListener('submit',e=>{e.preventDefault();const n=$('pkcName').value.trim(),num=Number($('pkcNumber').value);if(!n||!Number.isInteger(num)||num<1||num>99){$('pkcProfileError').textContent='Enter a player name and a shirt number from 1 to 99.';return;}setProfile({team:teamSelect.value,name:n,number:num,position:pos.value});});
+ // Keeps the shared match-setup club selects on the career profile's club and the scheduled opponent.
+ window.pkCareerApplyTeams=()=>{const p=getProfile(),it=window.pkCareerCurrentItem,a=$('teamA'),b=$('teamB');if(p&&a)a.value=p.team;if(it&&it.opponent&&b)b.value=it.opponent[0];};
  $('pkcPlayNext').addEventListener('click',()=>{
    let pr=ensureProgress();if(pr.index>=pr.items.length){lastOpponent=pr.played.at(-1)?.opponent||'';pr={cycle:pr.cycle+1,index:0,items:buildCycle(lastOpponent),played:[],lastOpponent};saveProgress(pr);renderSchedule();return;}
    const item=pr.items[pr.index],p=getProfile();
@@ -6037,6 +6057,8 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
    window.pkCareerGameMode=item.type;document.body.dataset.playerMode='1';document.body.classList.add('pk-setup','pk-career-match');document.body.classList.remove('pk-match');
    document.querySelectorAll('.pk-screen').forEach(x=>x.hidden=x.id!=='pkSetup');
    const panel=window.pkSetupPanel&&window.pkSetupPanel();if(panel){$('pkSetupPanel').replaceChildren(panel);panel.style.display='block';}
+   // The shared setup panel narrows its club list for standalone Bazel games; restore the career club and opponent after it does.
+   if(window.pkApplyFriendlyTeams)window.pkApplyFriendlyTeams();
    const a=$('teamA'),b=$('teamB');if(a)a.value=p.team;if(b)b.value=item.opponent[0];
    setTimeout(()=>{const apply=$('applyBtn');if(apply)apply.click();window.pkDifficulty='hard';
      const go=()=>{const startBtn=$('startBtn');if(startBtn)startBtn.click();document.body.classList.add('pk-match');setTimeout(()=>{document.body.classList.remove('pk-setup');document.querySelectorAll('.pk-screen').forEach(x=>x.hidden=true);},400);};
@@ -6777,6 +6799,8 @@ body[data-pk-controller="compact"] #pkController2 .p2-actions{grid-template-colu
  }
  /* Star the favourite in team lists and pre-pick it as "your team" when it is offered. */
  function applyFavToSelects(fireChange){
+   /* A career match picks its own club and opponent, so never pre-pick the favourite over it. */
+   var career=!!window.pkCareerActive||document.body.classList.contains('pk-career-match');
    document.querySelectorAll('#teamA,#teamB').forEach(function(sel){
      var changed=false;
      sel.querySelectorAll('option').forEach(function(o){
@@ -6784,7 +6808,7 @@ body[data-pk-controller="compact"] #pkController2 .p2-actions{grid-template-colu
        var want=(o.value===S.fav)?'\u2605 '+base:base;
        if(o.textContent!==want){o.textContent=want;changed=true;}
      });
-     if(sel.id==='teamA'&&sel.value!==S.fav&&sel.querySelector('option[value="'+S.fav+'"]')){sel.value=S.fav;changed=true;}
+     if(sel.id==='teamA'&&!career&&sel.value!==S.fav&&sel.querySelector('option[value="'+S.fav+'"]')){sel.value=S.fav;changed=true;}
      if(changed&&fireChange!==false){try{sel.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}}
    });
  }
