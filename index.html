@@ -106,6 +106,73 @@
 #pkHome .pk-ball::after{content:"";position:absolute;inset:8% 10%;border-radius:24px;background:linear-gradient(115deg,transparent 34%,rgba(255,255,255,.78) 47%,transparent 60%);mix-blend-mode:screen;transform:translateX(-135%) skewX(-14deg);animation:pkLogoShine 5.2s ease-in-out infinite;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#pkHome > h1.pk-fancy-title,#pkHome .pk-ball,#pkHome .pk-ball::after{animation:none!important}#pkHome .pk-ball::after{display:none}}
 </style>
+<style id="pkScoreboardThemes">
+/* Every competition has its own scoreboard skin and its own goal-number animation. */
+.scoreboard[data-comp]{transition:background .3s ease,border-color .3s ease,box-shadow .3s ease,color .3s ease}
+.scoreboard[data-comp="friendly"]{border-color:#d7b45a;border-radius:15px;background:linear-gradient(145deg,#172b25 0%,#08140f 55%,#1b3024 100%);box-shadow:0 7px 24px #0009,inset 0 1px 0 #fff3,inset 0 -2px 0 #d7b45a55}
+.scoreboard[data-comp="friendly"] .scoreboard-live{border-color:#d7b45a;background:#102319;color:#f8df91}
+.scoreboard[data-comp="friendly"] .score-team-tag{color:#f5e6b4}
+.scoreboard[data-comp="friendly"] .score{color:#fff}
+.scoreboard[data-comp="friendly"] .clock{color:#f8df91;border-left-color:#d7b45a66}
+.scoreboard[data-comp="bazel-league"]{border-color:#38bdf8;border-radius:4px;background:linear-gradient(135deg,#0b1f3a 0%,#123b66 45%,#071426 100%);box-shadow:0 7px 24px #000b,inset 0 2px 0 #38bdf8,inset 0 -2px 0 #38bdf855}
+.scoreboard[data-comp="bazel-league"] .scoreboard-live{border-color:#38bdf8;background:#082f49;color:#bae6fd}
+.scoreboard[data-comp="bazel-league"] .score-team-tag{color:#7dd3fc}
+.scoreboard[data-comp="bazel-league"] .score{color:#e0f2fe}
+.scoreboard[data-comp="bazel-league"] .clock{color:#7dd3fc;border-left-color:#38bdf866}
+.scoreboard[data-comp="bazel-league"] .score-team-logo{border-color:#7dd3fc;background:radial-gradient(circle,#fff 0%,#bae6fd 72%,#0284c7 100%)}
+.scoreboard[data-comp="super22"]{border-color:#f472b6;border-radius:999px;background:linear-gradient(120deg,#2b0a3d 0%,#5b0f52 45%,#122b22 100%);box-shadow:0 7px 26px #f472b644,inset 0 1px 0 #d9ff5466,inset 0 -2px 0 #f472b688}
+.scoreboard[data-comp="super22"] .scoreboard-live{border-color:#f472b6;background:#3b0a2e;color:#ffd6f6}
+.scoreboard[data-comp="super22"] .score-team-tag{color:#ff9ee6}
+.scoreboard[data-comp="super22"] .score{color:#d9ff54}
+.scoreboard[data-comp="super22"] .clock{color:#ffd6f6;border-left-color:#f472b677}
+.scoreboard[data-comp="super22"] .score-team-logo{border-color:#f9a8d4;background:radial-gradient(circle,#fff 0%,#fbcfe8 72%,#db2777 100%)}
+.scoreboard[data-comp="bazel"]{border-color:#2dd4bf;border-radius:4px 20px 4px 20px;background:linear-gradient(160deg,#052e2b 0%,#064e3b 55%,#022c22 100%);box-shadow:0 7px 24px #000a,inset 0 1px 0 #5eead477,0 0 0 1px #f59e0b33}
+.scoreboard[data-comp="bazel"] .scoreboard-live{border-color:#2dd4bf;background:#064e3b;color:#99f6e4}
+.scoreboard[data-comp="bazel"] .score-team-tag{color:#5eead4}
+.scoreboard[data-comp="bazel"] .score{color:#fef3c7}
+.scoreboard[data-comp="bazel"] .clock{color:#99f6e4;border-left-color:#2dd4bf66}
+.scoreboard[data-comp="bazel"] .score-team-logo{border-color:#5eead4;background:radial-gradient(circle,#fff 0%,#99f6e4 72%,#0d9488 100%)}
+.scoreboard[data-comp="apex"]{border-color:#ef4444;border-radius:8px;background:linear-gradient(180deg,#3b0a0a 0%,#1a0505 55%,#450a0a 100%);box-shadow:0 7px 24px #000b,inset 0 1px 0 #fca5a544,inset 0 -2px 0 #f59e0b99}
+.scoreboard[data-comp="apex"] .scoreboard-live{border-color:#ef4444;background:#450a0a;color:#fecaca}
+.scoreboard[data-comp="apex"] .score-team-tag{color:#fca5a5}
+.scoreboard[data-comp="apex"] .score{color:#fde68a}
+.scoreboard[data-comp="apex"] .clock{color:#fecaca;border-left-color:#ef444477}
+.scoreboard[data-comp="apex"] .score-team-logo{border-color:#fca5a5;background:radial-gradient(circle,#fff 0%,#fecaca 72%,#ef4444 100%)}
+.scoreboard[data-comp="champions"]{border-color:#a855f7;border-radius:20px;background:linear-gradient(135deg,#2e1065 0%,#1e1b4b 50%,#4c1d95 100%);box-shadow:0 7px 26px #000b,0 0 0 1px #fde68a77 inset,0 0 18px #a855f744}
+.scoreboard[data-comp="champions"] .scoreboard-live{border-color:#f59e0b;background:#2e1065;color:#fde68a}
+.scoreboard[data-comp="champions"] .score-team-tag{color:#e9d5ff}
+.scoreboard[data-comp="champions"] .score{color:#fde047}
+.scoreboard[data-comp="champions"] .clock{color:#fde68a;border-left-color:#f59e0b77}
+.scoreboard[data-comp="champions"] .score-team-logo{border-color:#fde68a;background:radial-gradient(circle,#fff 0%,#fef08a 72%,#a855f7 100%)}
+.scoreboard[data-comp="twos"]{border:2px dashed #fb923c;border-radius:12px;background:linear-gradient(145deg,#1c1917 0%,#292524 50%,#431407 100%);box-shadow:0 7px 24px #000b,inset 0 0 0 1px #0006}
+.scoreboard[data-comp="twos"] .scoreboard-live{border-color:#fb923c;background:#431407;color:#fed7aa}
+.scoreboard[data-comp="twos"] .score-team-tag{color:#fdba74}
+.scoreboard[data-comp="twos"] .score{color:#fdba74}
+.scoreboard[data-comp="twos"] .clock{color:#fed7aa;border-left-color:#fb923c77}
+.scoreboard[data-comp="twos"] .score-team-logo{border-color:#fdba74;background:radial-gradient(circle,#fff 0%,#fed7aa 72%,#ea580c 100%)}
+.scoreboard[data-comp="creator"]{border-color:#93c5fd;border-radius:12px;background:linear-gradient(135deg,#172554 0%,#1e3a8a 50%,#0c1a3a 100%);box-shadow:0 7px 24px #000b,inset 0 1px 0 #bfdbfe66,inset 0 -2px 0 #93c5fd88}
+.scoreboard[data-comp="creator"] .scoreboard-live{border-color:#93c5fd;background:#172554;color:#dbeafe}
+.scoreboard[data-comp="creator"] .score-team-tag{color:#bfdbfe}
+.scoreboard[data-comp="creator"] .score{color:#fff}
+.scoreboard[data-comp="creator"] .clock{color:#dbeafe;border-left-color:#93c5fd77}
+@keyframes pkScFriendly{0%{transform:none}25%{transform:scale(1.85) translateY(-6px);color:#d9ff54;text-shadow:0 0 24px #d9ff54,0 0 44px #d9ff5488}55%{transform:scale(.88) translateY(2px)}78%{transform:scale(1.08)}100%{transform:none}}
+@keyframes pkScBazelLeague{0%{transform:perspective(300px) rotateX(0) scale(1)}45%{transform:perspective(300px) rotateX(360deg) scale(1.25);color:#7dd3fc;text-shadow:0 0 24px #38bdf8,0 0 40px #38bdf888}100%{transform:perspective(300px) rotateX(360deg) scale(1)}}
+@keyframes pkScSuper22{0%{transform:none}18%{transform:translateX(-8px) skewX(-12deg) scale(1.3);color:#ff9ee6;text-shadow:0 0 20px #f472b6}40%{transform:translateX(8px) skewX(10deg) scale(1.35)}62%{transform:translateX(-4px) skewX(-5deg) scale(1.15)}100%{transform:none}}
+@keyframes pkScBazel{0%{transform:none;filter:none}30%{transform:translateY(-12px) scale(1.35);filter:drop-shadow(0 0 16px #2dd4bf);color:#fef3c7}65%{transform:translateY(3px) scale(.9)}100%{transform:none;filter:none}}
+@keyframes pkScApex{0%{transform:none}30%{transform:rotate(-16deg) scale(1.55);color:#fde68a;text-shadow:0 0 22px #ef4444,0 0 40px #f59e0b}60%{transform:rotate(12deg) scale(1.35)}100%{transform:rotate(0) scale(1)}}
+@keyframes pkScChampions{0%{transform:perspective(360px) rotateY(0) scale(1)}35%{transform:perspective(360px) rotateY(180deg) scale(1.45);color:#fde047;text-shadow:0 0 20px #f59e0b,0 0 42px #a855f7}70%{transform:perspective(360px) rotateY(360deg) scale(1.2)}100%{transform:perspective(360px) rotateY(360deg) scale(1)}}
+@keyframes pkScTwos{0%{transform:none}18%{transform:translateY(-10px) rotate(-10deg) scale(1.4);color:#fdba74;text-shadow:0 0 20px #fb923c}38%{transform:translateY(0) rotate(8deg) scale(.9)}58%{transform:translateY(-6px) rotate(-5deg) scale(1.2)}78%{transform:translateY(0) rotate(3deg) scale(.96)}100%{transform:none}}
+@keyframes pkScCreator{0%{transform:none}30%{transform:scale(1.4) translateY(-5px);color:#bfdbfe;text-shadow:0 0 22px #93c5fd}100%{transform:none}}
+.scoreboard[data-comp="friendly"] .score.pk-score-pop{animation:pkScFriendly .62s cubic-bezier(.22,1,.36,1)}
+.scoreboard[data-comp="bazel-league"] .score.pk-score-pop{animation:pkScBazelLeague .72s cubic-bezier(.3,1.3,.4,1)}
+.scoreboard[data-comp="super22"] .score.pk-score-pop{animation:pkScSuper22 .68s cubic-bezier(.22,1,.36,1)}
+.scoreboard[data-comp="bazel"] .score.pk-score-pop{animation:pkScBazel .7s cubic-bezier(.22,1,.36,1)}
+.scoreboard[data-comp="apex"] .score.pk-score-pop{animation:pkScApex .72s cubic-bezier(.3,1.3,.4,1)}
+.scoreboard[data-comp="champions"] .score.pk-score-pop{animation:pkScChampions .8s cubic-bezier(.3,1.25,.4,1)}
+.scoreboard[data-comp="twos"] .score.pk-score-pop{animation:pkScTwos .72s cubic-bezier(.22,1,.36,1)}
+.scoreboard[data-comp="creator"] .score.pk-score-pop{animation:pkScCreator .62s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){.scoreboard .score.pk-score-pop{animation-duration:.18s!important}}
+</style>
 </head>
 <body>
 <div aria-label="Loading ProKick" class="pk-splash" id="pkSplash" role="status">
@@ -231,6 +298,8 @@ const worldX=x=>(x-W/2)*SX;
 const worldZ=y=>(y-H/2)*SZ;
 let joystickInput={x:0,y:0},runFastHeld=false,joystickPointer=null;
 const teams={chicken:{name:'FC Chicken Wings',color:'#ff941f',dark:'#c85a0a',crest:'🟠',short:'FCW'},dragon:{name:'Dragonwolves FC',color:'#2878ff',dark:'#1645ad',crest:'🔵',short:'DWF'},bears:{name:'Bears FC',color:'#8b4a2b',dark:'#5c2f1a',crest:'🐻',short:'BFC'},arg:{name:'Argens',color:'#ffffff',dark:'#a9b3ba',crest:'⚪',short:'ARG'},apu:{name:'Apex United',color:'#ef4444',dark:'#a82626',crest:'🔴',short:'APX'},irc:{name:'Ironclad FC',color:'#94a3b8',dark:'#5b6673',crest:'🔘',short:'IRC'},vgs:{name:'Vanguard Strikers',color:'#7dd3fc',dark:'#3aa7d8',crest:'🩵',short:'VGS'},cra:{name:'Crimson Athletic',color:'#111111',dark:'#3a3a3a',crest:'⚫',short:'CRA'},vlr:{name:'Velocity Rovers',color:'#8b5cf6',dark:'#5b21b6',crest:'🟣',short:'VLR'},tns:{name:'Titan Sporting',color:'#a855f7',dark:'#7c3aed',crest:'🟪',short:'TNS'},rso:{name:'Real Sovereign',color:'#16a34a',dark:'#0f7a37',crest:'🟢',short:'RSO'},phx:{name:'Phantom XI',color:'#800000',dark:'#4d0000',crest:'🟤',short:'PHX'},cookers:{name:'Cookers FC',color:'#d62839',dark:'#7a1020',crest:'🍳',short:'CKF'}};
+const PK_CLUB_SHORTS={'FC Chicken Wings':'FCW','Dragonwolves FC':'DWF','Bears FC':'BFC','Argens':'ARG','Apex United':'APX','Ironclad FC':'IRC','Vanguard Strikers':'VGS','Crimson Athletic':'CRA','Velocity Rovers':'VLR','Titan Sporting':'TNS','Real Sovereign':'RSO','Phantom XI':'PHX','Cookers FC':'CKF'};
+const pkShortCode=(name,fallback)=>{const n=String(name||'');return PK_CLUB_SHORTS[n]||String(fallback||'').toUpperCase()||n.replace(/[^A-Z0-9]/gi,'').slice(0,3).toUpperCase()||'?';};
 const pkDragonwolvesLogo='data:image/webp;base64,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';
 const pkChickenWingLogo='data:image/webp;base64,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';;window.pkChickenWingLogo=pkChickenWingLogo;
 let home='chicken',away='dragon',running=false,started=false,matchEnded=false,goalsA=0,goalsB=0,seconds=0,lastTime=0,toastTimer=0,keys={},lastShot=0,foulFreeze=0;
@@ -289,7 +358,38 @@ function pkCoachTick(p,dt){
 }
 window.pkCoachTick=pkCoachTick;
 function switchPlayer(){if(ball.owner>=0&&players[ball.owner]&&players[ball.owner].team===0){if(window.pkSideNote)window.pkSideNote('You already have the ball');return;}const teammates=players.map((p,i)=>({p,i})).filter(o=>o.p.team===0);if(!teammates.length)return;let current=teammates.findIndex(o=>o.i===selectedPlayerIndex);selectedPlayerIndex=teammates[(current+1+teammates.length)%teammates.length].i;const np=players[selectedPlayerIndex];if(np&&window.pkSideNote)window.pkSideNote('Switched to #'+np.number);}
-function updateTeams(){document.getElementById('nameA').textContent=teams[home].name;document.getElementById('nameB').textContent=teams[away].name;document.getElementById('crestA').textContent=teams[home].crest;document.getElementById('crestB').textContent=teams[away].crest;const pkTagEls=document.querySelectorAll('.scoreboard .score-team-tag');if(typeof window!=='undefined')window.pkScoreboardNames=[teams[home].name,teams[away].name];[[pkTagEls[0],teams[home].name],[pkTagEls[1],teams[away].name]].forEach(([el,label])=>{if(!el)return;let span=el.querySelector(':scope > .score-team-name');if(!span){span=document.createElement('span');span.className='score-team-name';[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).forEach(n=>n.remove());el.appendChild(span);}if(span.textContent!==label)span.textContent=label;});document.getElementById('scoreA').textContent=goalsA;document.getElementById('scoreB').textContent=goalsB;}
+function updateTeams(){
+  document.getElementById('nameA').textContent=teams[home].name;
+  document.getElementById('nameB').textContent=teams[away].name;
+  document.getElementById('crestA').textContent=teams[home].crest;
+  document.getElementById('crestB').textContent=teams[away].crest;
+  const shortOf=t=>pkShortCode(t&&t.name,t&&t.short);
+  const pkTags=document.querySelectorAll('.scoreboard .score-team-tag');
+  if(typeof window!=='undefined'){
+    window.pkScoreboardNames=[shortOf(teams[home]),shortOf(teams[away])];
+    window.pkScoreboardMeta=[teams[home],teams[away]];
+  }
+  [[pkTags[0],shortOf(teams[home])],[pkTags[1],shortOf(teams[away])]].forEach(([el,label])=>{
+    if(!el)return;
+    let span=el.querySelector(':scope > .score-team-name');
+    if(!span){span=document.createElement('span');span.className='score-team-name';[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).forEach(n=>n.remove());el.appendChild(span);}
+    if(span.textContent!==label)span.textContent=label;
+  });
+  const scA=document.getElementById('scoreA'),scB=document.getElementById('scoreB');
+  const oldA=scA?scA.textContent:'',oldB=scB?scB.textContent:'';
+  if(scA)scA.textContent=goalsA;
+  if(scB)scB.textContent=goalsB;
+  const pulse=(el,oldVal,newVal)=>{
+    if(!el||oldVal===''||Number(newVal)<=Number(oldVal))return;
+    el.classList.remove('pk-score-pop');
+    void el.offsetWidth;
+    el.classList.add('pk-score-pop');
+    clearTimeout(el._pkScorePopTimer);
+    el._pkScorePopTimer=setTimeout(()=>el.classList.remove('pk-score-pop'),950);
+  };
+  pulse(scA,oldA,goalsA);
+  pulse(scB,oldB,goalsB);
+}
 const updateTeamsWithoutChickenLogo=updateTeams;
 updateTeams=function(){updateTeamsWithoutChickenLogo();const logoForTeam=t=>t==='chicken'?(window.pkChickenWingLogo||pkChickenWingLogo):t==='dragon'?(window.pkDragonLogo||''):t==='bears'?(window.pkBearsLogo||''):'';[['crestA',home],['crestB',away]].forEach(([id,team])=>{const crest=document.getElementById(id);const src=logoForTeam(team);if(src){crest.innerHTML='<img src="'+src+'" alt="'+teams[team].name+' logo">';}else{crest.textContent=teams[team]?teams[team].crest:'⚽';}});};
 function addBox3D(width,height,depth,x,y,z,material,castShadow=false){const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),material);mesh.position.set(x,y,z);mesh.castShadow=castShadow;mesh.receiveShadow=true;scene.add(mesh);return mesh;}
@@ -2375,7 +2475,7 @@ function reset(){if(window.pkBuildDugouts)window.pkBuildDugouts(field.w*SX/2,fie
  window.pkCareerMyGoals=0;
  if(window.pkCareerMyNumber){let idx=players.findIndex(p=>p.team===0&&p.number===window.pkCareerMyNumber);if(idx<0)idx=selectedPlayerIndex;if(!players[idx]||players[idx].team!==0)idx=10;window.pkMyPlayerIndex=idx;window.pkCareerMyNumber=players[idx].number;}else{window.pkMyPlayerIndex=-1;}
  pkPaintMyGoals();if(window.pkApplyStadiumTheme)window.pkApplyStadiumTheme(window.pkCareerStadium||'');}
-document.getElementById('startBtn').addEventListener('click',()=>{if(matchEnded){showToast('FULL TIME — RESET TO PLAY');return;}running=true;started=true;document.getElementById('startBtn').textContent='▶ Match running';});document.getElementById('pauseBtn').addEventListener('click',()=>{if(goalSequence||matchEnded)return;running=!running;document.getElementById('pauseBtn').textContent=running?'Ⅱ Pause':'▶ Resume';if(running)started=true;});document.getElementById('resetBtn').addEventListener('click',reset);
+document.getElementById('startBtn').addEventListener('click',()=>{if(!pkTournamentCtx.active&&window.pkScoreboardTheme)window.pkScoreboardTheme(window.pkTwoVTwo?'super22':'friendly');if(matchEnded){showToast('FULL TIME — RESET TO PLAY');return;}running=true;started=true;document.getElementById('startBtn').textContent='▶ Match running';});document.getElementById('pauseBtn').addEventListener('click',()=>{if(goalSequence||matchEnded)return;running=!running;document.getElementById('pauseBtn').textContent=running?'Ⅱ Pause':'▶ Resume';if(running)started=true;});document.getElementById('resetBtn').addEventListener('click',reset);
 document.getElementById('applyBtn').addEventListener('click',()=>{home=document.getElementById('teamA').value;away=document.getElementById('teamB').value;if(home===away){away=home==='chicken'?'dragon':'chicken';document.getElementById('teamB').value=away;showToast('Choose two different teams!')}reset();updateTeams();});
 // Keep the complete club list available in the shared setup panel for Classic and Futsal.
 const availableClubs=[['chicken','FC Chicken Wings'],['dragon','Dragonwolves FC'],['bears','Bears FC'],['cookers','Cookers FC']];
@@ -2405,7 +2505,7 @@ let pkTournamentForfeit=null;
 let pkShootoutArm=false;
 window.pkMatchContext=null;
 function pkTournamentTeam(key,cfg){
-  teams[key]={name:cfg.name,color:cfg.color,dark:cfg.dark||cfg.color,crest:cfg.crest||cfg.short||'⚽',short:cfg.short||String(cfg.name).slice(0,3).toUpperCase()};
+  teams[key]={name:cfg.name,color:cfg.color,dark:cfg.dark||cfg.color,crest:cfg.crest||cfg.short||'⚽',short:pkShortCode(cfg.name,cfg.short)};
 }
 function pkTournamentEnd(){
   pkTournamentCtx.active=false;
@@ -2417,6 +2517,7 @@ function pkTournamentEnd(){
   const comp=document.querySelector('.matchhead .competition');if(comp)comp.innerHTML='PROKICK · 11-A-SIDE';
   const title=document.querySelector('.matchhead .matchtitle');if(title)title.textContent='Kick off. Make history.';
   document.body.classList.remove('pk-match');
+  if(window.pkScoreboardTheme)window.pkScoreboardTheme('friendly');
   document.body.dataset.gameType='';
   document.body.dataset.playerMode='1';
   pkShootoutArm=false;
@@ -2489,7 +2590,7 @@ window.pkEngine={
       const cd=document.getElementById('pkCountdown');if(cd)cd.hidden=true;
       /* The Apex and Bazel pages are opaque full-screen overlays: hide whichever one launched this tie. */
       ['ctRoot','apexRoot','bzlRoot','twRoot'].forEach(id=>{const root=document.getElementById(id);if(!root)return;if(!root.hidden)pkTournamentCtx.root=id;root.hidden=true;});
-      const comp=document.querySelector('.matchhead .competition');if(comp)comp.textContent=opts.competition||'APEX CUP';
+      const pkCompLabel=opts.competition||'APEX CUP';const comp=document.querySelector('.matchhead .competition');if(comp)comp.textContent=pkCompLabel;if(window.pkScoreboardTheme)window.pkScoreboardTheme(window.pkScoreboardKeyFor?window.pkScoreboardKeyFor(pkCompLabel):'friendly');
       const title=document.querySelector('.matchhead .matchtitle');if(title)title.textContent=opts.home.name+' vs '+opts.away.name;
       const quickEnd=document.getElementById('pkQuickEnd');if(quickEnd)quickEnd.style.display='none';
       const backBtn=document.createElement('button');
@@ -3327,20 +3428,108 @@ document.querySelectorAll('.crest img[alt="Dragonwolves FC logo"]').forEach(img=
 </style>
 <script>
 (()=>{
- const logoFor=key=>{const crest=document.getElementById(key==='chicken'?'crestA':key==='dragon'?'crestB':'crestA');const fromCrest=crest?.querySelector('img')?.src;if(fromCrest)return fromCrest;return key==='chicken'?(window.pkChickenWingLogo||''):key==='dragon'?(window.pkDragonLogo||''):key==='bears'?(window.pkBearsLogo||''):'';};
+ const SHORTS={'FC Chicken Wings':'FCW','Dragonwolves FC':'DWF','Bears FC':'BFC','Argens':'ARG','Apex United':'APX','Ironclad FC':'IRC','Vanguard Strikers':'VGS','Crimson Athletic':'CRA','Velocity Rovers':'VLR','Titan Sporting':'TNS','Real Sovereign':'RSO','Phantom XI':'PHX','Cookers FC':'CKF','Elks':'ELK'};
+ const escXml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+ const shortFor=name=>{const n=String(name||'');return SHORTS[n]||n.replace(/[^A-Z0-9]/gi,'').slice(0,3).toUpperCase()||'?';};
  const nameFor=key=>key==='chicken'?'FC Chicken Wings':key==='dragon'?'Dragonwolves FC':key==='bears'?'Bears FC':key==='cookers'?'Cookers FC':key;
- const liveNames=()=>{const pair=window.pkScoreboardNames;if(Array.isArray(pair)&&pair.length===2&&pair[0]&&pair[1])return pair;return [nameFor(document.getElementById('teamA')?.value||'chicken'),nameFor(document.getElementById('teamB')?.value||'dragon')];};
- const logoKeyFor=label=>({'FC Chicken Wings':'chicken','Dragonwolves FC':'dragon','Bears FC':'bears'})[label]||'';
- function setLogo(node,key,side){if(!node)return;let img=node.querySelector(':scope > .score-team-logo');const src=key?logoFor(key):'';if(!src){if(img)img.remove();return;}if(!img){img=document.createElement('img');img.className='score-team-logo';img.alt=nameFor(key)+' logo';if(side==='left')node.prepend(img);else node.append(img);}if(img.src!==src)img.src=src;img.alt=nameFor(key)+' logo';}
- function refreshScoreboards(){
-  const bar=document.querySelector('.scoreboard');
-  if(bar){const tags=bar.querySelectorAll('.score-team-tag');if(tags.length>=2){const names=liveNames();[ [tags[0],names[0],'left'],[tags[1],names[1],'right'] ].forEach(([node,labelText,side])=>{let label=node.querySelector(':scope > .score-team-name');if(!label){label=document.createElement('span');label.className='score-team-name';[...node.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).forEach(n=>n.remove());node.appendChild(label);}if(label.textContent!==labelText)label.textContent=labelText;setLogo(node,logoKeyFor(labelText),side);});}}
-  const penalty=document.querySelector('#pkPenaltyShootout .pk-broadcast-score');
-  if(penalty){const slots=penalty.querySelectorAll('.pk-broadcast-team');if(slots.length>=2){const names=liveNames();[[slots[0],names[0],'left'],[slots[1],names[1],'right']].forEach(([node,labelText,side])=>{let label=node.querySelector(':scope > .score-team-name');if(!label){label=document.createElement('span');label.className='score-team-name';node.appendChild(label);}if(label.textContent!==labelText)label.textContent=labelText;setLogo(node,logoKeyFor(labelText),side);});}}
+ const currentTeams=()=>{
+  const meta=window.pkScoreboardMeta;
+  if(Array.isArray(meta)&&meta.length===2&&meta[0]&&meta[1])return meta;
+  const a=nameFor(document.getElementById('teamA')?.value||'chicken'),b=nameFor(document.getElementById('teamB')?.value||'dragon');
+  return [a,b].map(name=>({name,short:shortFor(name),color:'#1f2937'}));
+ };
+ const liveNames=()=>{
+  const pair=window.pkScoreboardNames;
+  if(Array.isArray(pair)&&pair.length===2&&pair[0]&&pair[1])return pair;
+  return currentTeams().map(t=>String(t.short||shortFor(t.name)).toUpperCase());
+ };
+ const contrastText=hex=>{
+  const m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex||''));
+  if(!m)return '#ffffff';
+  let c=m[1];if(c.length===3)c=c.split('').map(x=>x+x).join('');
+  const n=parseInt(c,16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  return (0.299*r+0.587*g+0.114*b)>150?'#08150f':'#ffffff';
+ };
+ const badgeLogo=team=>{
+  const short=String(team.short||shortFor(team.name)).slice(0,3).toUpperCase();
+  const color=/^(#[0-9a-f]{3,8}|rgba?\([^)]*\)|[a-z]+)$/i.test(String(team.color||''))?team.color:'#1f2937';
+  const ink=contrastText(color);
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".38"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".28"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="'+escXml(color)+'" stroke="#ffffff" stroke-width="3"/><circle cx="32" cy="32" r="25" fill="none" stroke="'+ink+'" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="3 3"/><text x="32" y="39" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="'+(short.length>2?19:23)+'" fill="'+ink+'">'+escXml(short)+'</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ };
+ const logoForTeam=(team,side)=>{
+  if(!team)return '';
+  const crest=document.getElementById(side==='left'?'crestA':'crestB');
+  const fromCrest=crest?.querySelector('img')?.src;
+  if(fromCrest)return fromCrest;
+  const given=typeof team.crest==='string'?team.crest:'';
+  if(/^(data:image|https?:|\/)/.test(given))return given;
+  const key=({'FC Chicken Wings':'chicken','Dragonwolves FC':'dragon','Bears FC':'bears','Cookers FC':'cookers'})[team.name]||({'FCW':'chicken','DWF':'dragon','BFC':'bears','BRS':'bears','CKF':'cookers'})[String(team.short||'').toUpperCase()];
+  if(key==='chicken'&&window.pkChickenWingLogo)return window.pkChickenWingLogo;
+  if(key==='dragon'&&(window.pkDragonwolvesLogo||window.pkDragonLogo))return window.pkDragonwolvesLogo||window.pkDragonLogo;
+  if(key==='bears'&&window.pkBearsLogo)return window.pkBearsLogo;
+  return badgeLogo(team);
+ };
+ function setLogo(node,team,side){
+  if(!node)return;
+  let img=node.querySelector(':scope > .score-team-logo, :scope > .pk-broadcast-logo');
+  const src=team?logoForTeam(team,side):'';
+  if(!src){if(img)img.remove();return;}
+  if(!img){img=document.createElement('img');img.className=node.closest('#pkPenaltyShootout')?'score-team-logo pk-broadcast-logo':'score-team-logo';if(side==='left')node.prepend(img);else node.append(img);}
+  if(!img.classList.contains('score-team-logo'))img.classList.add('score-team-logo');
+  if(img.getAttribute('src')!==src)img.setAttribute('src',src);
+  img.alt=(team&&team.name?team.name:'Team')+' logo';
  }
+ function refreshScoreboards(){
+  const teams=currentTeams(),names=liveNames();
+  const bar=document.querySelector('.scoreboard');
+  if(bar){
+   if(!bar.dataset.comp){bar.dataset.comp='friendly';const live=bar.querySelector('.scoreboard-live');if(live)live.textContent='FRIENDLY • LIVE';}
+   const tags=bar.querySelectorAll('.score-team-tag');
+   if(tags.length>=2){
+    [[tags[0],names[0],teams[0],'left'],[tags[1],names[1],teams[1],'right']].forEach(([node,labelText,team,side])=>{
+     let label=node.querySelector(':scope > .score-team-name');
+     if(!label){label=document.createElement('span');label.className='score-team-name';[...node.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).forEach(n=>n.remove());node.appendChild(label);}
+     if(label.textContent!==labelText)label.textContent=labelText;
+     setLogo(node,team,side);
+    });
+   }
+  }
+  const penalty=document.querySelector('#pkPenaltyShootout .pk-broadcast-score');
+  if(penalty){
+   const slots=penalty.querySelectorAll('.pk-broadcast-team');
+   if(slots.length>=2){
+    [[slots[0],names[0],teams[0],'left'],[slots[1],names[1],teams[1],'right']].forEach(([node,labelText,team,side])=>{
+     let label=node.querySelector(':scope > .score-team-name');
+     if(!label){label=document.createElement('span');label.className='score-team-name';node.appendChild(label);}
+     if(label.textContent!==labelText)label.textContent=labelText;
+     setLogo(node,team,side);
+    });
+   }
+  }
+ }
+ const THEME_LABELS={friendly:'FRIENDLY  •  LIVE','bazel-league':'BAZEL LEAGUE  •  LIVE',super22:'2V2 SUPER LEAGUE  •  LIVE',bazel:'BAZEL TOURNAMENT  •  LIVE',apex:'APEX CUP  •  LIVE',champions:'CHAMPIONS  •  LIVE',twos:'2S TOURNAMENT  •  LIVE',creator:'CREATOR CUP  •  LIVE'};
+ window.pkScoreboardKeyFor=function(comp){
+  const c=String(comp||'').toUpperCase();
+  if(c.includes('CHAMPIONS'))return 'champions';
+  if(c.includes('APEX'))return 'apex';
+  if(c.includes('2S TOURN')||c.includes('TWOS TOURN'))return 'twos';
+  if(c.includes('2V2 SUPER LEAGUE')||c.includes('2V2 SUPER'))return 'super22';
+  if(c.includes('BAZEL LEAGUE'))return 'bazel-league';
+  if(c.includes('BAZEL TOURN'))return 'bazel';
+  if(c.includes('CREATOR'))return 'creator';
+  return 'friendly';
+ };
+ window.pkScoreboardTheme=function(key){
+  const bar=document.querySelector('.scoreboard');if(!bar)return;
+  const k=THEME_LABELS[key]?key:'friendly';
+  bar.dataset.comp=k;
+  const live=bar.querySelector('.scoreboard-live');if(live)live.textContent=THEME_LABELS[k];
+ };
  document.addEventListener('change',e=>{if(e.target.matches('#teamA,#teamB'))setTimeout(refreshScoreboards,0);});
  document.addEventListener('click',e=>{if(e.target.closest('#applyBtn'))setTimeout(refreshScoreboards,0);});
  new MutationObserver(refreshScoreboards).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+ window.pkScoreboardTheme('friendly');
  refreshScoreboards();
 })();
 </script>
@@ -4996,7 +5185,7 @@ async function playUserMatch(match,knockout,label){
     tournament:true,
     twoVTwo:!!cfg.twoVTwo,
     stopClock:!!cfg.stopClock,
-    competition:cfg.competition+' · '+label
+    competition:(season?'BAZEL LEAGUE':cfg.competition)+' · '+label
   });
   if(!res)return null;
   if(res.forfeit){
@@ -5509,7 +5698,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='140';
+  const BUILD='141';
   let chip=null;
   function el(){
     if(chip)return chip;
