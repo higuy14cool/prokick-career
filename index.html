@@ -3725,7 +3725,7 @@ document.querySelectorAll('.crest img[alt="Dragonwolves FC logo"]').forEach(img=
 </style>
 <div hidden="" id="apexRoot">
 <div class="axp-topbar">
-<div class="axp-brand"><div class="axp-mark">🌟</div><div><b>THE APEX CUP</b><small>PROKICK TOURNAMENT</small></div></div>
+<div class="axp-brand"><div class="axp-mark">🌟</div><div><b id="axpBrandName">THE APEX CUP</b><small>PROKICK TOURNAMENT</small></div></div>
 <span class="axp-stagechip" id="axpStageChip">TEAM SELECTION</span>
 <button class="axp-homebtn" id="axpHomeBtn" type="button">← Home</button>
 </div>
@@ -3733,7 +3733,7 @@ document.querySelectorAll('.crest img[alt="Dragonwolves FC logo"]').forEach(img=
 <section class="axp-screen" id="axpSetup">
 <div class="axp-eyebrow">12 CLUBS · ONE TROPHY</div>
 <h1 class="axp-title">Choose your club</h1>
-<p class="axp-sub">Pick the team you will lead through the Apex Cup, then choose your group.</p>
+<p class="axp-sub" id="axpSetupSub">Pick the team you will lead through the Apex Cup, then choose your group.</p>
 <div class="axp-sectionhead"><h2>Your team</h2><div class="axp-line"></div><span class="axp-hint" id="axpTeamCount">0 / 1 SELECTED</span></div>
 <div class="axp-teamgrid" id="axpTeamGrid"></div>
 <div class="axp-sectionhead"><h2>Your group</h2><div class="axp-line"></div><span class="axp-hint">2 more clubs will join you</span></div>
@@ -3960,6 +3960,10 @@ const $=id=>document.getElementById(id);
 const byId=id=>TEAMS.find(t=>t.id===id);
 const state={selected:null,group:null,groups:{},phase:'setup',rounds:[],roundIndex:0,champion:null,busy:false,out:false,disqualified:false};
 let gen=0,celebTimer=null,confettiRaf=null,lastSkip=0;
+// The Champions Tournament runs on this Apex engine; only the branding and career cup name differ.
+function cupTitle(){const ci=window.pkCareerActive&&window.pkCareerCurrentItem;return ci&&ci.cup==='Champions Tournament'?'Champions Tournament':'Apex Cup';}
+function cupUpper(){return cupTitle().toUpperCase();}
+function syncApexBrand(){const b=document.getElementById('axpBrandName');if(b)b.textContent=cupTitle()==='Apex Cup'?'THE APEX CUP':'CHAMPIONS TOURNAMENT';const t=document.getElementById('axpSetupSub');if(t)t.textContent='Pick the team you will lead through the '+cupTitle()+', then choose your group.';}
 
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
@@ -4133,7 +4137,7 @@ function renderKnockout(){
 function renderDone(){
   const champ=byId(state.champion);
   let html='<div class="axp-eyebrow">TOURNAMENT COMPLETE</div><h1 class="axp-title">'+champ.name+'</h1>'+
-    '<p class="axp-sub">Champions of the Apex Cup.</p>'+
+    '<p class="axp-sub">Champions of the '+cupTitle()+'.</p>'+
     (state.out?'<p class="axp-note axp-elimnote">'+(state.disqualified?'You forfeited a knockout tie and were disqualified — the remaining ties are played out one tie at a time.':'You were eliminated from this tournament — the remaining ties are played out one tie at a time.')+'</p>':'')+
     koBracketHTML()+
     '<div class="axp-continue"><button type="button" data-axp="replay">PLAY AGAIN</button> <button type="button" class="axp-ghost" data-axp="home">HOME</button></div>';
@@ -4323,7 +4327,7 @@ async function playUserMatch(match,knockout,label){
     away:{name:oppTeam.name,short:oppTeam.short,color:oppTeam.color,dark:oppTeam.color},
     allowDraw:!knockout,
     tournament:true,
-    competition:'APEX CUP · '+label+(knockout?' · KNOCKOUT':' · GROUP STAGE')
+    competition:cupUpper()+' · '+label+(knockout?' · KNOCKOUT':' · GROUP STAGE')
   });
   if(!res)return null;
   if(res.forfeit){
@@ -4429,9 +4433,10 @@ function startCelebration(champ){
   const cel=$('axpCelebration');
   buildCrowd();
   $('axpChampName').textContent=champ.name;
-  $('axpChampSub').textContent=champ.id===state.selected?'YOU ARE THE CHAMPIONS OF THE APEX CUP!':'CHAMPIONS OF THE APEX CUP';
+  const cu=cupUpper();
+  $('axpChampSub').textContent=champ.id===state.selected?'YOU ARE THE CHAMPIONS OF THE '+cu+'!':'CHAMPIONS OF THE '+cu;
   $('axpCelebration').querySelector('.axp-lift').innerHTML=window.pkLiftHTML(champ.color);
-  $('axpCelebration').querySelector('.axp-celebkicker').textContent='🏆 APEX CUP CHAMPIONS 🏆';
+  $('axpCelebration').querySelector('.axp-celebkicker').textContent='🏆 '+cu+' CHAMPIONS 🏆';
   $('axpSkipBtn').innerHTML='SKIP CELEBRATION<small>Double-press to return home</small>';
   lastSkip=0;
   cel.hidden=false;
@@ -4464,7 +4469,7 @@ function initSkip(){
 
 /* ---------- NAVIGATION ---------- */
 function goHome(){
-  if(window.pkCareerActive&&window.pkCareerCurrentItem&&window.pkCareerCurrentItem.kind==='tournament'&&window.pkCareerCurrentItem.cup==='Apex Cup'&&window.pkCareerTournamentComplete){const r=window.pkApexCareerResult?window.pkApexCareerResult():{placement:4,finished:false};window.pkCareerTournamentComplete('Apex Cup',r.placement,r.finished);}
+  if(window.pkCareerActive&&window.pkCareerCurrentItem&&window.pkCareerCurrentItem.kind==='tournament'&&(window.pkCareerCurrentItem.cup==='Apex Cup'||window.pkCareerCurrentItem.cup==='Champions Tournament')&&window.pkCareerTournamentComplete){const r=window.pkApexCareerResult?window.pkApexCareerResult():{placement:4,finished:false};window.pkCareerTournamentComplete(window.pkCareerCurrentItem.cup,r.placement,r.finished);}
   gen++;
   clearTimeout(celebTimer);stopConfetti();
   $('apexRoot').hidden=true;
@@ -4512,6 +4517,7 @@ window.pkResumeApex=function(){
   document.getElementById('axpSetup').hidden=true;
   document.getElementById('axpStage').hidden=false;
   document.getElementById('axpMatchModal').hidden=true;
+  syncApexBrand();
   renderStage();
   return true;
 };
@@ -4524,6 +4530,7 @@ function resetApex(){
   $('axpSetup').hidden=false;$('axpStage').hidden=true;
   $('axpCelebration').hidden=true;$('axpMatchModal').hidden=true;
   $('axpStageChip').textContent='TEAM SELECTION';
+  syncApexBrand();
   renderSetup();
 }
 window.pkResetApex=resetApex;
@@ -4571,7 +4578,7 @@ function openApex(){
     if(!window.pkAsk){openApexFresh();return;}
     window.pkAsk({
       title:'Tournament in progress',
-      text:'You already have an Apex Cup run going. Starting a new tournament discards your current progress for good.',
+      text:'You already have a '+cupTitle()+' run going. Starting a new tournament discards your current progress for good.',
       yes:'LOSE PROGRESS & START NEW',
       no:'CONTINUE TOURNAMENT'
     }).then(loseIt=>{
@@ -5698,7 +5705,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='141';
+  const BUILD='142';
   let chip=null;
   function el(){
     if(chip)return chip;
@@ -5944,21 +5951,34 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
      let idx=bag.findIndex(t=>t[0]!==last);if(idx<0)idx=0;
      const t=bag.splice(idx,1)[0];last=t[0];return t;
    };
-   let list=[];
+   let list=[];const elite=isChampionsTeam();
    for(const st of stages){
      if(st.kind==='tournament'||st.kind==='season'){
        list.push({...st,opponent:null,phase:st.kind==='season'?'League season':'Tournament',id:crypto.randomUUID()});
      } else list.push({...st,opponent:take(),id:crypto.randomUUID()});
+     if(elite&&st.label==='Apex Cup')list.push(championsItem());
    }
    return list;
  }
  let lastOpponent='';
+ // The Champions Tournament is reserved for these four clubs and runs on the Apex engine.
+ const CHAMPIONS_TEAMS=['chicken','apu','vgs','tns'],CHAMPIONS_CUP='Champions Tournament';
+ const championsItem=()=>({label:CHAMPIONS_CUP,type:CHAMPIONS_CUP,kind:'tournament',cup:CHAMPIONS_CUP,opponent:null,phase:'Tournament',id:crypto.randomUUID()});
+ const isChampionsTeam=()=>{const p=getProfile();return !!p&&CHAMPIONS_TEAMS.includes(p.team)};
  function progress(){try{return JSON.parse(localStorage.getItem(PROGRESS+'_'+current())||'null')}catch(_){return null}}
  function saveProgress(v){localStorage.setItem(PROGRESS+'_'+current(),JSON.stringify(v));if(window.pkCloud)window.pkCloud.touch()}
- function ensureProgress(){let pr=progress();if(!pr){pr={cycle:1,index:0,items:buildCycle(),played:[]};saveProgress(pr)}return pr}
+ // Existing mid-cycle saves get the two Champions entries inserted after their upcoming Apex Cups.
+ function injectChampions(pr){
+   if(!pr||!Array.isArray(pr.items)||!isChampionsTeam()||pr.items.some(x=>x.cup===CHAMPIONS_CUP))return false;
+   const out=[];let added=0;
+   pr.items.forEach((x,i)=>{out.push(x);if(x.cup==='Apex Cup'&&i>=pr.index&&added<2){out.push(championsItem());added++;}});
+   while(added<2){out.push(championsItem());added++;}
+   pr.items=out;return true;
+ }
+ function ensureProgress(){let pr=progress();if(!pr){pr={cycle:1,index:0,items:buildCycle(),played:[]};saveProgress(pr);return pr}if(injectChampions(pr))saveProgress(pr);return pr}
  function careerTournamentInProgress(item){
    if(!item)return false;
-   if(item.cup==='Apex Cup')return !!window.pkApexInProgress;
+   if(item.cup==='Apex Cup'||item.cup===CHAMPIONS_CUP)return !!window.pkApexInProgress;
    if(item.cup==='Bazel Tournament'||item.kind==='season')return !!window.pkBazelInProgress;
    return false;
  }
@@ -5998,7 +6018,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
    const item=pr.items[pr.index],p=getProfile();
    if(careerTournamentInProgress(item)){
      window.pkCareerCurrentItem=item;window.pkCareerActive=true;window.pkDifficulty='hard';primeCareerPlayer(p);$('pkCareerSchedule').hidden=true;
-     if(item.cup==='Apex Cup'){if(window.pkResumeApex)window.pkResumeApex();return;}
+     if(item.cup==='Apex Cup'||item.cup===CHAMPIONS_CUP){if(window.pkResumeApex)window.pkResumeApex();return;}
      if(window.pkResumeBazel)window.pkResumeBazel();return;
    }
    window.pkCareerCurrentItem=item;window.pkCareerActive=true;window.pkDifficulty='hard';primeCareerPlayer(p);
@@ -6010,7 +6030,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
        profileWallet.money-=price;profileWallet.purchases.push(key);profileWallet.outfits.push(`${item.label} Jersey · Cycle ${pr.cycle}`);saveWallet(profileWallet);
      }
      $('pkCareerSchedule').hidden=true;document.body.dataset.playerMode='1';document.body.classList.add('pk-career-match');
-     if(item.cup==='Apex Cup'&&window.pkCareerStartApex){window.pkCareerStartApex(p.team);return;}
+     if((item.cup==='Apex Cup'||item.cup===CHAMPIONS_CUP)&&window.pkCareerStartApex){window.pkCareerStartApex(p.team);return;}
      if(item.cup==='Bazel Tournament'&&window.pkBazelTournament){window.pkBazelTournament.startCareer(p.team,false);return;}
      if(item.kind==='season'&&window.pkBazelTournament){window.pkBazelTournament.startCareer(p.team,true);return;}
    }
@@ -6556,7 +6576,7 @@ body.pk-career-match #pkSetupPanel select,body.pk-career-match #pkSetupPanel lab
  const accountInProgress=()=>{
   if(window.pkApexInProgress||window.pkBazelInProgress||window.pkTwosInProgress)return true;
   const u=username();if(!u)return false;
-  try{const pr=JSON.parse(localStorage.getItem(PROGRESS+'_'+u)||'null');const item=pr&&pr.items&&pr.items[pr.index];if(!item)return false;if(item.cup==='Apex Cup')return !!window.pkApexInProgress;if(item.cup==='Bazel Tournament'||item.kind==='season')return !!window.pkBazelInProgress;}catch(err){}
+  try{const pr=JSON.parse(localStorage.getItem(PROGRESS+'_'+u)||'null');const item=pr&&pr.items&&pr.items[pr.index];if(!item)return false;if(item.cup==='Apex Cup'||item.cup==='Champions Tournament')return !!window.pkApexInProgress;if(item.cup==='Bazel Tournament'||item.kind==='season')return !!window.pkBazelInProgress;}catch(err){}
   return false;
  };
  const accError=text=>{accMsg.textContent=text;accMsg.classList.remove('ok');};
