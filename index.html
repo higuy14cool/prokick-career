@@ -2149,12 +2149,22 @@ pkPenaltyOverlay.appendChild(pkPenaltyEndButton);
 const PK_HALF_SECONDS=120,PK_ET_SECONDS=60;
 function pkClockFmt(sec){const t=Math.max(0,Math.floor(sec));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');}
 function pkAddedBox(){return document.getElementById('pkAddedBadge');}
+function pkPaintAddedBadge(total,remaining){
+ const box=pkAddedBox();if(!box)return;
+ const t=Math.max(0,Math.floor(Number(total)||0));
+ if(!t){box.hidden=true;box.innerHTML='';box.removeAttribute('title');return;}
+ const rem=Math.max(0,Math.min(t,Math.ceil(Number(remaining)||0)));
+ box.hidden=false;
+ let totalEl=box.querySelector('.clock-added-total'),countEl=box.querySelector('.clock-added-count');
+ if(!totalEl||!countEl){box.innerHTML='<span class="clock-added-total"></span><span class="clock-added-count"></span>';totalEl=box.querySelector('.clock-added-total');countEl=box.querySelector('.clock-added-count');}
+ totalEl.textContent='+'+t;countEl.textContent=String(rem);
+ box.title='Added time: +'+t+'s · '+rem+'s remaining';
+}
 function pkClockPaint(){
- const c=pkClock,el=document.getElementById('clock'),box=pkAddedBox();
+ const c=pkClock,el=document.getElementById('clock');
  if(el&&c)el.textContent=pkClockFmt(c.start+Math.min(c.len,Math.max(0,seconds-c.start)));
- if(!box)return;
- if(c&&c.inAdded&&c.added>0){box.hidden=false;box.textContent='+'+c.added+'s';box.title='Stoppage time added this half';}
- else{box.hidden=true;box.textContent='';}
+ if(c&&c.inAdded&&c.added>0){const reg=c.start+c.len;pkPaintAddedBadge(c.added,reg+c.added-seconds);}
+ else pkPaintAddedBadge(0,0);
 }
 function pkClockReset(){
  pkClock={key:'h1',start:0,len:PK_HALF_SECONDS,added:0,wasted:0,inAdded:false,frozen:false,ended:false};
@@ -2309,12 +2319,7 @@ const PK_FUTSAL_SECONDS=90;
 let pkFutsalAdded=0,pkFutsalWasted=0;
 /* 2v2 Super League runs a continuous clock; the 2s Tournament stops it while the ball is dead. */
 let pkFutsalStopClock=false;
-function pkFutsalClockBadge(added){
- const box=document.getElementById('pkAddedBadge');
- if(!box)return;
- if(added>0){box.hidden=false;box.textContent='+'+added+'s';box.title='Added time';}
- else{box.hidden=true;box.textContent='';}
-}
+function pkFutsalClockBadge(total,remaining){pkPaintAddedBadge(total,remaining);}
 function pkFutsalFullTime(){
  if(pkFutsalStopClock)pkFutsalAdded=0;
  seconds=pkTwoVTwo?PK_FUTSAL_SECONDS+pkFutsalAdded:PK_FUTSAL_SECONDS;
@@ -2346,7 +2351,7 @@ function pkFutsalTick(dt){
  const limit=PK_FUTSAL_SECONDS+pkFutsalAdded;
  seconds=Math.min(limit,seconds+dt);
  document.getElementById('clock').textContent=pkClockFmt(Math.min(PK_FUTSAL_SECONDS,seconds));
- pkFutsalClockBadge(seconds>=PK_FUTSAL_SECONDS?Math.max(0,Math.ceil(limit-seconds)):0);
+ pkFutsalClockBadge(seconds>=PK_FUTSAL_SECONDS?pkFutsalAdded:0,seconds>=PK_FUTSAL_SECONDS?Math.max(0,Math.ceil(limit-seconds)):0);
  if(seconds>=limit&&!goalSequence)pkFutsalFullTime();
 }
 update=function(dt){
@@ -3415,7 +3420,9 @@ document.querySelectorAll('.crest img[alt="Dragonwolves FC logo"]').forEach(img=
 .scoreboard .score-team-logo{width:clamp(23px,2.5vw,34px);height:clamp(23px,2.5vw,34px);object-fit:contain;flex:0 0 auto;padding:2px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#d8d8d8 72%,#9a854f 100%);border:1px solid #f5d77d;box-shadow:0 2px 9px #0009}
 .scoreboard .score{min-width:22px;text-align:center;color:#fff;font-size:clamp(24px,2.7vw,34px);font-weight:1000;text-shadow:0 2px 10px #000}
 .scoreboard .score-separator{color:#d9bd70;font-weight:1000;font-size:21px}
-.scoreboard .clock{align-self:stretch;display:grid;place-items:center;min-width:53px;padding-left:9px;border-left:1px solid #d7b45a66;color:#f8df91;font-size:12px}.scoreboard .clock-added{align-self:center;min-width:36px;padding:3px 6px;border-radius:8px;background:#f8df9122;border:1px solid #f8df9170;color:#ffe6a3;font-size:10px;font-weight:900;letter-spacing:.4px;text-align:center}.scoreboard .clock-added[hidden]{display:none}.scoreboard .mygoals{align-self:center;padding:3px 7px;border-radius:8px;background:#22c55e26;border:1px solid #4ade8066;color:#bbf7d0;font-size:9.5px;font-weight:900;letter-spacing:.4px;white-space:nowrap}.scoreboard .mygoals[hidden]{display:none}
+.scoreboard .clock{align-self:stretch;display:grid;place-items:center;min-width:53px;padding-left:9px;border-left:1px solid #d7b45a66;color:#fff;font-size:12px}.scoreboard .clock-added{align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:38px;padding:3px 6px;border-radius:8px;background:#f8df9122;border:1px solid #f8df9170;color:#fff;font-size:10px;font-weight:900;letter-spacing:.4px;line-height:1.05;text-align:center}.scoreboard .clock-added-total{font-size:10px;font-weight:900;white-space:nowrap}.scoreboard .clock-added-count{font-size:12px;font-weight:1000;font-variant-numeric:tabular-nums}.scoreboard .clock-added[hidden]{display:none}
+.scoreboard[data-comp] .score,.scoreboard[data-comp] .clock,.scoreboard[data-comp] .clock-added,.scoreboard[data-comp] .clock-added-total,.scoreboard[data-comp] .clock-added-count,.scoreboard .score-separator{color:#fff!important}
+#pkPenaltyShootout .pk-penalty-team b,#pkPenaltyShootout .pk-penalty-progress,#pkPenaltyShootout .pk-penalty-team small,#pkPenaltyShootout .pk-broadcast-score strong,#pkPenaltyShootout .pk-broadcast-meta,#pkPenaltyShootout #pkPenaltyHomeShots,#pkPenaltyShootout #pkPenaltyAwayShots,#pkPenaltyVictory .pk-victory-score{color:#fff!important}.scoreboard .mygoals{align-self:center;padding:3px 7px;border-radius:8px;background:#22c55e26;border:1px solid #4ade8066;color:#bbf7d0;font-size:9.5px;font-weight:900;letter-spacing:.4px;white-space:nowrap}.scoreboard .mygoals[hidden]{display:none}
 #pkPenaltyShootout .pk-broadcast-score{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.2vw,16px);padding:10px 17px;border:1px solid #d7b45a;border-radius:12px;background:linear-gradient(145deg,#172b25ed,#08140fee);box-shadow:0 6px 22px #0009,inset 0 1px 0 #fff3}
 #pkPenaltyShootout .pk-broadcast-team{display:flex;align-items:center;gap:6px;color:#f5e6b4;font-weight:1000;text-transform:uppercase;letter-spacing:.4px}
 #pkPenaltyShootout .pk-broadcast-logo{width:clamp(24px,3vw,38px);height:clamp(24px,3vw,38px);object-fit:contain;padding:2px;border-radius:50%;background:#fff;border:1px solid #f5d77d;box-shadow:0 2px 8px #0009}
@@ -5706,7 +5713,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='145';
+  const BUILD='146';
   let chip=null;
   function el(){
     if(chip)return chip;
