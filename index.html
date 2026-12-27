@@ -3420,7 +3420,7 @@ document.querySelectorAll('.crest img[alt="Dragonwolves FC logo"]').forEach(img=
 .scoreboard .score-team-logo{width:clamp(23px,2.5vw,34px);height:clamp(23px,2.5vw,34px);object-fit:contain;flex:0 0 auto;padding:2px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#d8d8d8 72%,#9a854f 100%);border:1px solid #f5d77d;box-shadow:0 2px 9px #0009}
 .scoreboard .score{min-width:22px;text-align:center;color:#fff;font-size:clamp(24px,2.7vw,34px);font-weight:1000;text-shadow:0 2px 10px #000}
 .scoreboard .score-separator{color:#d9bd70;font-weight:1000;font-size:21px}
-.scoreboard .clock{align-self:stretch;display:grid;place-items:center;min-width:53px;padding-left:9px;border-left:1px solid #d7b45a66;color:#fff;font-size:12px}.scoreboard .clock-added{align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:38px;padding:3px 6px;border-radius:8px;background:#f8df9122;border:1px solid #f8df9170;color:#fff;font-size:10px;font-weight:900;letter-spacing:.4px;line-height:1.05;text-align:center}.scoreboard .clock-added-total{font-size:10px;font-weight:900;white-space:nowrap}.scoreboard .clock-added-count{font-size:12px;font-weight:1000;font-variant-numeric:tabular-nums}.scoreboard .clock-added[hidden]{display:none}
+.scoreboard .clock{align-self:stretch;display:grid;place-items:center;min-width:53px;padding-left:9px;border-left:1px solid #d7b45a66;color:#fff;font-size:12px}.scoreboard .clock-added{align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:38px;padding:3px 6px;border-radius:8px;background:#f8df9122;border:1px solid #f8df9170;color:#fff;font-size:10px;font-weight:900;letter-spacing:.4px;line-height:1.05;text-align:center}.scoreboard .clock-added-total{font-size:15px;font-weight:1000;white-space:nowrap;letter-spacing:.2px}.scoreboard .clock-added-count{font-size:10px;font-weight:900;font-variant-numeric:tabular-nums;opacity:.95}.scoreboard .clock-added[hidden]{display:none}
 .scoreboard[data-comp] .score,.scoreboard[data-comp] .clock,.scoreboard[data-comp] .clock-added,.scoreboard[data-comp] .clock-added-total,.scoreboard[data-comp] .clock-added-count,.scoreboard .score-separator{color:#fff!important}
 #pkPenaltyShootout .pk-penalty-team b,#pkPenaltyShootout .pk-penalty-progress,#pkPenaltyShootout .pk-penalty-team small,#pkPenaltyShootout .pk-broadcast-score strong,#pkPenaltyShootout .pk-broadcast-meta,#pkPenaltyShootout #pkPenaltyHomeShots,#pkPenaltyShootout #pkPenaltyAwayShots,#pkPenaltyVictory .pk-victory-score{color:#fff!important}.scoreboard .mygoals{align-self:center;padding:3px 7px;border-radius:8px;background:#22c55e26;border:1px solid #4ade8066;color:#bbf7d0;font-size:9.5px;font-weight:900;letter-spacing:.4px;white-space:nowrap}.scoreboard .mygoals[hidden]{display:none}
 #pkPenaltyShootout .pk-broadcast-score{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.2vw,16px);padding:10px 17px;border:1px solid #d7b45a;border-radius:12px;background:linear-gradient(145deg,#172b25ed,#08140fee);box-shadow:0 6px 22px #0009,inset 0 1px 0 #fff3}
@@ -5713,7 +5713,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 <script>
 /* Self-update: if the deployed build is newer than this page, offer a one-tap reload. */
 (function(){
-  const BUILD='146';
+  const BUILD='147';
   let chip=null;
   function el(){
     if(chip)return chip;

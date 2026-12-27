@@ -1,5 +1,5 @@
 /* ProKick Career service worker — offline app shell */
-const CACHE = "prokick-v146";
+const CACHE = "prokick-v147";
 const ASSETS = [
   "./",
   "./index.html",
